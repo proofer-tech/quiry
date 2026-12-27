@@ -253,8 +253,11 @@ begin
         from active where nfail = 0 or not ok_status),
       'contact', (select jsonb_build_object('email', count(*) filter (where has_email), 'phone', count(*) filter (where has_phone), 'verified', count(*) filter (where verified))
         from active where nfail = 0 or not ok_contact),
-      'sendMail', (select jsonb_build_object('off', count(*) filter (where mail = 'off'), 'bounced', count(*) filter (where mail = 'bounced'))
+      'sendMail', (select jsonb_build_object('on', count(*) filter (where mail = 'on'), 'off', count(*) filter (where mail = 'off'), 'bounced', count(*) filter (where mail = 'bounced'))
         from active where nfail = 0 or not ok_mail),
+      'seen', (select jsonb_build_object('today', count(*) filter (where last_seen_at > now() - interval '24 hours'),
+        '7d', count(*) filter (where last_seen_at > now() - interval '168 hours'), '30d', count(*) filter (where last_seen_at > now() - interval '720 hours'))
+        from active where nfail = 0 or not ok_seen),
       'src', (select jsonb_build_object('widget', count(*) filter (where source not in ('channeltalk', 'import')), 'channeltalk', count(*) filter (where source = 'channeltalk'),
         'import', count(*) filter (where source = 'import')) from active where nfail = 0 or not ok_src)),
     'consentCounts', case when v_item is null then '{}'::jsonb else (select jsonb_build_object(

@@ -146,8 +146,8 @@ export const VIEWS = [
 // 문의 상태 빠른 보기(open, waiting)는 시안 LeadList 에서 빠졌다. 옛 주소(?view=open)는 계속 걸러지도록 viewMatch 에는 남긴다
 
 // opt.limit: 돌려줄 행 수(기본 300). 거르기와 건수는 워크스페이스 전체를 읽어서 한다
-// 콘솔 목록과 MCP 는 contactsPage(DB 함수)를 쓴다. contactsIndex 는 발송 대상이 쓰고, 둘의 판정이 같은지 시험이 비교한다
-// ponytail: 표마다 1000줄씩 끝까지 읽는다. 발송 대상도 contacts_page 로 옮기면 지운다(9dc75f0c)
+// 콘솔 목록, MCP, 발송 대상은 DB 함수(contacts_page, send_pick)를 쓴다. contactsIndex 는 시험이 판정을 비교하는 기준으로만 남았다
+// ponytail: 표마다 1000줄씩 끝까지 읽는다. 화면에서는 부르지 않는다
 // 회원 ID(external_id) 일부 일치, 대소문자 무시. q 는 소문자로 들어온다.
 export const memberIdMatches = (ext: string | null | undefined, q: string) => !!ext && ext.toLowerCase().includes(q);
 
@@ -291,47 +291,49 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { lim
 
 export type ContactFacets = {
   sites: Record<string, number>; tags: Record<string, number>; who: Record<string, number>; status: Record<string, number>;
-  contact: Record<string, number>; sendMail: Record<string, number>; src: Record<string, number>;
+  contact: Record<string, number>; sendMail: Record<string, number>; src: Record<string, number>; seen: Record<string, number>;
 };
 type PageAgg = Pick<ContactRow, "id" | "total" | "open" | "snoozed" | "closed" | "lastConvAt" | "waitingSince" | "firstSeen" | "sites" | "assignees">;
+
+// DB 함수(contacts_page)에 넘길 인자. 권한 판정은 여기서 하고 결과만 넘긴다. 발송 대상(send_pick)도 이 인자를 쓴다
+export async function pageParams(ctx: ConsoleCtx, f: ContactQuery, defsP: Promise<FieldDef[]> = listFieldDefs(ctx.workspace.id)) {
+  const [cscope, scope, defs] = await Promise.all([contactSiteIds(ctx), canReadAny(ctx) ? convScope(ctx) : null, defsP]);
+  const pii = ctx.can("contact.pii.read");
+  const q = f.q?.trim().toLowerCase();
+  const now = Date.now();
+  const ago = (days: number | undefined) => (days ? new Date(now - days * DAY).toISOString() : null);
+  return {
+    contact_sites: cscope, conv: scope?.db ?? null, account: ctx.account.id, pii, send: servicesOn(ctx.workspace.settings).send,
+    // 가져오기 조건: uuid 가 아니면 없는 id 로 본다
+    imp: f.imp === undefined ? null : /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(f.imp) ? f.imp : "00000000-0000-0000-0000-000000000000",
+    q: q ?? null, phone: q ? phoneNeedle(q) : null,
+    msg_like: q && scope ? `%${q.replace(/[%,()]/g, "").replace(/\*/g, "%")}%` : null, // PostgREST 의 ilike 처럼 * 는 % 다
+    view: f.view ?? "all", sites: f.sites ?? [], status: f.status ?? [], who: f.who ?? [], contact: f.contact ?? [], src: f.src ?? [], send_mail: f.sendMail ?? [],
+    tags: f.tags ?? [], tag_all: !!f.tagAll,
+    fields: defs.filter((d) => f.fields?.[d.id]).map((d) => { const v = f.fields![d.id]; const [a, b] = v.includes("..") ? v.split("..") : [v, v]; return { id: d.id, kind: d.kind, v, a, b }; }),
+    seen_after: ago(f.seen ? SEEN[f.seen] : undefined), first_after: ago(f.first ? FIRST[f.first] : undefined), new_after: ago(7),
+    consent: f.consent ?? null, drafts: !!f.drafts, sort: f.sort ?? "seen", locale: ctx.locale, unnamed: tr(ctx.locale, "console.common.unnamedCustomer"),
+  };
+}
 
 // 고객 목록 한 쪽. 거르기, 정렬, 쪽 넘기기, 건수는 DB 함수(contacts_page)가 하고, 여기서는 화면에 보일 고객의 연락처, 태그, 필드 값만 읽는다.
 // 권한 판정은 여기서 하고 결과만 넘긴다. 거르기 규칙을 바꾸면 contactsIndex 와 함수를 함께 바꾼다.
 export async function contactsPage(ctx: ConsoleCtx, f: ContactQuery, opt: { limit?: number; offset?: number; activity?: boolean } = {}) {
   const wsId = ctx.workspace.id;
   const pii = ctx.can("contact.pii.read");
-  const send = servicesOn(ctx.workspace.settings).send;
-  const [cscope, scope, mem, tagList, defs] = await Promise.all([
-    contactSiteIds(ctx),
-    canReadAny(ctx) ? convScope(ctx) : null,
+  const defsP = listFieldDefs(wsId);
+  const [params, mem, tagList, defs] = await Promise.all([
+    pageParams(ctx, f, defsP),
     db().from("memberships").select("contact_columns").eq("workspace_id", wsId).eq("account_id", ctx.account.id).maybeSingle().then((r) => must(r) as { contact_columns: string[] | null } | null),
     listTags(wsId),
-    listFieldDefs(wsId),
+    defsP,
   ]);
   const columns = defs.filter((d) => mem?.contact_columns?.includes(d.id));
   const conds = defs.filter((d) => f.fields?.[d.id]);
-  const q = f.q?.trim().toLowerCase();
-  const now = Date.now();
-  const ago = (days: number | undefined) => (days ? new Date(now - days * DAY).toISOString() : null);
   const res = await rpc<{
     rows: PageAgg[]; matched: number; total: number; draftCount: number; viewCounts: Record<string, number>; facets: ContactFacets;
     consentCounts: Record<ConsentStatus, number>; consentGranted: Record<string, number>;
-  }>("contacts_page", {
-    p_ws: wsId,
-    p: {
-      contact_sites: cscope, conv: scope?.db ?? null, account: ctx.account.id, pii, send,
-      // 가져오기 조건: uuid 가 아니면 없는 id 로 본다
-      imp: f.imp === undefined ? null : /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(f.imp) ? f.imp : "00000000-0000-0000-0000-000000000000",
-      q: q ?? null, phone: q ? phoneNeedle(q) : null,
-      msg_like: q && scope ? `%${q.replace(/[%,()]/g, "").replace(/\*/g, "%")}%` : null, // PostgREST 의 ilike 처럼 * 는 % 다
-      view: f.view ?? "all", sites: f.sites ?? [], status: f.status ?? [], who: f.who ?? [], contact: f.contact ?? [], src: f.src ?? [], send_mail: f.sendMail ?? [],
-      tags: f.tags ?? [], tag_all: !!f.tagAll,
-      fields: conds.map((d) => { const v = f.fields![d.id]; const [a, b] = v.includes("..") ? v.split("..") : [v, v]; return { id: d.id, kind: d.kind, v, a, b }; }),
-      seen_after: ago(f.seen ? SEEN[f.seen] : undefined), first_after: ago(f.first ? FIRST[f.first] : undefined), new_after: ago(7),
-      consent: f.consent ?? null, drafts: !!f.drafts, sort: f.sort ?? "seen", locale: ctx.locale, unnamed: tr(ctx.locale, "console.common.unnamedCustomer"),
-      offset: opt.offset ?? 0, limit: opt.limit ?? 300,
-    },
-  });
+  }>("contacts_page", { p_ws: wsId, p: { ...params, offset: opt.offset ?? 0, limit: opt.limit ?? 300 } });
 
   const ids = res.rows.map((r) => r.id);
   const contacts = await readIn<{ id: string; name: string | null; external_id: string | null; source: string; created_at: string; last_seen_at: string | null; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null; draft: boolean; import_id: string | null }>(ids,

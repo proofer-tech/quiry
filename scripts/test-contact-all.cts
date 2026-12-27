@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { contactsIndex, contactsPage, type ContactQuery } from "../src/lib/crm-data";
-import { condIds, condOptions, pickAllIds, systemCtx, type AudCond } from "../src/lib/send-audience";
+import { condIds, condOptions, pickAllIds, pickPage, systemCtx, type AudCond } from "../src/lib/send-audience";
 
 const W = "a1000000-0000-4000-8000-0000000000a1";
 const [S2, TLATE, FIELD, ITEM] = ["a4", "a6", "a7", "a8"].map((x) => `${x}000000-0000-4000-8000-0000000000${x}`);
@@ -35,6 +35,9 @@ async function main() {
   same(await condIds(ctx, { mail: ["on"] }), ok, "받을 수 있는 고객 condIds");
   const pick = (cond: AudCond) => pickAllIds(ctx, { cond, pick: [] }, { view: "all", q: "" });
   same(await pick({}), ok, "pickAllIds");
+
+  const page = await pickPage(ctx, { cond: {}, pick: [cid(1), cid(1100)] }, { view: "all", q: "", page: 999 });
+  assert.deepEqual([page.shown, page.pickable, page.page, page.pages, page.sum.cond], [1100, 1085, 109, 110, 1100], "표의 건수와 마지막 쪽");
 
   const opts = await condOptions(ctx, {});
   assert.deepEqual(opts.groups.field.map((x) => x.n), [1000, 100], "조건 팝오버의 필드 값 건수");

@@ -1,16 +1,17 @@
 import "server-only";
-import { db, must, readAll } from "./db";
-import { contactsIndex, sitesOf, type ContactQuery, type ContactRow } from "./crm-data";
-import { listFieldDefs } from "./lead";
+import { db, must, readIn, rpc } from "./db";
+import { contactsPage, pageParams, sitesOf, type ContactQuery } from "./crm-data";
+import { labelOf, type Identity } from "./console-data";
+import { displayIdentity } from "./identity";
+import { listTags } from "./lead";
 import type { ConsoleCtx } from "./console-auth";
 
 // 센드 받는 사람 고르기의 조건, 표, 조건 추가 팝오버 데이터.
-// 조건 규칙과 조회는 고객 목록(contactsIndex)을 그대로 쓴다: 항목 안에서는 하나라도, 항목끼리는 모두 맞아야 고른다. 연락처 항목만 고른 값이 모두 있어야 한다.
+// 조건 규칙은 고객 목록의 DB 함수(contacts_page)를 그대로 쓴다: 항목 안에서는 하나라도, 항목끼리는 모두 맞아야 고른다. 연락처 항목만 고른 값이 모두 있어야 한다.
 
 export type AudCond = { site?: string[]; tag?: string[]; contact?: string[]; mail?: string[]; seen?: string; src?: string[]; field?: Record<string, string> };
 const UUID = /^[0-9a-f-]{36}$/i;
 const SEEN = ["today", "7d", "30d"];
-const BIG = { limit: Number.MAX_SAFE_INTEGER };
 
 export function cleanCond(c: unknown): AudCond {
   const o = (c && typeof c === "object" ? c : {}) as Record<string, unknown>;
@@ -44,14 +45,13 @@ export async function systemCtx(wsId: string): Promise<ConsoleCtx> {
 }
 
 export type PickState = "ok" | "off" | "bounced" | "noemail";
-const stateOf = (r: ContactRow, mail: Map<string, "on" | "off" | "bounced">): PickState =>
-  !r.identities.some((i) => i.kind === "email") ? "noemail" : mail.get(r.id) === "off" ? "off" : mail.get(r.id) === "bounced" ? "bounced" : "ok";
+
+// 조건, 표, 전체 고르기는 DB 함수(send_pick)가 한다. 결과는 json 한 값이라 1000줄 상한에 걸리지 않는다
+const sendPick = async <T,>(ctx: ConsoleCtx, cond: AudCond, a: Record<string, unknown>) =>
+  rpc<T>("send_pick", { p_ws: ctx.workspace.id, p: await pageParams(ctx, condQuery(cond)), a });
 
 // 조건에 맞는 고객 id(잠긴 고객은 뺀다)
-export async function condIds(ctx: ConsoleCtx, cond: AudCond): Promise<string[]> {
-  const { rows } = await contactsIndex(ctx, condQuery(cond), BIG);
-  return rows.filter((r) => !r.locked).map((r) => r.id);
-}
+export const condIds = (ctx: ConsoleCtx, cond: AudCond) => sendPick<string[]>(ctx, cond, { mode: "cond" });
 
 export type PickRow = {
   id: string; name: string; email: string; tags: string[]; seenDays: number | null;
@@ -65,42 +65,38 @@ export type PickArg = { cond: AudCond; pick: string[] };
 type PickView = { view: "all" | "in" | "out"; q: string };
 
 // 받는 사람은 체크한 사람(pick)뿐이다. 조건은 표에 보일 후보를 좁힐 뿐이고 체크 상태를 바꾸지 않는다.
-async function scope(ctx: ConsoleCtx, a: PickArg, v: PickView) {
-  const idx = await contactsIndex(ctx, condQuery(a.cond), BIG);
-  const mail = idx.mailState;
-  const inRows = idx.rows.filter((r) => !r.locked);
-  const inSet = new Set(inRows.map((r) => r.id)), pickS = new Set(a.pick);
-  const needU = !!v.q.trim() || a.pick.some((id) => !inSet.has(id));
-  const uni = needU ? (await contactsIndex(ctx, {}, BIG)).rows.filter((r) => !r.locked) : [];
-  const byId = new Map<string, ContactRow>([...uni, ...inRows].map((r) => [r.id, r]));
-  const blocked = (r: ContactRow) => stateOf(r, mail) !== "ok";
-  const gets = (r: ContactRow) => !blocked(r) && pickS.has(r.id);
-  // 조건 밖에서 체크했던 사람도 합계에는 들고, 받는 사람 탭에서는 보인다
-  const base = [...inRows, ...a.pick.filter((id) => !inSet.has(id)).map((id) => byId.get(id)).filter((r): r is ContactRow => !!r)];
-  const q = v.q.trim().toLowerCase();
-  const found = q ? uni.filter((r) => `${r.label} ${r.identities.map((i) => `${i.value} ${i.display}`).join(" ")}`.toLowerCase().includes(q)) : base;
-  const list = found.filter((r) => (v.view === "in" ? gets(r) : v.view === "out" ? !gets(r) : true));
-  return { mail, inRows, base, list, blocked, gets };
+// 조건 밖에서 체크했던 사람도 합계에는 들고, 받는 사람 탭에서는 보인다. 검색은 조건과 무관하게 전체 고객에서 찾는다
+async function scoped<T>(ctx: ConsoleCtx, a: PickArg, v: PickView, extra: Record<string, unknown>) {
+  return sendPick<T>(ctx, a.cond, { ...extra, pick: a.pick, view: v.view, q: v.q.trim().toLowerCase(), all: Object.keys(a.cond).length ? await pageParams(ctx, {}) : null });
 }
 
 // 필터(조건, 탭, 검색어)에 든 받을 수 있는 사람 id 전부. 머리 체크박스가 쪽과 무관하게 쓴다
-export async function pickAllIds(ctx: ConsoleCtx, a: PickArg, v: PickView): Promise<string[]> {
-  const s = await scope(ctx, a, v);
-  return s.list.filter((r) => !s.blocked(r)).map((r) => r.id);
-}
+export const pickAllIds = (ctx: ConsoleCtx, a: PickArg, v: PickView) => scoped<string[]>(ctx, a, v, { mode: "ids" });
 
 const DAY = 86_400_000;
 export async function pickPage(ctx: ConsoleCtx, a: PickArg, v: PickView & { page: number }): Promise<PickPage> {
-  const { mail, inRows, base, list, blocked, gets } = await scope(ctx, a, v);
-  const on = base.filter(gets).length;
-  const pages = Math.max(1, Math.ceil(list.length / PICK_PER)), page = Math.min(Math.max(0, v.page), pages - 1);
-  const status = (r: ContactRow): PickRow["status"] => { const s = stateOf(r, mail); return s !== "ok" ? s : gets(r) ? "ok" : "out"; };
-  const rows = list.slice(page * PICK_PER, page * PICK_PER + PICK_PER).map((r): PickRow => ({
-    id: r.id, name: r.label, email: r.identities.find((i) => i.kind === "email")?.display ?? "", tags: r.tags.map((x) => x.name),
-    seenDays: r.last_seen_at ? Math.max(0, Math.floor((Date.now() - Date.parse(r.last_seen_at)) / DAY)) : null, status: status(r), on: gets(r), blocked: blocked(r),
-  }));
-  const pickable = list.filter((r) => !blocked(r));
-  return { rows, page, pages, shown: list.length, pickable: pickable.length, picked: pickable.filter(gets).length, counts: { all: base.length, in: on, out: base.length - on }, sum: { cond: inRows.length, total: on } };
+  const res = await scoped<{ shown: number; pickable: number; picked: number; pages: number; page: number; cond: number; all: number; on: number; rows: { id: string; state: PickState; on: boolean }[] }>(ctx, a, v, { mode: "page", page: v.page, per: PICK_PER });
+  const ws = ctx.workspace.id, ids = res.rows.map((r) => r.id), pii = ctx.can("contact.pii.read");
+  const [contacts, idents, links, tagList] = await Promise.all([
+    readIn<{ id: string; name: string | null; last_seen_at: string | null }>(ids, (p) => db().from("contacts").select("id,name,last_seen_at").eq("workspace_id", ws).in("id", p), ["id"]),
+    readIn<{ contact_id: string; kind: string; value: string; verified_at: string | null }>(ids, (p) => db().from("contact_identities").select("contact_id,kind,value,verified_at").eq("workspace_id", ws).in("contact_id", p), ["id"]),
+    readIn<{ contact_id: string; tag_id: string }>(ids, (p) => db().from("contact_tag_links").select("contact_id,tag_id").eq("workspace_id", ws).in("contact_id", p), ["contact_id", "tag_id"]),
+    listTags(ws),
+  ]);
+  const byId = new Map(contacts.map((c) => [c.id, c]));
+  const tagName = new Map(tagList.map((t) => [t.id, t.name]));
+  const rows = res.rows.flatMap((r): PickRow[] => {
+    const c = byId.get(r.id);
+    if (!c) return []; // 두 조회 사이에 지워진 고객
+    const mine: Identity[] = idents.filter((i) => i.contact_id === r.id).map((i) => ({ kind: i.kind, value: pii ? i.value : "", verified_at: i.verified_at, display: displayIdentity(i.kind, i.value, pii) }));
+    return [{
+      id: r.id, name: labelOf(c.name, mine, ctx.locale), email: mine.find((i) => i.kind === "email")?.display ?? "",
+      tags: links.filter((l) => l.contact_id === r.id).flatMap((l) => tagName.get(l.tag_id) ?? []).sort((x, y) => x.localeCompare(y, "ko")),
+      seenDays: c.last_seen_at ? Math.max(0, Math.floor((Date.now() - Date.parse(c.last_seen_at)) / DAY)) : null,
+      status: r.state !== "ok" ? r.state : r.on ? "ok" : "out", on: r.on, blocked: r.state !== "ok",
+    }];
+  });
+  return { rows, page: res.page, pages: res.pages, shown: res.shown, pickable: res.pickable, picked: res.picked, counts: { all: res.all, in: res.on, out: res.all - res.on }, sum: { cond: res.cond, total: res.on } };
 }
 
 // 최종 고객 id. pick 이 있으면 체크한 사람만이고, 없으면 옛 형식이다: (조건 - 직접 뺌) + 직접 더함
@@ -114,30 +110,22 @@ export async function finalIds(ctx: ConsoleCtx, a: { cond: AudCond; pick?: strin
 // ---- 조건 추가 팝오버: 항목별 값과 값마다 사람 수 ----
 export type CondItem = { v: string; label?: string; n: number };
 export type CondOptions = { matched: number; groups: Record<"site" | "tag" | "contact" | "mail" | "seen" | "src" | "field", CondItem[]> };
-const within = (iso: string | null, days: number) => !!iso && Date.now() - Date.parse(iso) < days * DAY;
 export async function condOptions(ctx: ConsoleCtx, draft: AudCond): Promise<CondOptions> {
-  const idx = await contactsIndex(ctx, condQuery(draft), BIG);
-  const [sites, defs] = await Promise.all([sitesOf(ctx), listFieldDefs(ctx.workspace.id)]);
-  const mail = idx.mailState;
-  const selects = defs.filter((d) => d.kind === "select" && d.options?.length);
-  const counts = new Map<string, number>();
-  if (selects.length) {
-    const rows = await readAll<{ field_id: string; value: string }>(() => db().from("contact_field_values").select("field_id,value").eq("workspace_id", ctx.workspace.id).in("field_id", selects.map((d) => d.id)), ["contact_id", "field_id"]);
-    for (const r of rows) counts.set(`${r.field_id}\n${r.value}`, (counts.get(`${r.field_id}\n${r.value}`) ?? 0) + 1);
-  }
+  // 고객 행은 읽지 않고(limit 0) 건수만 받는다
+  const [res, sites] = await Promise.all([contactsPage(ctx, condQuery(draft), { limit: 0 }), sitesOf(ctx)]);
+  const f = res.facets;
+  const selects = res.fieldDefs.filter((d) => d.kind === "select" && d.options?.length);
+  const counts = selects.length ? await rpc<Record<string, number>>("send_field_counts", { p_ws: ctx.workspace.id, p_fields: selects.map((d) => d.id) }) : {};
   return {
-    matched: idx.matched,
+    matched: res.matched,
     groups: {
-      site: sites.map((s) => ({ v: s.id, label: s.name, n: idx.facet("sites", (r) => r.sites.includes(s.id)) })),
-      tag: idx.tagList.map((x) => ({ v: x.id, label: x.name, n: idx.facet("tags", (r) => r.tags.some((y) => y.id === x.id)) })),
-      contact: [
-        { v: "email", n: idx.facet("contact", (r) => r.identities.some((i) => i.kind === "email")) },
-        { v: "phone", n: idx.facet("contact", (r) => r.identities.some((i) => i.kind !== "email")) },
-      ],
-      mail: (["on", "off", "bounced"] as const).map((k) => ({ v: k, n: idx.facet("sendMail", (r) => (mail.get(r.id) ?? "on") === k) })),
-      seen: [["today", 1], ["7d", 7], ["30d", 30]].map(([k, d]) => ({ v: k as string, n: idx.facet("seen", (r) => within(r.last_seen_at, d as number)) })),
-      src: (["widget", "channeltalk", "import"] as const).map((k) => ({ v: k, n: idx.facet("src", (r) => (r.source === "channeltalk" || r.source === "import" ? r.source : "widget") === k) })),
-      field: selects.flatMap((d) => (d.options ?? []).map((o) => ({ v: `${d.id}=${o}`, label: `${d.name}: ${o}`, n: counts.get(`${d.id}\n${o}`) ?? 0 }))),
+      site: sites.map((s) => ({ v: s.id, label: s.name, n: f.sites[s.id] ?? 0 })),
+      tag: res.tagList.map((x) => ({ v: x.id, label: x.name, n: f.tags[x.id] ?? 0 })),
+      contact: (["email", "phone"] as const).map((k) => ({ v: k, n: f.contact[k] ?? 0 })),
+      mail: (["on", "off", "bounced"] as const).map((k) => ({ v: k, n: f.sendMail[k] ?? 0 })),
+      seen: SEEN.map((k) => ({ v: k, n: f.seen[k] ?? 0 })),
+      src: (["widget", "channeltalk", "import"] as const).map((k) => ({ v: k, n: f.src[k] ?? 0 })),
+      field: selects.flatMap((d) => (d.options ?? []).map((o) => ({ v: `${d.id}=${o}`, label: `${d.name}: ${o}`, n: counts[`${d.id}\n${o}`] ?? 0 }))),
     },
   };
 }
