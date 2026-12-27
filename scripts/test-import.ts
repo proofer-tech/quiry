@@ -49,6 +49,13 @@ await check("시각을 워크스페이스 시간대로 읽는다", () => {
   assert.equal(parseLocalTime("2026-11-27 13:52", "Asia/Seoul"), "2026-11-27T04:52:00.000Z");
   assert.equal(parseLocalTime("2026-07-01 09:00", "America/New_York"), "2026-07-01T13:00:00.000Z");
   assert.equal(parseLocalTime("2026-02-31 09:00", "UTC"), null); assert.equal(parseLocalTime("어제", "UTC"), null);
+  // 한국어 날짜 형식과 8자리 날짜
+  const seoul = (v: string) => parseLocalTime(v, "Asia/Seoul");
+  for (const v of ["2026. 3. 1.", "2026. 3. 1", "2026.03.01.", "2026년 3월 1일", "20260301", "2026년 3월 1일".normalize("NFD")]) assert.equal(seoul(v), "2026-02-28T15:00:00.000Z", v);
+  for (const [v, want] of [["오전 12:00", "2026-02-28T15:00:00.000Z"], ["오후 12:00", "2026-03-01T03:00:00.000Z"], ["오후 3:05:09", "2026-03-01T06:05:09.000Z"], ["오전 9:05", "2026-03-01T00:05:00.000Z"], ["15:05", "2026-03-01T06:05:00.000Z"], ["15:05:09", "2026-03-01T06:05:09.000Z"]]) {
+    assert.equal(seoul(`2026. 3. 1. ${v}`), want, v); assert.equal(seoul(`2026년 3월 1일 ${v}`), want, v);
+  }
+  for (const v of ["3/1/2026", "2026년 2월 31일", "2026. 2. 31.", "20261301", "202631", "20260301 09:00", "2026. 3. 1. 오후 13:00", "2026. 3. 1. 오전 0:00", "2026년 3월 1"]) assert.equal(seoul(v), null, v);
 });
 
 // ---- 2. DB ----

@@ -277,11 +277,18 @@ export function readAgree(v: string): Agree {
   return Object.hasOwn(AGREE, k) ? AGREE[k] : "unknown";
 }
 
-// 시각 "YYYY-MM-DD HH:mm"(초와 T 구분도 받는다)를 워크스페이스 시간대로 읽어 UTC ISO 로 바꾼다
+// 날짜와 시각을 워크스페이스 시간대로 읽어 UTC ISO 로 바꾼다. 읽는 형식은 docs/import.md 2절.
+// 연도가 뒤인 형식(3/1/2026)은 월과 일의 순서를 알 수 없어 읽지 않는다. 동의한 날은 증빙이라 추측하지 않는다
 export function parseLocalTime(s: string, tz: string): string | null {
-  const m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(s.trim());
+  const text = s.normalize("NFC").trim()
+    .replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3") // 20260301
+    .replace(/^(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})\.?(?=\s|$)/, "$1-$2-$3") // 2026. 3. 1.
+    .replace(/^(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일(?=\s|$)/, "$1-$2-$3");
+  const m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:(?:T|\s)+(?:(오전|오후)\s*)?(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(text);
   if (!m) return null;
-  const [y, mo, d, h, mi, se] = [m[1], m[2], m[3], m[4] ?? "0", m[5] ?? "0", m[6] ?? "0"].map(Number);
+  const [y, mo, d, hh, mi, se] = [m[1], m[2], m[3], m[5] ?? "0", m[6] ?? "0", m[7] ?? "0"].map(Number);
+  if (m[4] && (hh < 1 || hh > 12)) return null;
+  const h = m[4] ? (hh % 12) + (m[4] === "오후" ? 12 : 0) : hh; // 오전 12시는 0시, 오후 12시는 12시
   if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || se > 59) return null;
   const want = Date.UTC(y, mo - 1, d, h, mi, se);
   if (new Date(want).getUTCDate() !== d) return null; // 2월 31일 같은 날짜
