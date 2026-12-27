@@ -1,8 +1,8 @@
 // 설문 응답 묶음의 탭 자리 시험(로컬 QA DB, scripts/qa-local.sh 스택). tabFilter 로 거른 PostgREST 결과가 메모리 규칙과 같은지 본다.
-// 설문 보관/해제는 archived 목록에 넣고 빼는 것으로 흉내 낸다. 보류, 모두 종료 경우를 만들려고 응답 두 개의 상태를 잠시 바꾸고 끝에 되돌린다.
+// 설문 보관/해제는 forms.status 를 잠시 바꾼다. 보류, 모두 종료 경우를 만들려고 응답 두 개의 상태를 잠시 바꾸고 끝에 되돌린다.
 // 실행: cd /tmp/quiry-qa && eval "$(supabase status -o env)" && cd - && SUPABASE_URL=$API_URL SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY NODE_OPTIONS=--conditions=react-server npx -y tsx scripts/test-form-tab.ts
 import assert from "node:assert/strict";
-import { groupRows, tabFilter } from "../src/lib/form-group";
+import { ARCHIVED_FORM, groupRows, tabFilter } from "../src/lib/form-group";
 process.env.SUPABASE_SECRET_KEY ??= process.env.SUPABASE_SERVICE_ROLE_KEY;
 import { listConversations, type ConvRow } from "../src/lib/console-data";
 import type { ConsoleCtx } from "../src/lib/console-auth";
@@ -16,7 +16,7 @@ const URL_ = process.env.SUPABASE_URL!, K = (process.env.SUPABASE_SERVICE_ROLE_K
 assert.match(URL_, /^http:\/\/(127\.0\.0\.1|localhost):/, "로컬 QA DB 에서만 돈다(상태를 잠시 바꾼다)");
 // sb_secret_ 키는 JWT 가 아니라 Bearer 로 보내면 PGRST301 이 난다. apikey 만 보내면 게이트웨이가 바꿔 준다
 const H = { apikey: K, ...(K.startsWith("eyJ") && { Authorization: `Bearer ${K}` }), "Content-Type": "application/json" };
-const get = async (qs: string) => { const r = await fetch(`${URL_}/rest/v1/conversations?select=id,status,form_id,started_at,workspace_id,last_message_at&${qs}`, { headers: H }); assert.ok(r.ok, await r.clone().text()); return (await r.json()) as R[]; };
+const get = async (qs: string, embed = "") => { const r = await fetch(`${URL_}/rest/v1/conversations?select=id,status,form_id,started_at,workspace_id,last_message_at${embed}&${qs}`, { headers: H }); assert.ok(r.ok, await r.clone().text()); return (await r.json()) as R[]; };
 const setStatus = async (id: string, status: string) => assert.ok((await fetch(`${URL_}/rest/v1/conversations?id=eq.${id}`, { method: "PATCH", headers: H, body: JSON.stringify({ status }) })).ok);
 // 메모리 규칙: 시작 안 된 설문 응답(설문, started_at 없음, 닫히지 않음)은 설문 보관 여부로 탭이 정해진다
 const tabOf = (r: R, arch: Set<string>) => (r.form_id && !r.started_at && r.status !== "closed" ? (arch.has(r.form_id) ? "closed" : "open") : r.status);
@@ -29,26 +29,33 @@ const mine = u.filter((r) => r.form_id === fid), [sn, cl] = mine, ws = mine[0].w
 await setStatus(sn.id, "snoozed"); await setStatus(cl.id, "closed"); // 보류한 응답 하나, 모두 종료로 닫은 응답 하나
 try {
   const all = await get(`workspace_id=eq.${ws}&limit=5000`);
-  const tab = async (s: R["status"][], arch: string[]) => get(`workspace_id=eq.${ws}&order=last_message_at.desc&limit=5000&or=(${encodeURIComponent(tabFilter(s, arch))})`);
+  const tab = async (s: R["status"][]) => get(`workspace_id=eq.${ws}&order=last_message_at.desc&limit=5000&or=(${encodeURIComponent(tabFilter(s))})`, `,${ARCHIVED_FORM}&arch.status=eq.archived`);
+  const before = (await (await fetch(`${URL_}/rest/v1/forms?select=status,archived_at&id=eq.${fid}`, { headers: H })).json())[0];
+  const patchForm = async (b: object) => assert.ok((await fetch(`${URL_}/rest/v1/forms?id=eq.${fid}`, { method: "PATCH", headers: H, body: JSON.stringify(b) })).ok);
+  // 이미 보관된 다른 설문도 보관으로 센다
+  const others = ((await (await fetch(`${URL_}/rest/v1/forms?select=id&status=eq.archived&id=neq.${fid}&workspace_id=eq.${ws}`, { headers: H })).json()) as { id: string }[]).map((f) => f.id);
   for (const arch of [[], [fid], []]) { // 보관 안 됨 -> 보관 -> 보관 해제
-    const set = new Set(arch), name = arch.length ? "종료" : "진행 중";
+    await patchForm(arch.length ? { status: "archived", archived_at: new Date().toISOString() } : { status: "closed", archived_at: null });
+    const set = new Set([...others, ...arch]), name = arch.length ? "종료" : "진행 중";
     for (const s of ["open", "snoozed", "closed"] as const) {
-      const got = (await tab([s], arch)).map((r) => r.id).sort();
+      const got = (await tab([s])).map((r) => r.id).sort();
       assert.deepEqual(got, all.filter((r) => tabOf(r, set) === s).map((r) => r.id).sort(), `${s} 탭, 보관 ${arch.length}`);
       if (s === "snoozed") assert.ok(!got.includes(sn.id), "보류한 시작 안 된 응답은 보류 탭에 없다");
       if (s === "closed") assert.ok(got.includes(cl.id), "모두 종료로 닫은 응답은 종료 탭에 있다");
     }
-    const home = await tab([arch.length ? "closed" : "open"], arch);
+    const home = await tab([arch.length ? "closed" : "open"]);
     const g = groupRows(home.map(asRow), new Map());
     const grp = g.find((x) => x.kind === "group" && x.form_id === fid);
     assert.ok(grp && grp.kind === "group" && grp.conversation_ids.includes(sn.id) && !grp.conversation_ids.includes(cl.id), `${name} 탭에서 묶인다(보류 포함, 닫은 응답 제외)`);
     if (arch.length) assert.ok(g.some((x) => x.kind === "row" && x.row.id === cl.id), "닫은 응답은 종료 탭 보통 행");
-    const other = await tab([arch.length ? "open" : "closed"], arch);
+    const other = await tab([arch.length ? "open" : "closed"]);
     assert.ok(!other.some((r) => grp.conversation_ids.includes(r.id)), "다른 탭에는 없다");
     console.log(`보관 ${arch.length ? "됨" : "안 됨"}: 묶음 ${grp.count}개가 ${name} 탭에만 있다(보류 1 포함), 닫은 응답은 종료 탭 보통 행`);
   }
-  const both = await tab(["open", "closed"], [fid]);
-  assert.equal(both.length, all.filter((r) => tabOf(r, new Set([fid])) !== "snoozed").length, "여러 상태는 각 탭의 합");
+  await patchForm({ status: "archived", archived_at: new Date().toISOString() });
+  const both = await tab(["open", "closed"]);
+  assert.equal(both.length, all.filter((r) => tabOf(r, new Set([...others, fid!])) !== "snoozed").length, "여러 상태는 각 탭의 합");
+  await patchForm({ status: before.status, archived_at: before.archived_at });
 
   // 끝까지: MCP list_conversations(grouped) 와 오늘 화면이 쓰는 listConversations + groupFormConversations, inboxToday 를 실제 설문 보관/해제로 본다
   const wsRow = (await (await fetch(`${URL_}/rest/v1/workspaces?select=*&id=eq.${ws}`, { headers: H })).json())[0];

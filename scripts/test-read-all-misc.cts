@@ -38,10 +38,18 @@ async function main() {
   // 메모 검색: 후보 500건의 메시지 6,000건을 100건씩 끊어 읽는다
   const found = await listConversations(ctx, { filter: "all", status: "open", adv: { ...parseInbox({}), statuses: ["open"], q: "memo-word", in: ["n"] }, limit: 1000 });
   assert.equal(found.length, 500, "메모 검색");
+  // MCP(scanAll): 후보 500건에서 끊지 않고 끝까지 훑는다
+  const all = await listConversations(ctx, { filter: "all", status: "open", adv: { ...parseInbox({}), statuses: ["open"], q: "memo-word", in: ["n"] }, limit: Infinity, scanAll: true });
+  assert.equal(all.length, 1100, "메모 검색 전체");
 
   const long = must(await db().from("contacts").select("id").eq("workspace_id", WS).eq("name", "long").single()) as { id: string };
   const overview = await contactOverview(ctx, long.id, () => null);
   assert.equal(overview.cards[0].messages, 1100, "고객 상세의 메시지 수");
+
+  // 보관된 설문 300개: id 를 주소에 싣지 않고 탭을 나눈다
+  const formConv = async (status: "open" | "closed") => (await listConversations(ctx, { filter: "all", status, limit: Infinity })).filter((r) => r.form_id).length;
+  assert.equal(await formConv("closed"), 1, "보관된 설문의 응답은 종료 탭");
+  assert.equal(await formConv("open"), 0, "보관된 설문의 응답은 진행 중 탭에 없다");
 
   const links = await listLinks(WS, { period: "all" });
   assert.equal(links.length, 1100, "링크 목록");

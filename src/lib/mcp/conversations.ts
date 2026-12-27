@@ -86,7 +86,7 @@ export function registerConversations(server: Srv) {
         };
         formConv = new Set((await readAll<{ id: string }>(fq, ["id"])).map((x) => x.id));
       }
-      const got = (await listConversations(c, { filter: "all", status: "open", adv, limit: Infinity, contactId: a.contact_id }) as unknown as (Record<string, unknown> & { contact_label: string; locked: boolean })[])
+      const got = (await listConversations(c, { filter: "all", status: "open", adv, limit: Infinity, scanAll: true, contactId: a.contact_id }) as unknown as (Record<string, unknown> & { contact_label: string; locked: boolean })[])
         .filter((r) => !formConv || formConv.has(r.id as string) === (via === "form"))
         .filter((r) => { const x = Date.parse(String(r[col])); return x >= lo && x < hi; }).slice(0, a.limit);
       const list = got.map((r) => ({ id: r.id, locked: r.locked, status: r.status, widget_id: r.widget_id, contact_id: r.locked ? undefined : r.contact_id, assignee_account_id: r.assignee_account_id, last_message_at: r.last_message_at, last_message_preview: r.locked ? null : r.last_message_preview,
@@ -96,8 +96,10 @@ export function registerConversations(server: Srv) {
       const groups = (await groupFormConversations(c, got as never, !!a.q)).flatMap((g) => g.kind === "group" ? [{ form_id: g.form_id, form_title: g.form_title, count: g.count, unread: g.unread, latest_at: g.latest_at, conversation_ids: g.conversation_ids }] : []);
       return json({ conversations: list, form_groups: groups });
     }
-    let q = (await convScopeOf(t)).apply(db().from("conversations").select("id,status,widget_id,contact_id,assignee_account_id,last_message_at,last_message_preview,last_message_sender,operator_unread_count,source,created_at,form_id,started_at,locked_at, contact:contacts(name,locked_at), widget:widgets(key)"))
-      .eq("workspace_id", t.workspaceId).order("operator_unread_count", { ascending: false }).order("last_message_at", { ascending: false }).limit(a.q ? 200 : a.limit);
+    const scope = await convScopeOf(t);
+    const build = () => {
+    let q = scope.apply(db().from("conversations").select("id,status,widget_id,contact_id,assignee_account_id,last_message_at,last_message_preview,last_message_sender,operator_unread_count,source,created_at,form_id,started_at,locked_at, contact:contacts(name,locked_at), widget:widgets(key)"))
+      .eq("workspace_id", t.workspaceId).order("operator_unread_count", { ascending: false }).order("last_message_at", { ascending: false });
     if (a.form_id) q = q.eq("form_id", a.form_id);
     else if (via === "form") q = q.not("form_id", "is", null);
     else if (via === "chat") q = q.is("form_id", null);
@@ -106,7 +108,10 @@ export function registerConversations(server: Srv) {
     if (a.status !== "all") q = q.eq("status", a.status);
     if (a.unread_only) q = q.gt("operator_unread_count", 0);
     if (a.since) q = q.gte("last_message_at", a.since);
-    let rows = must(await q) as unknown as Record<string, unknown>[];
+    return q;
+    };
+    // q 는 이름과 미리보기를 여기서 거르므로 끝까지 읽는다(앞에서 자르면 옛 문의가 빠진다)
+    let rows = (a.q ? await readAll(build, ["id"]) : must(await build().limit(a.limit))) as unknown as Record<string, unknown>[];
     if (a.widget) rows = rows.filter((r) => (r.widget as { key?: string } | null)?.key === a.widget);
     // 잠긴 고객: 화면과 같은 값만 내보낸다(이름은 "새 고객", 내용과 미리보기 없음). 검색은 숨긴 값으로 찾지 않는다
     const lockedRow = (r: Record<string, unknown>) => !!((r.contact as { locked_at?: string | null } | null)?.locked_at || r.locked_at);

@@ -3187,7 +3187,7 @@ export const ko: Record<string, string> = {
   // src/lib/mcp/conversations.ts | MCP client. Tool parameter / title / description.
   "mcp.listConversations.param.assignedToMe": "내가 담당한 문의만(true 면 담당자가 토큰 소유 계정인 문의)",
   "mcp.listConversations.param.unassigned": "담당자가 없는 문의만",
-  "mcp.listConversations.param.q": "고객 이름 또는 마지막 메시지 미리보기에 포함된 글자(대소문자 무시)",
+  "mcp.listConversations.param.q": "찾을 글자(대소문자 무시). q 만 주면 고객 이름과 마지막 메시지 미리보기에서 찾고, search_in 같은 상세 조건을 함께 주면 search_in 이 가리키는 곳(기본은 메시지 본문과 고객)에서 찾는다. 건수 상한 없이 오래된 문의까지 찾고 결과는 limit 개까지",
   "mcp.markRead.title": "읽음 처리",
   "mcp.markRead.description": "문의 하나를 읽음으로 표시한다.",
   // src/app/api/mcp/route.ts:54 | MCP client. Parameter description; widget keys are identifiers, do not translate.
@@ -7585,7 +7585,7 @@ export const en: Record<string, string> = {
   "mcp.listEvents.param.contactId": "Only events on this customer and their conversations",
   "mcp.listConversations.param.assignedToMe": "Only conversations assigned to the token owner.",
   "mcp.listConversations.param.unassigned": "Only conversations with no assignee.",
-  "mcp.listConversations.param.q": "Case-insensitive text to find in the customer name or the last message preview.",
+  "mcp.listConversations.param.q": "Text to find, case-insensitive. Alone, it looks in the customer name and the last message preview; with search_in or another detail filter, it looks where search_in says (message bodies and customer by default). Older conversations are searched too, with no cap; results stop at limit.",
   "mcp.markRead.title": "Mark read",
   "mcp.markRead.description": "Mark one conversation as read.",
   "mcp.listConversations.param.widget": "Widget key, as shown in the console widget settings",

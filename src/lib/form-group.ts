@@ -16,14 +16,15 @@ export function groupable(r: ConvRow) { return !!r.form_id && !r.started_at && r
 
 // 탭 자리(PostgREST or 식). 시작 안 된 설문 응답은 문의 상태가 아니라 설문 상태로 탭이 정해진다:
 // 보관 안 된 설문이면 진행 중(보류여도), 보관된 설문이면 종료. 보류 탭에는 오지 않는다. 멤버가 닫은 응답(closed)은 보통 종료 행이다.
-// archived 는 워크스페이스의 보관된 설문 id(uuid)다
-export function tabFilter(statuses: ConvRow["status"][], archived: string[]): string {
-  const ids = archived.filter((x) => /^[0-9a-f-]{36}$/i.test(x)).join(","), live = ids ? `,form_id.not.in.(${ids})` : ""; // 보관된 설문이 없으면 모든 설문이 살아 있다
+// 보관 여부는 조회 안에서 판정한다(설문 id 를 주소에 실으면 100개 안팎에서 URI too long). 쓰는 쪽 조회는 select 에 ARCHIVED_FORM 을 넣고
+// .eq("arch.status", "archived") 를 걸어야 한다. 그러면 arch 는 보관된 설문의 대화에서만 null 이 아니다
+export const ARCHIVED_FORM = "arch:forms!conversations_form_id_fkey()";
+export function tabFilter(statuses: ConvRow["status"][]): string {
   const parts: string[] = [];
   for (const s of new Set(statuses)) {
-    if (s === "open") parts.push(ids ? `and(status.eq.open,or(form_id.is.null,started_at.not.is.null${live}))` : "status.eq.open", `and(status.eq.snoozed,form_id.not.is.null,started_at.is.null${live})`);
+    if (s === "open") parts.push("and(status.eq.open,or(form_id.is.null,started_at.not.is.null,arch.is.null))", "and(status.eq.snoozed,form_id.not.is.null,started_at.is.null,arch.is.null)");
     if (s === "snoozed") parts.push("and(status.eq.snoozed,or(form_id.is.null,started_at.not.is.null))");
-    if (s === "closed") parts.push("status.eq.closed", ...(ids ? [`and(status.neq.closed,started_at.is.null,form_id.in.(${ids}))`] : []));
+    if (s === "closed") parts.push("status.eq.closed", "and(status.neq.closed,started_at.is.null,arch.not.is.null)");
   }
   return parts.join(",") || "id.is.null";
 }

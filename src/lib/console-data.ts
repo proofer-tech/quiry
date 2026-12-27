@@ -11,7 +11,7 @@ import { accountSiteIds, canSite } from "./site-scope";
 import { t, type Locale } from "./i18n";
 import { baseUrl, formBaseUrl } from "./base-url";
 import { senderViewOf } from "./reply";
-import { tabFilter } from "./form-group";
+import { ARCHIVED_FORM, tabFilter } from "./form-group";
 
 // 콘솔 조회. 쓰기는 하지 않는다(쓰기는 /api/console 의 명령 함수 호출).
 
@@ -142,24 +142,24 @@ export async function membersOf(ctx: ConsoleCtx) {
 
 // adv(상세 필터)가 있으면 status, widget, q 대신 adv 가 정한다. 메시지 내용이 필요한 조건(첨부, AI, 메모, 본문 검색)은 후보를 넉넉히 가져와 걸러낸다
 // limit: Infinity 면 끝까지 읽는다(숫자를 세거나 결과를 다시 거르는 호출).
-// ponytail: 메시지 조건이 있으면 limit 과 상관없이 후보 500건까지만 훑는다. 더 커지면 conversations 에 요약 열이나 전문 검색 인덱스를 둔다
-export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; status: Status; widget?: string | null; q?: string | null; adv?: InboxQuery; limit?: number; contactId?: string }) {
+// 메시지 조건이 있으면 후보 500건까지만 훑는다. scanAll 이면 끝까지 훑는다(MCP: 결과에서 옛 문의가 말없이 빠지면 안 된다).
+// ponytail: scanAll 은 후보 100건마다 메시지를 읽는다. 느려지면 전문 검색 인덱스를 둔다
+export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; status: Status; widget?: string | null; q?: string | null; adv?: InboxQuery; limit?: number; contactId?: string; scanAll?: boolean }) {
   if (!canReadAny(ctx)) return [] as ConvRow[];
   const adv = o.adv;
   const msgNeeds = !!adv && (adv.attach || adv.ai || adv.note || (!!adv.q && (adv.in.includes("m") || adv.in.includes("n") || adv.in.includes("a"))));
   const scope = await convScope(ctx);
   // 탭 자리: 시작 안 된 설문 응답은 설문 보관 상태로 정한다(form-group.ts tabFilter)
-  const archived = (must(await db().from("forms").select("id").eq("workspace_id", ctx.workspace.id).eq("status", "archived")) as { id: string }[]).map((f) => f.id);
   const build = () => {
   let q = scope.apply(db().from("conversations")
-    .select("id,status,contact_id,widget_id,assignee_account_id,last_message_at,created_at,last_message_preview,last_message_sender,operator_unread_count,snoozed_until,source,form_id,started_at,locked_at,contacts!inner(name,merged_into,avatar_animal,avatar_color,locked_at),widgets(key)"))
-    .eq("workspace_id", ctx.workspace.id)
+    .select(`id,status,contact_id,widget_id,assignee_account_id,last_message_at,created_at,last_message_preview,last_message_sender,operator_unread_count,snoozed_until,source,form_id,started_at,locked_at,contacts!inner(name,merged_into,avatar_animal,avatar_color,locked_at),widgets(key),${ARCHIVED_FORM}`))
+    .eq("workspace_id", ctx.workspace.id).eq("arch.status", "archived")
     .order("last_message_at", { ascending: false });
   if (o.contactId) q = q.eq("contact_id", o.contactId);
   if (o.filter === "mine") q = q.eq("assignee_account_id", ctx.account.id);
   if (o.filter === "unassigned") q = q.is("assignee_account_id", null);
   if (o.filter === "unread") q = q.gt("operator_unread_count", 0);
-  q = q.or(tabFilter(adv?.statuses.length ? adv.statuses : [o.status], archived));
+  q = q.or(tabFilter(adv?.statuses.length ? adv.statuses : [o.status]));
   if (!adv) { if (o.widget) q = q.eq("widget_id", o.widget); }
   else {
     if (adv.sites.length) q = q.in("widget_id", adv.sites);
@@ -176,7 +176,7 @@ export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; st
   }
   return q;
   };
-  const rows = (!msgNeeds && o.limit === Infinity ? await readAll(build, ["id"]) : must(await build().limit(msgNeeds ? 500 : o.limit ?? 100))) as unknown as (Omit<ConvRow, "contact_label" | "widget_key" | "contact_avatar" | "locked"> & { created_at?: string; locked_at?: string | null; contacts: { name: string | null; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null }; widgets: { key: string } | null })[];
+  const rows = ((msgNeeds ? o.scanAll : o.limit === Infinity) ? await readAll(build, ["id"]) : must(await build().limit(msgNeeds ? 500 : o.limit ?? 100))) as unknown as (Omit<ConvRow, "contact_label" | "widget_key" | "contact_avatar" | "locked"> & { created_at?: string; locked_at?: string | null; contacts: { name: string | null; avatar_animal: string | null; avatar_color: string | null; locked_at: string | null }; widgets: { key: string } | null })[];
   // 잠긴 고객은 이름, 연락처, 내용을 여기서 비운다(아래 검색은 잠긴 줄을 건너뛰어 숨긴 값으로 찾지 않는다)
   const ids = await identitiesOf(ctx, [...new Set(rows.filter((r) => !r.contacts?.locked_at && !r.locked_at).map((r) => r.contact_id))]);
   // 크레딧이 모자라 받아만 둔 대화(conversations.locked_at)도 같은 모양으로 잠근다. 충전이나 월 지급으로 풀린다
@@ -200,18 +200,9 @@ export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; st
     if (needle) out = out.filter((r) => !r.locked && ((where.includes("c") && (r.contact_label.toLowerCase().includes(needle) || (ids.get(r.contact_id) ?? []).some((i) => identityMatches(i.kind, i.value, needle)))) || (where.includes("m") && (r.last_message_preview ?? "").toLowerCase().includes(needle))));
     return out;
   }
-  // 메시지 조건: 후보 문의의 메시지를 모아 문의별 사실을 만든다
+  // 메시지 조건: 후보 문의를 100건씩 끊어 메시지를 읽고 맞는 문의만 남긴다(메시지 본문을 한꺼번에 들고 있지 않는다)
   type M = { conversation_id: string; kind: string; body: string; attachments: { name?: string }[] | null; ai: boolean };
-  const byConv = new Map<string, M[]>();
-  const cand = out.filter((r) => !r.locked).map((r) => r.id);
-  for (let i = 0; i < cand.length; i += 100) {
-    for (const m of await readAll<M>(() => db().from("messages").select("conversation_id,kind,body,attachments,ai").in("conversation_id", cand.slice(i, i + 100)), ["id"])) {
-      const l = byConv.get(m.conversation_id) ?? []; l.push(m); byConv.set(m.conversation_id, l);
-    }
-  }
-  out = out.filter((r) => {
-    if (r.locked) return !needle && !adv!.attach && !adv!.ai && !adv!.note;
-    const ms = byConv.get(r.id) ?? [];
+  const match = (r: ConvRow, ms: M[]) => {
     if (adv!.attach && !ms.some((m) => m.kind === "message" && (m.attachments ?? []).length)) return false;
     if (adv!.ai && !ms.some((m) => m.ai)) return false;
     if (adv!.note && !ms.some((m) => m.kind === "note")) return false;
@@ -220,7 +211,16 @@ export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; st
       || (where.includes("m") && ((r.last_message_preview ?? "").toLowerCase().includes(needle) || ms.some((m) => m.kind === "message" && m.body.toLowerCase().includes(needle))))
       || (where.includes("n") && ms.some((m) => m.kind === "note" && m.body.toLowerCase().includes(needle)))
       || (where.includes("a") && ms.some((m) => (m.attachments ?? []).some((a) => (a.name ?? "").toLowerCase().includes(needle))));
-  });
+  };
+  const hit = new Set<string>();
+  for (const part of parts(out.filter((r) => !r.locked))) {
+    const byConv = new Map<string, M[]>();
+    for (const m of await readAll<M>(() => db().from("messages").select("conversation_id,kind,body,attachments,ai").in("conversation_id", part.map((r) => r.id)), ["id"])) {
+      const l = byConv.get(m.conversation_id) ?? []; l.push(m); byConv.set(m.conversation_id, l);
+    }
+    for (const r of part) if (match(r, byConv.get(r.id) ?? [])) hit.add(r.id);
+  }
+  out = out.filter((r) => (r.locked ? !needle && !adv!.attach && !adv!.ai && !adv!.note : hit.has(r.id)));
   return out.slice(0, o.limit ?? 100);
 }
 

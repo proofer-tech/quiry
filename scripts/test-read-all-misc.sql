@@ -41,12 +41,18 @@ select :WS, md5('read-all-many-v-' || n)::uuid, 'contact', 'message', 'memo-none
 insert into customer_accounts (id) values (:ACC);
 insert into customer_contacts (account_id, contact_id) values (:ACC, md5('read-all-many')::uuid);
 insert into customer_contacts (account_id, contact_id) select :ACC, md5('read-all-c-' || n)::uuid from generate_series(1, 300) n;
+-- 보관된 설문 300개. 첫 설문에 시작 안 된 응답 대화 하나(종료 탭에 나와야 한다)
+insert into forms (id, workspace_id, widget_id, title, status, archived_at) select md5('read-all-f-' || n)::uuid, :WS, :SITE, 'f' || n, 'archived', now() from generate_series(1, 300) n;
+insert into contacts (id, workspace_id, name, draft) values (md5('read-all-fc')::uuid, :WS, 'fc', false);
+insert into conversations (id, workspace_id, widget_id, contact_id, status, form_id, created_at, last_message_at)
+values (md5('read-all-fv')::uuid, :WS, :SITE, md5('read-all-fc')::uuid, 'open', md5('read-all-f-1')::uuid, now() - interval '2 days', now() - interval '2 days');
 \else
 delete from customer_accounts where id = :ACC;
 delete from link_clicks where workspace_id = :WS;
 delete from links where workspace_id = :WS;
 delete from messages where workspace_id = :WS;
 delete from conversations where workspace_id = :WS;
+delete from forms where workspace_id = :WS;
 delete from contacts where workspace_id = :WS;
 delete from workspaces where id = :WS;
 delete from accounts where id = :OWNER;

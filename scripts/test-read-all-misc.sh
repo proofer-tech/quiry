@@ -14,3 +14,4 @@ sql clean
 trap 'sql clean' EXIT
 sql seed
 SUPABASE_URL=$API SUPABASE_SECRET_KEY=$KEY NODE_OPTIONS=--conditions=react-server npx -y tsx scripts/test-read-all-misc.cts
+SUPABASE_URL=$API SUPABASE_SECRET_KEY=$KEY npx -y tsx scripts/test-read-all-mcp.cts
