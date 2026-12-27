@@ -72,7 +72,7 @@ Fill the file from **Download template** with one customer per row. In the **Ter
 1. Drop the file in, or select **Choose a CSV file**.
 2. The window opens one question at a time. It does not ask what the file already tells. It asks things such as which site the customers belong to, what the people marked Y for marketing agreed to receive, and what to do with people who have no consent date.
 3. **Change** on **Found in the file** lets you change where each column goes. A column that has no place can become a new custom field, be added to the memo, or be left out.
-4. Under **After import** on the right, check how many are new customers, existing customers and skipped rows. **View** on skipped rows shows the reasons. **Download these rows** saves them so you can fix them and upload again.
+4. Under **Customers to import** on the right, check how many are new customers, existing customers and skipped rows. If you started from **Terms and consent**, this heading is **Consents to save**. **View** on skipped rows shows the reasons. **Download these rows** saves them so you can fix them and upload again.
 5. Select **Import customers: {n}**. The button stays off while a required question is open.
 
 If you close the window while answering, open it again on the same screen within 24 hours to carry on. Closing it during an import asks whether to stop. If the import stops or the connection drops, the customers already saved stay. **Continue importing** carries on from there.
