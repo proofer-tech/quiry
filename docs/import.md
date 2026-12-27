@@ -205,6 +205,11 @@ type Numbers = {                          // null 은 답을 기다리는 숫자
 
 결과 CSV 열: 줄 번호, 결과(새 고객, 이미 있는 고객, 건너뜀), 이유, 저장한 동의, 이메일 또는 휴대폰. `csvCell` 의 엑셀 수식 막기를 쓴다.
 
+- 고객 가져오기만 만든다. 마지막 조각을 반영할 때 콘솔과 MCP 모두 만든다(`import-store.ts` 의 `writeResult`, 줄 정보는 `Plan.lines`). 언어는 계획을 만든 사람의 것이다.
+- 파일의 데이터 줄이 한 번씩 나온다(빈 줄과 예시 줄은 뺀다). 화면의 숫자는 사람 수라서, 같은 고객의 둘째 줄부터는 이유에 "N번 줄과 같은 고객이에요"가 붙는다. 이 표시가 없는 "새 고객", "이미 있는 고객" 줄 수가 `new`, `existing` 과 같다. 저장한 동의도 처음 줄에만 적는다.
+- "저장한 동의"는 이 가져오기가 실제로 넣은 이력이다(철회는 "항목(거부)").
+- 끝나지 않았거나 고객 가져오기가 아니면 404 `not_found`, 24시간이 지났거나 되돌렸으면 410 `result_gone` 이다.
+
 ## 4. MCP 와 공개 API
 
 - `import_contacts_csv`: 지금 인자(`csv`, `dry_run`, `site_id`, `stibee_mail`, `extra_columns`)에 `enable_term`, `ad_channel`, `no_date`, `terms`, `terms_texts`, `columns`, `consented_only` 를 더한다. 값은 `Answers` 와 같고 `site_id` 는 `site`, `extra_columns` 는 `extra` 다. dry_run 은 `PlanView` 에서 token 과 expires_at 을 뺀 것을 돌려준다. 필수 질문이 남은 채 반영하면 쓰지 않고 `{"error": "questions_left", "questions": [...]}`, 한도를 넘으면 `{"error": "over_limit", "after", "limit"}` 다. 질문과 숫자는 콘솔의 from=lead 와 같다. 거절 응답은 도구 오류이고 본문과 `structuredContent` 에 같은 값을 둔다. 문구 날짜 같은 답의 오류가 있으면 `{"error": "invalid_answers", "errors": [...]}`, 동의한 고객만 가져오면 한도에 들어갈 때 `over_limit` 에 `consented_only` 도 둔다. 대화와 설문 응답 도구의 반영도 `over_limit` `{after, limit}` 다. `enable_term: "on"` 은 콘솔처럼 시작이 통과한 뒤에 약관과 동의를 켠다. 지금 인자만 쓰는 호출은 남은 필수 질문이 없으면 그대로 반영되고, 사이트가 여럿인데 `site_id` 가 없거나 넣을 자리를 모르는 열의 처리를 적지 않은 호출은 `questions_left` 다.

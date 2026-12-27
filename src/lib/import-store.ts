@@ -1,14 +1,17 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { db, must } from "./db";
-import type { ImportKind } from "./import-csv";
+import { toCsv, type ImportKind } from "./import-csv";
+import { t } from "./i18n";
 import type { Plan } from "./import";
+import { batches } from "./import-match";
 import type { ImportFrom } from "./import-ask";
 
 // 올린 파일과 계획의 보관, 이어서 하기, 파기(계약 docs/import.md 3절). attachments 버킷 <ws>/imports/ 아래:
 //   <토큰>.src  올린 파일과 답(답을 바꿀 때 파일을 다시 올리지 않으려고 둔다)
 //   <토큰>.json 계획(조각으로 나눠 반영한다)
-// 반영을 마치거나 취소하면 바로, 아니면 24시간 뒤에 지운다.
+//   <가져오기 id>.result.csv 줄마다 무엇이 되었는지
+// 원본과 계획은 반영을 마치거나 취소하면 바로, 아니면 24시간 뒤에 지운다. 결과 파일은 24시간 뒤에 지운다.
 export const PLAN_TTL_MS = 24 * 3600_000;
 export const tokenOk = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/.test(v);
 export const fileHash = (buf: Buffer) => createHash("sha256").update(buf).digest("hex");
@@ -81,6 +84,95 @@ export async function openImports(a: { ws: string; account: string; kind: Import
   const ids = [...new Set(out.flatMap((x) => (x.account ? [x.account] : [])))];
   const names = new Map((ids.length ? (must(await db().from("accounts").select("id,name").in("id", ids)) as { id: string; name: string | null }[]) : []).map((x) => [x.id, x.name]));
   return out.map(({ account, ...x }) => ({ ...x, by: (account && names.get(account)) || null }));
+}
+
+const resultPath = (ws: string, importId: string) => `${dir(ws)}/${importId}.result.csv`;
+export async function loadResult(ws: string, importId: string): Promise<string | null> {
+  const r = await bucket().download(resultPath(ws, importId));
+  // text() 는 BOM 을 벗긴다. 받은 바이트 그대로 돌려줘야 엑셀이 한글을 읽는다
+  return r.error || !r.data ? null : new TextDecoder("utf-8", { ignoreBOM: true }).decode(await r.data.arrayBuffer());
+}
+
+// 1,000줄 너머까지 읽는다
+async function all<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const r = must(await page(from, from + 999)) as T[];
+    out.push(...r);
+    if (r.length < 1000) return out;
+  }
+}
+
+// 결과 파일을 만들어 둔다. 고객과 동의는 계획이 아니라 DB 에 실제로 남은 것(import_contacts, consent_events)을 적는다.
+// 그래야 나눠 반영하거나 이어서 끝낸 가져오기, 그 사이 고객이 합쳐진 가져오기도 맞는다
+export async function writeResult(ws: string, importId: string, plan: Plan): Promise<void> {
+  const L = plan.locale ?? "ko", lines = plan.lines ?? [];
+  const [linked, events, created, imp] = await Promise.all([
+    all<{ contact_id: string; outcome: string }>((a, b) => db().from("import_contacts").select("contact_id,outcome").eq("import_id", importId).order("contact_id").range(a, b)),
+    all<{ contact_id: string; item_id: string; kind: string; occurred_at: string; history_only: boolean }>((a, b) =>
+      db().from("consent_events").select("contact_id,item_id,kind,occurred_at,history_only").eq("workspace_id", ws).eq("import_id", importId).order("id").range(a, b)),
+    all<{ id: string; external_id: string | null }>((a, b) => db().from("contacts").select("id,external_id").eq("workspace_id", ws).eq("import_id", importId).order("id").range(a, b)),
+    db().from("imports").select("setup").eq("id", importId).eq("workspace_id", ws).single(),
+  ]);
+  const setup = (must(imp) as { setup: { items?: Record<string, string> } | null }).setup;
+
+  // 새 고객 ref 를 만든 고객 id 로 잇는다: 작업의 회원 번호, 이메일, 휴대폰이 곧 그 고객의 것이다
+  const ids = new Map<string, string>(); // "x:", "e:", "p:" + 값 -> 고객 id
+  const contactKey = new Map<string, string>(); // 고객 id -> 이메일(없으면 휴대폰)
+  for (const c of created) if (c.external_id) ids.set(`x:${c.external_id}`, c.id);
+  const need = [...new Set([...created.map((c) => c.id), ...lines.flatMap((l) => (l.who && !l.key ? [l.who] : []))])].filter((v) => v.length === 36);
+  for (const b of batches(need, 100)) {
+    const r = must(await db().from("contact_identities").select("contact_id,kind,value").eq("workspace_id", ws).in("contact_id", b)) as { contact_id: string; kind: string; value: string }[];
+    for (const x of r) {
+      ids.set(`${x.kind === "email" ? "e" : "p"}:${x.value}`, x.contact_id);
+      if (x.kind === "email" || !contactKey.has(x.contact_id)) contactKey.set(x.contact_id, x.value);
+    }
+  }
+  const refs = new Map<string, string>();
+  for (const o of plan.chunks.flat()) {
+    if (o.t !== "c_new") continue;
+    const id = [o.external_id && `x:${o.external_id}`, ...o.emails.map((e) => `e:${e}`), ...o.phones.map((p) => `p:${p}`)].flatMap((k) => (k ? ids.get(k) ?? [] : []))[0];
+    if (id) refs.set(o.ref, id);
+  }
+
+  const outcome = new Map(linked.map((x) => [x.contact_id, x.outcome]));
+  const items = [...new Set(events.map((e) => e.item_id))];
+  const names = new Map((items.length ? (must(await db().from("consent_items").select("id,name").in("id", items)) as { id: string; name: string }[]) : []).map((x) => [x.id, x.name]));
+  const keyOf = (contact: string, item: string, kind: string, at: string) => `${contact}|${item}|${kind}|${Date.parse(at)}`;
+  const saved = new Map(events.map((e) => [keyOf(e.contact_id, e.item_id, e.kind, e.occurred_at), e]));
+  const used = new Set<string>(), first = new Map<string, number>(); // 동의 한 건과 고객 한 명은 처음 줄에만 센다
+
+  const rows = lines.map((l) => {
+    const why = [...l.why], got: string[] = [];
+    let result = "skipped", key = l.key;
+    if (l.who) {
+      const id = l.who.length === 36 ? l.who : refs.get(l.who);
+      const o = id ? outcome.get(id) : undefined;
+      if (!id || !o) why.unshift(t(L, "import.result.gone"));
+      else {
+        result = o === "new" || o === "undraft" ? "new" : "existing";
+        key ||= contactKey.get(id) ?? "";
+        const before = first.get(id);
+        if (before === undefined) first.set(id, l.row); else why.push(t(L, "import.result.sameAs", { n: before }));
+        let history = false, existing = false;
+        for (const [ref, kind, at] of l.c) {
+          const k = keyOf(id, setup?.items?.[ref] ?? ref, kind, at), e = saved.get(k);
+          if (!e) { existing = true; continue; }
+          if (used.has(k)) continue;
+          used.add(k);
+          const name = names.get(e.item_id) ?? "";
+          got.push(kind === "withdrawn" ? t(L, "import.result.withdrawn", { item: name }) : name);
+          history ||= e.history_only;
+        }
+        if (history) why.push(t(L, "import.result.historyOnly"));
+        if (existing) why.push(t(L, "import.result.existingConsent"));
+      }
+    }
+    return [l.row, t(L, `import.result.${result}`), why.join(" / "), got.join(" / "), key];
+  });
+  const head = [t(L, "import.result.row"), t(L, "import.result.outcome"), t(L, "import.skipReasonCol"), t(L, "import.result.consents"), t(L, "import.result.key")];
+  const r = await bucket().upload(resultPath(ws, importId), Buffer.from(toCsv([head, ...rows])), { contentType: "text/csv; charset=utf-8", upsert: true });
+  if (r.error) throw new Error(`import store: ${r.error.message}`);
 }
 
 // 끝내지 않은 올린 파일, 계획, 결과 파일을 하루 뒤 지운다(파기 크론과 매시 크론). 지운 수를 돌려준다

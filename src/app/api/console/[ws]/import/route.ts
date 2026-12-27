@@ -8,7 +8,7 @@ import { decodeCsv, IMPORT_LIMITS, templateCsv, type ImportKind, type TableKind 
 import {
   applyChunk, belongsTo, buildFormPlan, buildPlan, formQuestions, formTemplateCsv, contactFieldNames, emitPreviewed, importLocale, IMPORT_PERM, IMPORT_UNDO_MS, isFail, skipsCsv, undoImport, undoPreview, workspaceTz, type ExtraChoice, type PlanOpts,
 } from "@/lib/import";
-import { dropPlan, expiresAt, fileHash, hasConsents, importOf, loadPlan, loadSource, openImports, savePlan, saveSource, tokenOk, type Source } from "@/lib/import-store";
+import { dropPlan, expiresAt, fileHash, hasConsents, importOf, loadPlan, loadResult, loadSource, openImports, savePlan, saveSource, tokenOk, type Source } from "@/lib/import-store";
 import { askImport, type ImportFrom } from "@/lib/import-ask";
 import { setService } from "@/lib/settings/services";
 import { t } from "@/lib/i18n";
@@ -45,6 +45,7 @@ function planOpts(q: URLSearchParams): PlanOpts {
 //   POST ?action=plan&kind=contacts&from=lead|term|set&name=&site= (본문: 파일) -> PlanView
 //   POST ?action=answer {token, answers} -> 다시 계산한 PlanView. 파일은 다시 올리지 않는다
 //   GET ?open=1&kind= -> {open: 이어서 할 수 있는 것}, POST ?action=undo_preview {import_id} -> 되돌리면 생기는 일
+//   GET ?result=<import_id> -> 줄마다 무엇이 되었는지 CSV(고객). 24시간이 지났거나 되돌렸으면 410
 // 시작 전 계획은 올린 사람만, 시작한 가져오기는 같은 권한이 있는 멤버가 연다
 // 설문 응답은 설문 하나(form_id)에 붙는다: 이 워크스페이스의 설문이어야 하고 그 사이트에서 form.manage 가 있어야 한다
 async function guard(params: Promise<{ ws: string }>, kind: ImportKind | null, formId?: string | null): Promise<ConsoleCtx | Response> {
@@ -110,6 +111,21 @@ async function GET_(req: Request, { params }: { params: Promise<{ ws: string }> 
       canTerm: ctx.can("term.write"), canEnableTerm: ctx.can("term.write") && ctx.can("workspace.settings"),
     });
     return NextResponse.json({ open }, { headers: { "cache-control": "no-store" } });
+  }
+  const resultId = q.get("result");
+  if (resultId !== null) {
+    const { ws } = await params;
+    const wsCtx = await requireAccount(ws);
+    if (!tokenOk(resultId)) return err("bad_request", 400);
+    const imp = await belongsTo(wsCtx.workspace.id, resultId);
+    if (!imp) return err("not_found", 404);
+    const ctx = await guard(params, imp.kind, imp.form_id);
+    if (ctx instanceof Response) return ctx;
+    if (imp.status === "undone" || Date.parse(imp.applied_at ?? imp.created_at) + IMPORT_UNDO_MS <= Date.now()) return err("result_gone", 410);
+    const body = await loadResult(ctx.workspace.id, imp.id);
+    if (body === null) return err("not_found", 404);
+    await logProcessing(ctx, "contact.export", { type: "import", id: imp.id }, { format: "csv", file: "import_result" });
+    return new NextResponse(body, { headers: csvHeaders(`${ctx.workspace.slug}-import-result.csv`) });
   }
   const token = q.get("skips");
   if (!tokenOk(token)) return NextResponse.json({ error: "bad_request" }, { status: 400 });

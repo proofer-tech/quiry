@@ -12,6 +12,7 @@ if (!APP) { console.log("SKIP test-import-console: CONSOLE_URL 이 없어요"); 
 for (const u of [APP, SB]) if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(u)) throw new Error("로컬에서만 돌린다");
 
 const { db, must } = await import("../src/lib/db");
+const { parseCsv } = await import("../src/lib/import-csv");
 const ins = async (t: string, row: Record<string, unknown> | Record<string, unknown>[]) => must(await db().from(t).insert(row).select("*")) as any[];
 let fail = 0;
 const check = (name: string, f: () => Promise<void>) => f().then(() => console.log("PASS", name), (e) => { fail++; console.log("FAIL", name, e instanceof Error ? e.message : e); });
@@ -74,6 +75,18 @@ const csv = (head: string[], rows: string[][]) => [head, ...rows].map((r) => r.j
 const many = (p: string, n: number) => csv(["이름", "이메일", "가입일", "광고 수신"], Array.from({ length: n }, (_, i) => [`${p}${i}`, `${p}${i}@example.com`, "2026-03-01", "Y"]));
 const count = async (t: string, ws: string) => (await db().from(t).select("*", { count: "exact", head: true }).eq("workspace_id", ws)).count ?? 0;
 const files = async (ws: string) => ((await db().storage.from("attachments").list(`${ws}/imports`)).data ?? []).map((f) => f.name).sort();
+// 결과 CSV: {status, bom, rows: [줄 번호, 결과, 이유, 저장한 동의, 이메일 또는 휴대폰]}
+async function result(u: User, w: Space, id: string) {
+  const r = await fetch(`${APP}/api/console/${w.slug}/import?result=${id}`, { headers: { cookie: u.cookie }, redirect: "manual" });
+  const bytes = new Uint8Array(await r.arrayBuffer());
+  const bom = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
+  const rows = r.status === 200 ? parseCsv(new TextDecoder().decode(bytes)).filter((x) => x.length > 1) : [];
+  return { status: r.status, bom, head: rows[0], rows: rows.slice(1) };
+}
+const tally = (rows: string[][]) => {
+  const one = (v: string) => rows.filter((x) => x[1] === v && !x[2].includes("번 줄과 같은 고객")).length;
+  return { new: one("새 고객"), existing: one("이미 있는 고객"), skipped: rows.filter((x) => x[1] === "건너뜀").length, consents: rows.flatMap((x) => (x[3] ? x[3].split(" / ") : [])).filter((x) => !x.endsWith("(거부)")).length };
+};
 const imp = async (id: string) => must(await db().from("imports").select("*").eq("id", id).single()) as any;
 const termOn = async (ws: string) => !!(must(await db().from("workspaces").select("settings").eq("id", ws).single()) as any).settings?.services?.term;
 
@@ -157,6 +170,76 @@ try {
     const last = await apply(B, W, v.token, 2, first.j.import_id);
     assert.deepEqual([last.j.done, last.j.counts.contacts_new, last.j.counts.consents_saved], [true, 450, 450], JSON.stringify(last.j));
     assert.equal(await count("contacts", W.id) - before, 450);
+    const res = await result(B, W, first.j.import_id);
+    assert.deepEqual([res.status, res.bom, res.rows.length], [200, true, 450]);
+    assert.deepEqual(res.rows.map((x) => Number(x[0])), Array.from({ length: 450 }, (_, i) => i + 2));
+    assert.deepEqual(tally(res.rows), { new: 450, existing: 0, skipped: 0, consents: 450 });
+    assert.deepEqual([res.rows[0][4], res.rows[449][4]], ["r0@example.com", "r449@example.com"]);
+  });
+
+  await check("결과 파일: 줄마다 결과, 이유, 저장한 동의. 화면의 숫자와 맞고, 권한과 24시간, 되돌리기를 지킨다", async () => {
+    const R = await mkSpace("r", A);
+    const E = await mkUser("e");
+    await join(R, E, ["term.write"]);
+    const head = ["이름", "이메일", "휴대폰", "회원 번호", "광고 수신", "광고 수신에 동의한 날"];
+    // 먼저 있는 고객: old@ 는 거부해 두고, have@ 는 동의해 둔다
+    const v0 = await plan(A, R, csv(head, [["옛", "old@example.com", "", "", "거부", "2026-01-01"], ["있", "have@example.com", "", "M1", "Y", "2026-02-01"]]));
+    await answer(A, R, v0.token, ANS);
+    const r0 = await apply(A, R, v0.token);
+    assert.deepEqual([r0.status, r0.j.done], [200, true], JSON.stringify(r0.j));
+    const res0 = await result(A, R, r0.j.import_id);
+    assert.match(res0.rows[0][3], /\(거부\)$/);
+
+    const file = csv(head, [
+      ["새", "new@example.com", "", "", "Y", "2026-03-01"],      // 2
+      ["새", "new@example.com", "", "", "Y", "2026-03-01"],      // 3 같은 고객
+      ["옛", "old@example.com", "", "", "Y", "2026-04-01"],      // 4 거부를 그대로
+      ["있", "", "", "M1", "Y", "2026-02-01"],                   // 5 이미 있는 동의, 회원 번호만
+      ["틀", "bad", "", "", "Y", "2026-03-01"],                  // 6 건너뜀
+      ["빈", "nodate@example.com", "", "", "Y", ""],             // 7 날짜 없음
+      ["모", "what@example.com", "", "", "글쎄", ""],            // 8 모르는 값
+      ["전", "", "+821012345678", "", "N", ""],                  // 9 수식 막기
+    ]);
+    const v = await plan(A, R, file);
+    const v2 = await answer(A, R, v.token, { ...ANS, no_date: "drop" });
+    const r = await apply(A, R, v.token);
+    assert.deepEqual([r.status, r.j.done], [200, true], JSON.stringify(r.j));
+    const res = await result(A, R, r.j.import_id);
+    assert.deepEqual([res.status, res.bom], [200, true]);
+    assert.deepEqual(res.head, ["줄 번호", "결과", "건너뛴 이유", "저장한 동의", "이메일 또는 휴대폰"]);
+    assert.deepEqual(res.rows.map((x) => x[0]), ["2", "3", "4", "5", "6", "7", "8", "9"]);
+    assert.deepEqual(res.rows.map((x) => x[1]), ["새 고객", "새 고객", "이미 있는 고객", "이미 있는 고객", "건너뜀", "새 고객", "새 고객", "새 고객"], JSON.stringify(res.rows));
+    const [a, dup, old, have, bad, nodate, what, phone] = res.rows;
+    assert.ok(a[3] && !dup[3] && dup[2].includes("2번 줄과 같은 고객"), JSON.stringify([a, dup]));
+    assert.ok(old[3] && old[2].includes("이력에만"), JSON.stringify(old));
+    assert.ok(!have[3] && have[2].includes("이미 저장한 동의"), JSON.stringify(have));
+    assert.equal(have[4], "have@example.com", "파일에 없으면 고객의 것");
+    assert.ok(bad[2] && !bad[3]);
+    assert.match(nodate[2], /날짜가 비어/);
+    assert.ok(what[2] && !what[3], JSON.stringify(what));
+    assert.equal(phone[4], "'+821012345678");
+    assert.deepEqual(tally(res.rows), { new: v2.numbers.new, existing: v2.numbers.existing, skipped: v2.numbers.skipped, consents: v2.numbers.consents_saved }, JSON.stringify([v2.numbers, res.rows]));
+
+    assert.equal((await result(E, R, r.j.import_id)).status, 403, "contact.edit 가 없으면 받지 못한다");
+    assert.equal((await result(D, X, r.j.import_id)).status, 404);
+    assert.equal((await result(A, R, "00000000-0000-0000-0000-000000000000")).status, 404);
+    must(await db().from("imports").update({ applied_at: new Date(Date.now() - 25 * 3600_000).toISOString() }).eq("id", r0.j.import_id).select("id"));
+    assert.equal((await result(A, R, r0.j.import_id)).status, 410, "24시간이 지났다");
+    assert.equal((await call(A, R, "action=undo", { import_id: r.j.import_id })).status, 200);
+    assert.equal((await result(A, R, r.j.import_id)).status, 410, "되돌렸다");
+
+    // 동의를 뺀 가져오기(권한 없음)와 동의한 고객만 가져오기
+    const c = await plan(C, W, many("nc", 2));
+    const rc = await apply(C, W, c.token);
+    assert.deepEqual([rc.status, rc.j.done], [200, true], JSON.stringify(rc.j));
+    assert.ok((await result(C, W, rc.j.import_id)).rows.every((x) => x[1] === "새 고객" && !x[3] && x[2].includes("권한")));
+    const o = await plan(A, R, csv(head, [["가", "only1@example.com", "", "", "Y", "2026-03-01"], ["나", "only2@example.com", "", "", "N", ""]]));
+    await answer(A, R, o.token, { ...ANS, consented_only: true });
+    const ro = await apply(A, R, o.token);
+    assert.equal(ro.status, 200, JSON.stringify(ro.j));
+    const only = (await result(A, R, ro.j.import_id)).rows;
+    assert.deepEqual(only.map((x) => x[1]), ["새 고객", "건너뜀"], JSON.stringify(only));
+    assert.match(only[1][2], /동의한 고객만/);
   });
 
   await check("멈춘 가져오기를 다른 멤버가 미리 보고 되돌린다. 다른 워크스페이스의 id 는 열리지 않는다", async () => {
@@ -216,7 +299,7 @@ try {
     assert.equal(cv.status, 200, JSON.stringify(cv.j));
     const cr = await apply(A, G, cv.j.token);
     assert.deepEqual([cr.status, cr.j.done, cr.j.counts.conversations], [200, true, 1], JSON.stringify(cr.j));
-    assert.deepEqual(await files(G.id), []);
+    assert.deepEqual(await files(G.id), [`${r.j.import_id}.result.csv`], "원본과 계획은 지우고 결과 파일만 남는다(대화 기록은 만들지 않는다)");
   });
 
   await check("24시간이 지난 원본과 계획은 열리지 않고 지워진다", async () => {
