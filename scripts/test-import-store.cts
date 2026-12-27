@@ -89,6 +89,16 @@ const srv = createServer(async (req, res) => {
   assert.equal(await S.purgeStalePlans(), 2);
   assert.deepEqual([...files.keys()], ["w/imports/new.json"]);
 
+  // 고객 설정의 최근 가져오기 줄(원문 8): 시간대, 오늘과 내일, 멈춘 것, 지난 것
+  const { importRecentText: line } = await import("../src/lib/import-props");
+  const at = "2026-12-27T07:12:00.000Z", until = "2026-12-28T07:12:00.000Z", kst = "Asia/Seoul";
+  const row = { status: "applied" as const, at, contacts: 1281, undo_until: until };
+  assert.deepEqual(line("ko", row, kst, new Date("2026-12-27T08:00:00Z")), { text: "12월 27일 오후 4:12 · 고객 1,281명", sub: "내일 오후 4:12까지 되돌리기" });
+  assert.equal(line("ko", row, kst, new Date("2026-12-27T15:01:00Z")).sub, "오늘 오후 4:12까지 되돌리기");
+  assert.equal(line("ko", row, "America/New_York", new Date("2026-12-28T04:59:00Z")).sub, "내일 오전 2:12까지 되돌리기");
+  assert.deepEqual(line("ko", { ...row, status: "running", contacts: 640 }, kst, new Date("2026-12-27T08:00:00Z")), { text: "가져오다 멈춤 · 고객 640명까지", sub: "내일 오후 4:12까지 되돌리기" });
+  assert.equal(line("ko", { ...row, undo_until: null }, kst).sub, null);
+
   console.log("ok test-import-store");
   srv.close();
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -7,7 +7,7 @@ import type { AskLabels } from "@/components/import/ImportAsk";
 import type { DialogLabels } from "@/components/import/ImportDialog";
 import type { UndoLabels } from "@/components/import/ImportUndo";
 import { recentImport } from "@/lib/import";
-import { recentImports } from "@/lib/import-store";
+import { recentImports, type RecentImport } from "@/lib/import-store";
 import type { ConsoleCtx } from "@/lib/console-auth";
 
 const importKeys = ["title", "hint", "contacts.title", "contacts.cols", "conversations.title", "conversations.cols", "template", "upload", "uploading", "undo", "undoHint", "undoConfirm", "cancel", "consent", "nothing", "progress",
@@ -82,4 +82,15 @@ export function importDialogText(L: Locale, from: "lead" | "term" | "set"): Dial
     win: importWindowText(L, from), ask: importAskText(L), num: importNumbersText(L), undo: importUndoText(L),
     run: { ...Object.fromEntries(keys.map((k) => [k, tr(L, `import.run.${k}`)])), planGone: tr(L, "import.err.planGone") } as DialogLabels["run"],
   };
+}
+
+// 고객 설정의 최근 가져오기 줄(원문 8). 날짜와 "오늘, 내일"은 워크스페이스 시간대로 적는다
+export function importRecentText(L: Locale, r: Pick<RecentImport, "status" | "at" | "contacts" | "undo_until">, timeZone: string, now = new Date()): { text: string; sub: string | null } {
+  const tag = L === "en" ? "en-US" : "ko-KR", n = r.contacts.toLocaleString(tag);
+  const time = { hour: "numeric", minute: "2-digit", timeZone } as const, day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone });
+  const text = r.status === "running" ? tr(L, "import.set.stopped", { n })
+    : tr(L, "import.set.done", { at: new Date(r.at).toLocaleString(tag, { month: "long", day: "numeric", ...time }), n });
+  if (!r.undo_until) return { text, sub: null };
+  const until = new Date(r.undo_until);
+  return { text, sub: tr(L, "import.set.until", { day: tr(L, day(until) === day(now) ? "import.set.today" : "import.set.tomorrow"), time: until.toLocaleTimeString(tag, time) }) };
 }

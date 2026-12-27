@@ -6,7 +6,8 @@ export const SETTINGS_APPS: readonly SettingsApp[] = ["inquiry", "lead", "form",
 export const isSettingsApp = (v: unknown): v is SettingsApp => typeof v === "string" && (SETTINGS_APPS as readonly string[]).includes(v);
 
 // 앱 설정 항목: href 는 /console/<ws>/settings 뒤에 붙는다. 본문은 앱마다 하위 티켓이 채운다(문의 4개만 지금 화면이 있다)
-export const APP_ITEMS: Record<SettingsApp, { href: string; label: string; perm: string | null }[]> = {
+// perm 이 배열이면 그 가운데 하나만 있어도 보인다
+export const APP_ITEMS: Record<SettingsApp, { href: string; label: string; perm: string | string[] | null }[]> = {
   inquiry: [
     { href: "", label: "settings.nav.general", perm: "workspace.settings" },
     { href: "/design", label: "settings.nav.design", perm: "workspace.settings" },
@@ -15,7 +16,7 @@ export const APP_ITEMS: Record<SettingsApp, { href: string; label: string; perm:
   ],
   lead: [
     { href: "/app/lead/fields", label: "settings.app.lead.fields", perm: null },
-    { href: "/app/lead/import", label: "settings.app.lead.import", perm: null },
+    { href: "/app/lead/import", label: "settings.app.lead.import", perm: ["contact.edit", "workspace.export"] },
   ],
   form: [{ href: "/app/form/defaults", label: "settings.app.form.defaults", perm: null }],
   send: [

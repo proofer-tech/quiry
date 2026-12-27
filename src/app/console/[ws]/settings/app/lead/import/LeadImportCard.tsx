@@ -5,41 +5,56 @@ import { ImportDialog, type DialogLabels } from "@/components/import/ImportDialo
 import { ImportUndo } from "@/components/import/ImportUndo";
 import { ImportToast } from "@/components/import/ImportWindow";
 
-type Recent = { id: string; contacts: number; undoable: boolean; token: string | null; text: string };
+type Recent = { id: string; contacts: number; undoable: boolean; token: string | null; text: string; sub: string | null };
 
-// 고객 가져오기 창을 여는 줄과 최근 가져오기. 시안(ImportGuideSettings)의 배치는 3fbb591d 가 맞춘다
-export default function LeadImportCard({ ws, labels: L, text, recent }: {
-  ws: string; labels: DialogLabels; text: { title: string; cols: string; template: string; upload: string }; recent: Recent[];
+// 고객 가져오기 창을 여는 줄, 최근 가져오기 줄, 고객 내보내기 줄(시안 ImportGuideSettings). 권한이 없는 것은 null 로 받아 그리지 않는다
+export default function LeadImportCard({ ws, imports, exports }: {
+  ws: string;
+  imports: { labels: DialogLabels; title: string; cols: string; template: string; upload: string; recent: Recent[] } | null;
+  exports: { title: string; cols: string; download: string } | null;
 }) {
-  const router = useRouter();
+  const router = useRouter(), L = imports?.labels;
   const [open, setOpen] = useState<{ resume?: string } | null>(null);
   const [asking, setAsking] = useState<string | null>(null);
-  const [toast, setToast] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
   const upload = useRef<HTMLButtonElement>(null);
-  const undone = () => { setOpen(null); setAsking(null); setToast(true); router.refresh(); };
-  const line = { display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, padding: "14px 16px" } as const;
+  const undos = useRef<Record<string, HTMLButtonElement | null>>({});
+  const start = (resume?: string) => { setToast(null); setAsking(null); setOpen({ resume }); };
+  // 되돌린 줄은 사라지므로 초점을 [파일 올리기]로 옮긴다
+  const undone = () => { setOpen(null); setAsking(null); setToast(L!.undo.undone); upload.current?.focus(); router.refresh(); };
+  const cancel = (id: string) => { setAsking(null); requestAnimationFrame(() => undos.current[id]?.focus()); };
   return (
-    <section className="q-sec">
-      <div className="q-card">
-        <div style={line}>
-          <div style={{ flex: 1, minWidth: 0 }}><b>{text.title}</b><div className="q-muted">{text.cols}</div></div>
-          <a className="q-btn outline" href={`/api/console/${ws}/import?template=contacts`}>{text.template}</a>
-          <button ref={upload} type="button" className="q-btn" onClick={() => { setToast(false); setOpen({}); }}>{text.upload}</button>
-        </div>
-        {recent.map((r) => (
-          <div key={r.id} style={{ ...line, borderTop: "var(--q-line-w) solid var(--q-line)" }}>
-            <span style={{ flex: 1, minWidth: 0 }}>{r.text}</span>
-            {asking === r.id ? <ImportUndo ws={ws} importId={r.id} contacts={r.contacts} labels={L.undo} layout="row" onUndone={undone} onCancel={() => setAsking(null)} /> : (
+    <>
+      <div className="ig ig-imp" data-app="lead">
+        {imports && (
+          <div>
+            <span>{imports.title}<small>{imports.cols}</small></span>
+            <a className="ig-btn plain" href={`/api/console/${ws}/import?template=contacts`}>{imports.template}</a>
+            <button ref={upload} type="button" className="ig-btn line" onClick={() => start()}>
+              <svg className="ig-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16" /></svg>{imports.upload}
+            </button>
+          </div>
+        )}
+        {imports?.recent.map((r) => (
+          <div key={r.id}>
+            <span>{r.text}{r.sub && <small>{r.sub}</small>}</span>
+            {asking === r.id ? <ImportUndo ws={ws} importId={r.id} contacts={r.contacts} labels={imports.labels.undo} layout="row" onUndone={undone} onCancel={() => cancel(r.id)} /> : (
               <>
-                {r.token && <button type="button" className="q-btn" onClick={() => { setToast(false); setOpen({ resume: r.token! }); }}>{L.run.resume}</button>}
-                {r.undoable && <button type="button" className="q-btn outline" onClick={() => setAsking(r.id)}>{L.run.undo}</button>}
+                {r.token && <button type="button" className="ig-btn line" onClick={() => start(r.token!)}>{imports.labels.run.resume}</button>}
+                {r.undoable && <button ref={(el) => { undos.current[r.id] = el; }} type="button" className="ig-btn line" onClick={() => { setToast(null); setAsking(r.id); }}>{imports.labels.run.undo}</button>}
               </>
             )}
           </div>
         ))}
+        {exports && (
+          <div>
+            <span>{exports.title}<small>{exports.cols}</small></span>
+            <a className="ig-btn line" href={`/api/console/${ws}/export?format=csv`}>{exports.download}</a>
+          </div>
+        )}
       </div>
-      {open && <ImportDialog ws={ws} from="set" labels={L} resume={open.resume} returnFocus={upload} onClose={() => { setOpen(null); router.refresh(); }} onUndone={undone} />}
-      {toast && <ImportToast app="lead" text={L.undo.undone} actions={[{ label: L.run.close, onClick: () => setToast(false) }]} />}
-    </section>
+      {L && open && <ImportDialog ws={ws} from="set" labels={L} resume={open.resume} returnFocus={upload} onClose={(done) => { setOpen(null); if (done) setToast(L.run.done.replace("{n}", done.contacts.toLocaleString(L.num.locale))); router.refresh(); }} onUndone={undone} />}
+      {L && toast && <ImportToast app="lead" text={toast} actions={[{ label: L.run.close, onClick: () => setToast(null) }]} />}
+    </>
   );
 }

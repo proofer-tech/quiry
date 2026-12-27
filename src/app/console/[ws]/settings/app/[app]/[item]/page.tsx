@@ -25,7 +25,8 @@ export default async function AppSetting({ params }: { params: Promise<{ ws: str
   const { ws, app, item } = await params;
   const entry = isSettingsApp(app) ? APP_ITEMS[app].find((i) => i.href === `/app/${app}/${item}`) : undefined;
   if (!entry) notFound();
-  const ctx = await settingsCtx(ws, entry.perm ?? undefined, `settings/app/${app}/${item}`);
+  // perm 이 배열인 항목(고객 가져오기와 내보내기)은 자기 page.tsx 가 권한을 본다
+  const ctx = await settingsCtx(ws, typeof entry.perm === "string" ? entry.perm : undefined, `settings/app/${app}/${item}`);
   if (app === "form") {
     const d = readFormDefaults(ctx.workspace.settings);
     const init: FormDefaults = { header_source: d.header_source ?? "site", done_message: d.done_message ?? "" };

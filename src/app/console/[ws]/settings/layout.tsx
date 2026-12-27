@@ -20,7 +20,7 @@ export default async function SettingsLayout({ children, params }: { children: R
   const sites = await visibleSites(ctx);
   const canAddSite = await canSite(ctx, "site.manage", null);
   const T = (k: string) => t(ctx.locale, k);
-  const vis = (items: { href: string; label: string; perm: string | null; icon?: React.ReactNode; url?: string }[]) => items.filter((i) => !i.perm || ctx.can(i.perm)).map(({ href, label, icon, url }) => ({ href, label, icon, url }));
+  const vis = (items: { href: string; label: string; perm: string | string[] | null; icon?: React.ReactNode; url?: string }[]) => items.filter((i) => !i.perm || [i.perm].flat().some(ctx.can)).map(({ href, label, icon, url }) => ({ href, label, icon, url }));
   // 앱 설정(위쪽): 설정을 연 앱에 따라 SettingsNav 가 고른다
   const apps = Object.fromEntries(SETTINGS_APPS.map((a) => [a, { title: T(`settings.app.${a}`), none: T("settings.app.linkNone"), items: vis(APP_ITEMS[a].map((i) => ({ ...i, label: T(i.label) }))) }])) as Record<SettingsApp, { title: string; none: string; items: ReturnType<typeof vis> }>;
   // 전체 설정(아래쪽)과 내 계정(맨 아래): 어느 앱에서 열어도 같다

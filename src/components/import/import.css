@@ -148,7 +148,19 @@ dialog.ig-win::backdrop{background:rgba(11,16,32,.42)}
 .ig-stop .ig-row{gap:8px}
 .ig-foot .ig-lk{align-self:center}
 
+/* 고객 설정의 가져오기와 내보내기(ImportGuideSettings) */
+.ig-imp{max-width:960px;margin-top:24px;border:1px solid var(--line);border-radius:12px}
+.ig-imp>div{display:flex;align-items:center;gap:8px;min-height:72px;padding:14px 16px}
+.ig-imp>div+div{border-top:1px solid var(--line)}
+.ig-imp>div>span:first-child{flex:1;min-width:0;font-size:14.5px}
+.ig-imp>div>span:first-child small{display:block;color:var(--sub);font-size:13px}
+.ig-imp .ig-acts{gap:8px}
+.ig-imp svg.ig-i{width:16px;height:16px}
+
 @media (max-width:720px){
+  .ig-imp>div{flex-wrap:wrap}
+  .ig-imp>div>span:first-child{flex-basis:100%}
+  .ig-imp .ig-undo small{flex-basis:100%}
   dialog.ig-win{width:100%;height:100dvh;border-radius:0}
   .ig-card{flex-wrap:wrap}
   .ig-card span{flex:1 1 220px}
