@@ -143,7 +143,7 @@ export function addExtras(r: Rec, x: Full, ex: Existing | undefined): boolean {
   const fields = Object.entries(x.fields).filter(([k]) => !ex?.values[k] && !cur.fields[k]);
   const sites = x.sites.filter((w) => !ex?.sites.has(w) && !cur.sites.includes(w));
   // 동의는 이력에 추가만 하므로 같은 항목, 시각, 상태가 이미 작업에 있는 것만 뺀다
-  const consents = x.consents.filter((c) => !cur.consents.some((y) => y.item_id === c.item_id && y.at === c.at && y.kind === c.kind));
+  const consents = x.consents.filter((c) => !cur.consents.some((y) => y.item_id === c.item_id && y.item_ref === c.item_ref && y.at === c.at && y.kind === c.kind));
   const mail = x.mail_off && !ex?.mailOff && !cur.mail_off ? x.mail_off : undefined; // 이미 끈 고객과 이 파일에서 이미 끈 줄은 건너뛴다
   if (!tags.length && !fields.length && !sites.length && !consents.length && !mail) return false;
   const tgt: Extras = r.op ?? updOf(r);

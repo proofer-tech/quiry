@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 
 const SITE = "11111111-1111-1111-1111-111111111111", ITEM = "22222222-2222-2222-2222-222222222222";
-const tables: Record<string, unknown[]> = { widgets: [{ id: SITE, name: "s", display_name: null, allowed_origins: [] }] };
+const tables: Record<string, unknown[]> = { widgets: [{ id: SITE, name: "s", display_name: null, allowed_origins: [] }], workspaces: [{ id: "w", settings: { services: { term: true } } }] };
 const srv = createServer((req, res) => { res.setHeader("content-type", "application/json"); res.end(JSON.stringify(tables[new URL(req.url!, "http://x").pathname.split("/").pop()!] ?? [])); });
 (async () => {
   await new Promise<void>((r) => srv.listen(0, r));
@@ -53,25 +53,34 @@ const srv = createServer((req, res) => { res.setHeader("content-type", "applicat
   const ccsv = [H2, "a@x.co,동의,2025-01-01,,,", "b@x.co,동의,,,2024-01-02,2024-05-05", "c@x.co,동의,2025-01-01,2025-02-01,,", "d@x.co,동의,2025-03-01,2025-02-01,,", "e@x.co,동의,2999-01-01,,,", "f@x.co,,,,,", "g@x.co,동의,,,,"].join("\r\n");
   const none = await buildPlan("w", "contacts", ccsv, "ko", "t.csv", "Asia/Seoul", {});
   assert.ok(!isFail(none)); assert.equal(none.summary.contact!.stibee!.blocked, "site");
-  const noItem = await buildPlan("w", "contacts", ccsv, "ko", "t.csv", "Asia/Seoul", { site: SITE });
-  assert.ok(!isFail(noItem)); assert.equal(noItem.summary.contact!.stibee!.blocked, "item");
   const { applyChunk } = await import("../src/lib/import");
-  await assert.rejects(applyChunk({ ws: "w", account: "a", via: "console", plan: noItem, importId: null, n: 0 }), /^Error: import_blocked:item_missing$/);
   await assert.rejects(applyChunk({ ws: "w", account: "a", via: "console", plan: none, importId: null, n: 0 }), /^Error: import_blocked:site_missing$/);
-  tables.consent_items = [{ id: ITEM }];
-  const cp = await buildPlan("w", "contacts", ccsv, "ko", "t.csv", "Asia/Seoul", { site: SITE });
+  const can = { term: true, settings: false };
+  const noItem = await buildPlan("w", "contacts", ccsv, "ko", "t.csv", "Asia/Seoul", { site: SITE, can });
+  assert.ok(!isFail(noItem)); assert.equal(noItem.summary.contact!.stibee!.blocked, null, "항목이 없으면 막지 않고 만든다");
+  assert.deepEqual((noItem.chunks[0][0] as any).items.map((i: any) => [i.widget_id, i.template_key, i.name]), [[SITE, "marketing_email", "이메일 광고성 정보 수신"]]);
+  tables.consent_items = [{ id: ITEM, name: "메일 광고", template_key: "marketing_email", widget_id: SITE }];
+  const cp = await buildPlan("w", "contacts", ccsv, "ko", "t.csv", "Asia/Seoul", { site: SITE, can });
   assert.ok(!isFail(cp)); assert.equal(cp.summary.contact!.stibee!.blocked, null);
   const co = (cp.chunks.flat() as any[]);
   const cs = (e: string) => co.find((o) => o.emails?.includes(e))?.consents?.[0];
-  assert.deepEqual(cs("a@x.co"), { item_id: ITEM, kind: "granted", at: "2024-12-31T15:00:00.000Z", text_id: null }, "동의함+수신동의일");
-  assert.equal(cs("b@x.co").at, "2024-01-01T15:00:00.000Z"); assert.match(cs("b@x.co").meta.evidence, /스티비에서 옮김, 수신동의일 없음 \(구독일\)/);
+  assert.deepEqual(cs("a@x.co"), { item_id: ITEM, kind: "granted", at: "2024-12-31T15:00:00.000Z", text_id: null, meta: { path: "스티비 가져오기", date_column: "광고성 정보 수신동의일" } }, "동의함+수신동의일");
   assert.deepEqual([cs("c@x.co").kind, cs("c@x.co").at], ["withdrawn", "2025-01-31T15:00:00.000Z"], "둘 다 있으면 늦은 쪽(거부)");
   assert.equal(cs("d@x.co").kind, "granted", "둘 다 있으면 늦은 쪽(동의)");
-  assert.ok(!co.some((o) => o.emails?.includes("e@x.co")), "미래 날짜 줄은 건너뛴다");
-  assert.ok(cp.skips.some((k) => k.row === 6));
-  assert.equal(cs("f@x.co"), undefined);
-  assert.match(cs("g@x.co").meta.evidence, /가져온 시각/);
+  for (const e of ["b@x.co", "e@x.co", "f@x.co", "g@x.co"]) { assert.ok(co.some((o) => o.emails?.includes(e)), `${e} 고객은 가져온다`); assert.equal(cs(e), undefined, `${e} 동의는 없다`); }
+  assert.deepEqual(cp.consent!.no_consent.map((k) => k.row), [3, 6, 8], "날짜가 없거나 미래인 동의");
   assert.equal(cp.summary.contact!.stibee!.no_date, 2);
+  // 답을 받으면 구독일을 쓴다. 구독일마저 비면 이유와 함께 뺀다
+  const jp = await buildPlan("w", "contacts", ccsv, "ko", "t.csv", "Asia/Seoul", { can, answers: { site: SITE, no_date: "join" } });
+  assert.ok(!isFail(jp));
+  const jb = (jp.chunks.flat() as any[]).find((o) => o.emails?.includes("b@x.co")).consents[0];
+  assert.deepEqual([jb.at, jb.meta.date_column], ["2024-01-01T15:00:00.000Z", "구독일"]);
+  assert.deepEqual(jp.consent!.no_consent.map((k) => k.row), [6, 8]);
+  // 철회 시각: 수신거부일, 마지막 업데이트일, 가져온 시각 순
+  const wp = await buildPlan("w", "contacts", [H2, "a@x.co,거부,2025-01-01,2025-02-01,,2025-03-01", "b@x.co,거부,2025-01-01,,,2025-03-01", "c@x.co,거부,,,,"].join("\r\n"), "ko", "t.csv", "Asia/Seoul", { site: SITE, can });
+  assert.ok(!isFail(wp));
+  const w = (wp.chunks.flat() as any[]).map((o) => o.consents[0]);
+  assert.deepEqual(w.map((x) => [x.kind, x.at_missing, x.meta.date_column]), [["withdrawn", undefined, "광고성 정보 수신거부일"], ["withdrawn", undefined, "마지막 업데이트일"], ["withdrawn", true, undefined]]);
   console.log("ok");
   srv.close();
 })().catch((e) => { console.error(e); process.exit(1); });

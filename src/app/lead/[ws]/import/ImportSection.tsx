@@ -9,8 +9,8 @@ import type { ImportLabels } from "@/lib/import-props";
 // 데이터 가져오기(설정 > 기본). 파일을 올리면 서버가 미리보기(DB 에 쓰지 않음)를 만들고, 사람이 누르면 조각으로 나눠 반영한다.
 // 문구는 서버가 사전에서 골라 labels 로 내려 준다(자리표시자 {n} 등을 여기서 채운다).
 type Kind = "contacts" | "conversations";
-type ColTo = "name" | "email" | "phone" | "external_id" | "memo" | "site" | "tags" | "send_mail" | "send_mail_off_at" | "field" | "new_field" | "memo_append" | "skip";
-type ContactPv = { stibee?: { mail: "on" | "off" | null; ask: boolean; consent: number; no_date: number; blocked: "site" | "item" | null; ad: string[] }; cols: { header: string; to: ColTo; field?: string }[]; mail_off?: number; new_tags: number; new_tag_names?: string[]; unmatched_cols: string[]; site_missing_total: number; site: string | null };
+type ColTo = "name" | "email" | "phone" | "external_id" | "memo" | "site" | "tags" | "send_mail" | "send_mail_off_at" | "consent" | "consent_item" | "consent_status" | "consent_at" | "consent_version" | "field" | "new_field" | "memo_append" | "skip";
+type ContactPv = { stibee?: { mail: "on" | "off" | null; ask: boolean; consent: number; no_date: number; blocked: "site" | null; ad: string[] }; cols: { header: string; to: ColTo; field?: string }[]; mail_off?: number; new_tags: number; new_tag_names?: string[]; unmatched_cols: string[]; site_missing_total: number; site: string | null };
 type Summary = { contact?: ContactPv; first?: { conv: string; name: string; status: string; msgs: { who: string; at: string; body: string }[] }; locked_conversations?: number; kind: Kind; rows: number; new: number; updated: number; skipped: number; locked: number; conversations: number; messages: number; contacts_created: number };
 type Preview = { token: string; file_name: string; summary: Summary; chunks: number; skips: { row: number; reason: string }[] };
 export type Recent = { id: string; text: string; undoable: boolean } | null;
@@ -62,6 +62,7 @@ function colRows(cp: ContactPv, L: ImportLabels, extra: Record<string, string>, 
     } else if (c.to === "field") to = <><span style={k}>{L["preview.toField"]}</span>{c.field ?? c.header}</>;
     else if (c.to === "site") to = L["preview.toSite"];
     else if (c.to === "send_mail" || c.to === "send_mail_off_at") to = L["preview.toSendMail"];
+    else if (c.to.startsWith("consent")) to = L["preview.consentRecord"];
     else to = L["preview.pickSkip"];
     rows.push(<tr key={c.header}><td style={{ ...td, fontWeight: 700, width: 120 }}>{c.header}</td><td style={td}>{to}</td></tr>);
   }
@@ -85,9 +86,9 @@ export default function ImportSection({ ws, locale, labels: L, recent, canContac
   const [pv, setPv] = useState<Preview | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
 
-  const fail = (code: string | undefined, message?: string, reason?: string) => {
+  const fail = (code: string | undefined, message?: string) => {
     const m: Record<string, string> = { plan_gone: L["err.planGone"], undo_expired: L["err.undoExpired"], undo_done: L["err.undoDone"], not_found: L["err.notFound"], too_large: L["err.tooLarge"] };
-    const blocked = code === "import_blocked" ? L[reason === "site_missing" ? "preview.stibeeBlockSite" : "preview.stibeeBlockItem"] : undefined;
+    const blocked = code === "import_blocked" ? L["preview.stibeeBlockSite"] : undefined;
     setError(message ?? blocked ?? (code && m[code]) ?? L["err.failed"]);
   };
 
@@ -137,12 +138,12 @@ export default function ImportSection({ ws, locale, labels: L, recent, canContac
     let importId: string | null = null;
     for (let n = 0; n < total; n++) {
       setProgress({ done: n, total });
-      let res: { ok: boolean; j: { import_id?: string; error?: string; reason?: string } } | null = null;
+      let res: { ok: boolean; j: { import_id?: string; error?: string } } | null = null;
       for (let i = 0; i < 4 && !res?.ok; i++) {
         res = await post("apply", { token: pv.token, n, import_id: importId }).catch(() => null) ?? { ok: false, j: {} };
         if (!res.ok && res.j.error && res.j.error !== "server_error") break;
       }
-      if (!res?.ok) { setProgress(null); return fail(res?.j.error, undefined, res?.j.reason); }
+      if (!res?.ok) { setProgress(null); return fail(res?.j.error); }
       importId = res.j.import_id ?? importId;
     }
     await close(false);
@@ -230,7 +231,7 @@ export default function ImportSection({ ws, locale, labels: L, recent, canContac
                   </div>
                 </div>
                 <p className="q-muted" style={{ margin: "-6px 0 0" }}>{L["preview.siteNote"]}</p>
-                {cp.stibee?.blocked && <p className="q-note warn" style={{ margin: 0 }}>{L[cp.stibee.blocked === "site" ? "preview.stibeeBlockSite" : "preview.stibeeBlockItem"]}</p>}
+                {cp.stibee?.blocked && <p className="q-note warn" style={{ margin: 0 }}>{L["preview.stibeeBlockSite"]}</p>}
                 {cp.stibee && !cp.stibee.blocked && cp.stibee.consent > 0 && <p className="q-muted" style={{ margin: 0 }}>{fill(L["preview.stibeeConsent"], { n: cp.stibee.consent })}</p>}
                 {cp.stibee && cp.stibee.no_date > 0 && <p className="q-muted" style={{ margin: 0 }}>{fill(L["preview.stibeeNoDate"], { n: cp.stibee.no_date })}</p>}
                 {cp.mail_off !== undefined && <p className="q-muted" style={{ margin: 0 }}>{fill(L["preview.mailOff"], { n: cp.mail_off })}</p>}

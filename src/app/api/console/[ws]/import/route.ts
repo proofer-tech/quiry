@@ -89,7 +89,7 @@ async function POST_(req: Request, { params }: { params: Promise<{ ws: string }>
       if (buf.length > IMPORT_LIMITS.bytes) return NextResponse.json({ error: "too_large" }, { status: 413 });
       const wsId = ctx.workspace.id;
       const [text, fname, tz] = [decodeCsv(buf), (q.get("name") ?? "").slice(0, 200), await workspaceTz(wsId)];
-      const plan = kind === "form_responses" ? await buildFormPlan(wsId, formId!, text, ctx.locale, fname, tz) : await buildPlan(wsId, kind as TableKind, text, ctx.locale, fname, tz, planOpts(q));
+      const plan = kind === "form_responses" ? await buildFormPlan(wsId, formId!, text, ctx.locale, fname, tz) : await buildPlan(wsId, kind as TableKind, text, ctx.locale, fname, tz, { ...planOpts(q), can: { term: ctx.can("term.write"), settings: ctx.can("workspace.settings") } });
       if (isFail(plan)) return NextResponse.json({ error: plan.error, message: plan.message }, { status: 422 });
       const token = crypto.randomUUID();
       await savePlan(wsId, token, plan);

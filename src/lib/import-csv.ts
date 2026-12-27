@@ -76,6 +76,8 @@ function adOf(n: string): { role: "ad" | "ad_at" | "ad_off_at"; channel: Channel
   if (en[2] === "optout") return en[3] ? { role: "ad_off_at", channel } : null;
   return { role: en[3] ? "ad_at" : "ad", channel };
 }
+// 동의 항목 이름이 광고 수신이면 그 채널(이름에 없으면 null), 아니면 undefined
+export const adChannelOf = (name: string): Channel | null | undefined => { const ad = adOf(norm(name)); return ad?.role === "ad" ? ad.channel : undefined; };
 // "<항목 이름> 동의일", "<항목 이름> 동의한 날"
 const ITEM_DATE = /^(.+?)(?:에)?[\s_\-]*(?:동의[\s_\-]*(?:일시|일자|일|한[\s_\-]*날짜|한[\s_\-]*날|날짜|시각)|[\s_\-](?:consent[\s_\-]*date|consented[\s_\-]*at|agreed[\s_\-]*at))$/i;
 

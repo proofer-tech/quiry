@@ -96,9 +96,30 @@ type Answers = {
 };
 ```
 
+`buildPlan` 은 답을 `opts.answers`, 올린 사람의 권한을 `opts.can`(`{term: term.write, settings: workspace.settings}`)으로 받는다. `answers` 를 주지 않으면 아래의 `legacy` 다. 고객 계획의 `Plan.consent` 가 동의 해석의 결과다.
+
+```ts
+type ConsentPlan = {
+  no_consent: { row: number; reason: string }[]; // 동의 없이 가져오는 고객. 사람이 빼기를 고른 고객은 없다
+  items_new: string[]; texts_new: number;        // 0번 조각 첫 작업(setup)이 만드는 항목 이름과 문구 수
+  dropped: "no_term_permission" | "term_off" | null; // 파일의 동의를 통째로 뺀 이유(줄마다의 이유는 두지 않는다)
+  ad_unknown: boolean;                           // 채널을 모르는 광고 열이 남았는지
+  no_date: number;                               // 동의했지만 동의한 날이 빈 줄 수
+  opted_out: number;                             // 전에 거부해 이력으로만 남는 고객 수. 그 동의에는 history_only: true 가 있다
+};
+```
+
+동의를 읽는 규칙:
+
+- 사이트가 하나뿐이면 고르지 않아도 동의는 그 사이트의 것이다. 여러 사이트가 적힌 줄에서 처음 적힌 곳을 찾을 수 없으면 뒤의 곳에 넣지 않고 동의를 뺀다.
+- 항목은 이름, template_key 순으로 찾는다. 이름이 메일이나 문자의 광고 수신이면 그 사이트의 marketing_email, marketing_sms 항목을 쓴다.
+- 표시 열 없이 날짜 열만 있으면 날짜가 있는 줄이 동의다. 광고의 동의한 날과 거부한 날이 함께 있으면 늦은 쪽을 쓰되, 표시가 거부면 거부다.
+- 거부한 날을 읽을 수 없거나 오늘보다 뒤여도 거부는 빼지 않는다. 날이 없는 거부처럼 가져온 시각을 쓰고 `at_missing: true` 다. 스티비는 그 전에 마지막 업데이트일을 본다.
+- 동의를 뺄 때(권한, 서비스, 사이트, 채널을 모름) 메일의 거부와 채널을 모르는 거부는 `mail_off` 로 남긴다. 문자의 거부는 메일을 끄지 않는다.
+
 질문 순서: `site`, `enable_term`, `stibee_mail`, `ad_channel`, `no_date`, `terms`, `extra:<열 이름>`. 조건은 번호 15, 23 이고, `enable_term` 이 `skip` 이면 동의 질문(`ad_channel`, `no_date`, `terms`)은 나오지 않는다. 답하지 않은 필수 질문은 `ready: false` 로 막는다.
 
-지금 화면(다음 장까지)과의 호환: 지금의 `preview` 는 질문을 하지 않는 방식(`legacy`)으로 부른다. 이때 `no_date` 는 `drop`, `enable_term` 은 `skip`, `terms` 는 `none`, `extra` 는 지금 기본값(건너뛰기)이고 `ready` 로 막지 않는다. 사이트를 모르면 동의를 빼고 고객만 가져온다. 스티비 파일에서 사이트를 고르지 않으면 지금처럼 `import_blocked`(site_missing)이고, 항목이 없는 것은 더는 막지 않고 만든다. 동의를 뺀 줄은 이유와 함께 `skips` 목록에도 넣는다.
+지금 화면(다음 장까지)과의 호환: 지금의 `preview` 는 질문을 하지 않는 방식(`legacy`)으로 부른다. 이때 `no_date` 는 `drop`, `enable_term` 은 `skip`, `terms` 는 `none`, `extra` 는 지금 기본값(건너뛰기)이고 `ready` 로 막지 않는다. 사이트를 모르면 동의를 빼고 고객만 가져온다. 스티비 파일에서 사이트를 고르지 않으면 지금처럼 `import_blocked`(site_missing)이고, 항목이 없는 것은 더는 막지 않고 만든다. 동의를 뺀 줄은 이유와 함께 `skips` 목록에도 넣고(`imported: true`), 가져오기 기록의 건너뛴 수에는 세지 않는다. 약관과 동의가 꺼져 있거나 권한이 없어 뺀 줄도 이 목록에 있다. 동의를 뺄 때의 동의 열과 가입일 열은 지금처럼 새 필드나 메모로 고를 수 있다.
 
 ## 3. 콘솔 API
 

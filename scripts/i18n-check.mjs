@@ -7,7 +7,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 // ponytail: 총합만 비교한다. 한 줄을 지우고 다른 한 줄을 더하면 통과한다. 문제가 되면 파일별 기준값으로 바꾼다
-const BASELINE = 378;
+const BASELINE = 375;
 
 const HAN = /[가-힣ㄱ-ㅎㅏ-ㅣ]/;
 // Windows 경로(\)도 / 로 맞춰 비교한다
