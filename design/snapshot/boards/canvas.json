@@ -1,4 +1,5 @@
 {
+  "v": 3,
   "attachments": {},
   "boards": {
     "AccountMenu.dc.html": {
@@ -41,58 +42,6 @@
       "x": 4780,
       "y": 1240
     },
-    "ClaimAgent.dc.html": {
-      "h": 1100,
-      "page": "family",
-      "title": "가입 없이 먼저 붙기 1: AI가 임시 워크스페이스를 만들고 받는 응답 (가안)",
-      "w": 1440,
-      "x": 0,
-      "y": 10411
-    },
-    "ClaimExpired.dc.html": {
-      "expand": "fill",
-      "h": 900,
-      "page": "family",
-      "title": "가입 없이 먼저 붙기 5: 기한이 지난 링크",
-      "w": 1440,
-      "x": 5040,
-      "y": 10411
-    },
-    "ClaimPage.dc.html": {
-      "expand": "fill",
-      "h": 900,
-      "page": "family",
-      "title": "가입 없이 먼저 붙기 3: quiry.me/claim/<토큰> 로그인 전",
-      "w": 1440,
-      "x": 2000,
-      "y": 10411
-    },
-    "ClaimPick.dc.html": {
-      "expand": "fill",
-      "h": 900,
-      "page": "family",
-      "title": "가입 없이 먼저 붙기 4: 로그인 뒤 어느 워크스페이스에 연결할지",
-      "w": 1440,
-      "x": 3520,
-      "y": 10411
-    },
-    "ClaimTaken.dc.html": {
-      "expand": "fill",
-      "h": 900,
-      "page": "family",
-      "title": "가입 없이 먼저 붙기 6: 이미 다른 계정에 연결된 링크",
-      "w": 1440,
-      "x": 6560,
-      "y": 10411
-    },
-    "ClaimWidget.dc.html": {
-      "h": 700,
-      "page": "family",
-      "title": "가입 없이 먼저 붙기 2: 주인 없는 위젯 (localhost, 미리보기 주소에서만 띠)",
-      "w": 400,
-      "x": 1520,
-      "y": 10411
-    },
     "CmpAppSwitcher.dc.html": {
       "h": 320,
       "page": "components",
@@ -123,14 +72,6 @@
       "title": "고객 요약 카드 (이름에 올렸을 때)",
       "w": 320,
       "x": 3350,
-      "y": 760
-    },
-    "CmpCreditCost.dc.html": {
-      "h": 60,
-      "page": "components",
-      "title": "컴포넌트: 크레딧 표기 (동전과 숫자, tone default/dark/none, size sm/md)",
-      "w": 200,
-      "x": 5114,
       "y": 760
     },
     "CmpDocsHeader.dc.html": {
@@ -446,14 +387,6 @@
       "x": 4230,
       "y": 180
     },
-    "CompactProfilePc.dc.html": {
-      "h": 844,
-      "page": "responsive",
-      "title": "휴대폰 내 정보, 설정 주소로 들어왔을 때",
-      "w": 390,
-      "x": 4700,
-      "y": 180
-    },
     "CompactTermItemDetail.dc.html": {
       "h": 844,
       "page": "responsive",
@@ -614,15 +547,6 @@
       "x": 4560,
       "y": 5480
     },
-    "ConsoleInboxAttachFull.dc.html": {
-      "expand": "fill",
-      "h": 900,
-      "page": "page-1",
-      "title": "콘솔 받은 문의 첨부 용량 초과 (Free 1GB)",
-      "w": 1440,
-      "x": 3040,
-      "y": 9340
-    },
     "ConsoleInboxClosed.dc.html": {
       "expand": "fill",
       "h": 900,
@@ -631,15 +555,6 @@
       "w": 1440,
       "x": 9120,
       "y": 5480
-    },
-    "ConsoleInboxCreditLocked.dc.html": {
-      "expand": "fill",
-      "h": 900,
-      "page": "page-1",
-      "title": "콘솔 받은 문의 크레딧 0 (받아 둔 문의가 잠김, 충전 안내)",
-      "w": 1440,
-      "x": 1520,
-      "y": 9340
     },
     "ConsoleInboxEmpty.dc.html": {
       "h": 900,
@@ -1182,213 +1097,6 @@
       "x": 1520,
       "y": 9060
     },
-    "ImportGuide.dc.html": {
-      "h": 900,
-      "is_interactive": true,
-      "page": "lead",
-      "title": "고객이 아직 없을 때: 빈 목록이 가져오기를 권함, 눌러 보기",
-      "w": 1440,
-      "x": 0,
-      "y": 2080
-    },
-    "ImportGuideAsk.dc.html": {
-      "h": 900,
-      "is_interactive": true,
-      "page": "lead",
-      "title": "파일을 올린 뒤: 파일에서 모르는 것만 물음, 오른쪽 숫자가 답에 따라 바뀜",
-      "w": 1440,
-      "x": 3040,
-      "y": 2080
-    },
-    "ImportGuideBack.dc.html": {
-      "h": 900,
-      "is_interactive": true,
-      "page": "lead",
-      "title": "끝나면 고객 목록으로 돌아와 방금 가져온 고객이 보임",
-      "w": 1440,
-      "x": 6080,
-      "y": 2080
-    },
-    "ImportGuideFields.dc.html": {
-      "h": 900,
-      "is_interactive": true,
-      "page": "lead",
-      "title": "태그와 추가 정보가 든 파일: 넣을 자리를 모르는 정보만 물음",
-      "w": 1440,
-      "x": 1520,
-      "y": 3140
-    },
-    "ImportGuideFile.dc.html": {
-      "h": 900,
-      "is_interactive": true,
-      "page": "lead",
-      "title": "파일 고르기: 템플릿을 받아 고객을 채워서 올림",
-      "w": 1440,
-      "x": 1520,
-      "y": 2080
-    },
-    "ImportGuideMenu.dc.html": {
-      "h": 900,
-      "is_interactive": true,
-      "page": "lead",
-      "title": "고객이 이미 있을 때: 목록에 버튼이 없고 더 보기 안에만 있음",
-      "w": 1440,
-      "x": 0,
-      "y": 3140
-    },
-    "ImportGuideReady.dc.html": {
-      "h": 900,
-      "is_interactive": true,
-      "page": "lead",
-      "title": "질문이 끝난 뒤: 버튼 하나로 가져옴",
-      "w": 1440,
-      "x": 4560,
-      "y": 2080
-    },
-    "ImportGuideSettings.dc.html": {
-      "h": 900,
-      "is_interactive": true,
-      "page": "lead",
-      "title": "설정의 가져오기와 내보내기: 나중에 다시 옮길 때 찾는 자리",
-      "w": 1440,
-      "x": 4560,
-      "y": 3140
-    },
-    "ImportGuideStibee.dc.html": {
-      "h": 900,
-      "is_interactive": true,
-      "page": "lead",
-      "title": "스티비 파일: 알아서 알아보고 구독 중인지, 동의한 날만 물음",
-      "w": 1440,
-      "x": 3040,
-      "y": 3140
-    },
-    "ImportGuideTerm.dc.html": {
-      "h": 900,
-      "is_interactive": true,
-      "page": "term",
-      "title": "받아 둔 동의가 아직 없을 때: 약관과 동의 목록 아래에서 권하고, 가져온 뒤에는 사라짐",
-      "w": 1440,
-      "x": 0,
-      "y": 4140
-    },
-    "ImportPlace.dc.html": {
-      "h": 900,
-      "is_interactive": true,
-      "page": "page-1",
-      "title": "문의: 아직 받은 문의가 없을 때 지난 대화를 가져옴, 눌러 보기",
-      "w": 1440,
-      "x": 0,
-      "y": 10740
-    },
-    "ImportPlaceForm.dc.html": {
-      "h": 900,
-      "is_interactive": true,
-      "page": "form",
-      "title": "설문: 만든 설문이 없을 때 쓰던 설문을 가져옴",
-      "w": 1440,
-      "x": 0,
-      "y": 6600
-    },
-    "ImportPlaceFormLook.dc.html": {
-      "h": 900,
-      "is_interactive": true,
-      "page": "form",
-      "title": "설문: 파일을 올린 뒤, 이름과 사이트를 고르고 질문을 확인함",
-      "w": 1440,
-      "x": 1520,
-      "y": 6600
-    },
-    "ImportPlaceFormMenu.dc.html": {
-      "h": 900,
-      "is_interactive": true,
-      "page": "form",
-      "title": "설문: 이미 있을 때 가져오기는 더 보기 안에만 있음",
-      "w": 1440,
-      "x": 3040,
-      "y": 6600
-    },
-    "ImportPlaceInboxBack.dc.html": {
-      "h": 900,
-      "is_interactive": true,
-      "page": "page-1",
-      "title": "문의: 가져온 뒤, 종료한 대화로 들어오고 가져옴 표시가 붙음",
-      "w": 1440,
-      "x": 3040,
-      "y": 10740
-    },
-    "ImportPlaceInboxLook.dc.html": {
-      "h": 900,
-      "is_interactive": true,
-      "page": "page-1",
-      "title": "문의: 파일을 올린 뒤, 첫 대화가 제대로 읽혔는지 보고 가져옴",
-      "w": 1440,
-      "x": 1520,
-      "y": 10740
-    },
-    "ImportPlaceResponse.dc.html": {
-      "h": 900,
-      "is_interactive": true,
-      "page": "form",
-      "title": "설문 응답: 받은 응답이 없을 때 받아 둔 응답을 가져옴",
-      "w": 1440,
-      "x": 0,
-      "y": 7660
-    },
-    "ImportPlaceResponseBack.dc.html": {
-      "h": 900,
-      "is_interactive": true,
-      "page": "form",
-      "title": "설문 응답: 가져온 뒤, 가져옴 표시와 되돌리기",
-      "w": 1440,
-      "x": 3040,
-      "y": 7660
-    },
-    "ImportPlaceResponseLook.dc.html": {
-      "h": 900,
-      "is_interactive": true,
-      "page": "form",
-      "title": "설문 응답: 파일을 올린 뒤, 답변이 들어갈 질문을 확인함",
-      "w": 1440,
-      "x": 1520,
-      "y": 7660
-    },
-    "ImportPlaceSend.dc.html": {
-      "h": 900,
-      "is_interactive": true,
-      "page": "news",
-      "title": "발송: 보낸 메일이 없을 때 지난 발송 기록을 가져옴",
-      "w": 1440,
-      "x": 0,
-      "y": 10100
-    },
-    "ImportPlaceSendBack.dc.html": {
-      "h": 900,
-      "is_interactive": true,
-      "page": "news",
-      "title": "발송: 가져온 뒤, 지난 성과가 목록에 보임",
-      "w": 1440,
-      "x": 3040,
-      "y": 10100
-    },
-    "ImportPlaceSendLook.dc.html": {
-      "h": 900,
-      "is_interactive": true,
-      "page": "news",
-      "title": "발송: 파일을 올린 뒤, 지난 발송을 확인함",
-      "w": 1440,
-      "x": 1520,
-      "y": 10100
-    },
-    "ImportPlaceSendMenu.dc.html": {
-      "h": 900,
-      "is_interactive": true,
-      "page": "news",
-      "title": "발송: 이미 있을 때 가져오기는 더 보기 안에만 있음",
-      "w": 1440,
-      "x": 4560,
-      "y": 10100
-    },
     "Landing.dc.html": {
       "expand": "fill",
       "h": 9370,
@@ -1561,14 +1269,6 @@
       "title": "quiry link 링크 목록",
       "w": 1440,
       "x": 0,
-      "y": 180
-    },
-    "LinkListCreditOut.dc.html": {
-      "h": 900,
-      "page": "link",
-      "title": "링크 목록 크레딧 0 (바로 이동 링크가 3초 화면으로 돌아감)",
-      "w": 1440,
-      "x": 1520,
       "y": 180
     },
     "LinkQr.dc.html": {
@@ -1826,14 +1526,6 @@
       "x": 3040,
       "y": 8600
     },
-    "NewsComposeTest.dc.html": {
-      "h": 900,
-      "page": "news",
-      "title": "발송 메일 작성: 시험 발송 (받을 멤버 고르기, 기본은 나, 크레딧 없음)",
-      "w": 1440,
-      "x": 3040,
-      "y": 3200
-    },
     "NewsComposeVars.dc.html": {
       "h": 1000,
       "page": "news",
@@ -1932,14 +1624,6 @@
       "x": 1520,
       "y": 5660
     },
-    "NewsSendAdShort.dc.html": {
-      "h": 1040,
-      "page": "news",
-      "title": "발송 광고 보내기: 크레딧이 모자랄 때 (보내기 막힘, 충전 안내)",
-      "w": 1440,
-      "x": 3040,
-      "y": 5660
-    },
     "NewsSendGeneral.dc.html": {
       "h": 900,
       "page": "news",
@@ -1954,14 +1638,6 @@
       "title": "quiry send 문자 작성과 예약 (정보·광고, 광고 표기와 080 수신 거부 자동, 야간 발송 막음, 휴대폰 미리보기)",
       "w": 1440,
       "x": 0,
-      "y": 7200
-    },
-    "NewsSmsFree.dc.html": {
-      "h": 900,
-      "page": "news",
-      "title": "발송 문자 작성 Free (문자는 Business, 잠김)",
-      "w": 1440,
-      "x": 3040,
       "y": 7200
     },
     "NewsSmsTemplate.dc.html": {
@@ -2176,141 +1852,6 @@
       "x": 0,
       "y": 19096
     },
-    "SettingsPlanAutoCharge.dc.html": {
-      "expand": "fill",
-      "h": 1100,
-      "page": "family",
-      "title": "콘솔 전체 설정 요금제 자동 충전 켜기 확인 팝업 (카드를 등록한 뒤)",
-      "w": 1440,
-      "x": 3040,
-      "y": 21596
-    },
-    "SettingsPlanBilling.dc.html": {
-      "expand": "fill",
-      "h": 3600,
-      "page": "family",
-      "title": "콘솔 정기 결제, 결제 카드, 결제 내역의 상태별 모습과 확인 팝업",
-      "w": 1440,
-      "x": 6080,
-      "y": 21596
-    },
-    "SettingsPlanBiz.dc.html": {
-      "expand": "fill",
-      "h": 2340,
-      "page": "family",
-      "title": "콘솔 전체 설정 요금제, Business+를 쓰는 중 (정기 결제, 결제 카드, 결제 내역)",
-      "w": 1440,
-      "x": 3040,
-      "y": 19096
-    },
-    "SettingsPlanBusinessStart.dc.html": {
-      "expand": "fill",
-      "h": 1100,
-      "page": "family",
-      "title": "콘솔 전체 설정 요금제 Business+ 시작 확인 팝업",
-      "w": 1440,
-      "x": 4560,
-      "y": 21596
-    },
-    "SettingsPlanCharge.dc.html": {
-      "expand": "fill",
-      "h": 1100,
-      "page": "family",
-      "title": "콘솔 전체 설정 요금제 충전 결제 확인 팝업 (결제하기를 누른 뒤)",
-      "w": 1440,
-      "x": 0,
-      "y": 21596
-    },
-    "SettingsPlanChargeOne.dc.html": {
-      "expand": "fill",
-      "h": 1100,
-      "page": "family",
-      "title": "콘솔 전체 설정 요금제 충전, 개별팩 하나만 쓰는 중 (그 앱 기준 환산)",
-      "w": 1440,
-      "x": 1520,
-      "y": 21596
-    },
-    "SettingsPlanCredits.dc.html": {
-      "expand": "fill",
-      "h": 1100,
-      "page": "family",
-      "title": "콘솔 전체 설정 요금제 크레딧 사용 기록과 단가표 (가안)",
-      "w": 1440,
-      "x": 6080,
-      "y": 19096
-    },
-    "SettingsPlanEmpty.dc.html": {
-      "expand": "fill",
-      "h": 1680,
-      "page": "family",
-      "title": "콘솔 전체 설정 요금제 크레딧 0 (Free, 잠김 안내)",
-      "w": 1440,
-      "x": 1520,
-      "y": 19096
-    },
-    "SettingsPlanPartner.dc.html": {
-      "expand": "fill",
-      "h": 1500,
-      "page": "family",
-      "title": "콘솔 전체 설정 요금제, Partner 를 쓰는 중 (이번 달 쓴 크레딧, 한도 없음, 충전 없음)",
-      "w": 1440,
-      "x": 4560,
-      "y": 19096
-    },
-    "SettingsPlanSingle.dc.html": {
-      "expand": "fill",
-      "h": 1500,
-      "page": "family",
-      "title": "콘솔 전체 설정 요금제 개별팩 (담기를 누르면 드로어가 열려요. 눌러 볼 수 있어요)",
-      "w": 1440,
-      "x": 0,
-      "y": 25356
-    },
-    "SettingsPlanSingleAdd.dc.html": {
-      "expand": "fill",
-      "h": 1100,
-      "page": "family",
-      "title": "콘솔 개별팩 쓰는 중에 더 담은 드로어 (남은 날만큼 결제)",
-      "w": 1440,
-      "x": 6080,
-      "y": 25356
-    },
-    "SettingsPlanSingleAsk.dc.html": {
-      "expand": "fill",
-      "h": 1100,
-      "page": "family",
-      "title": "콘솔 개별팩 담은 드로어, 결제가 열리기 전 (문의하기)",
-      "w": 1440,
-      "x": 7600,
-      "y": 25356
-    },
-    "SettingsPlanSingleCart.dc.html": {
-      "expand": "fill",
-      "h": 1100,
-      "page": "family",
-      "title": "콘솔 개별팩 담은 드로어 (두 개 담음, 한 번에 결제, Business+까지 4,200원)",
-      "w": 1440,
-      "x": 1520,
-      "y": 25356
-    },
-    "SettingsPlanSingleCartOver.dc.html": {
-      "expand": "fill",
-      "h": 1100,
-      "page": "family",
-      "title": "콘솔 개별팩 담은 드로어 (합이 Business+를 넘어 Business+ 권유)",
-      "w": 1440,
-      "x": 3040,
-      "y": 25356
-    },
-    "SettingsPlanSinglePay.dc.html": {
-      "expand": "fill",
-      "h": 1100,
-      "page": "family",
-      "title": "콘솔 개별팩 한 번에 결제 확인 팝업 (카드 등록 전)",
-      "w": 1440,
-      "x": 4560,
-      "y": 25356
-    },
     "SettingsProfile.dc.html": {
       "expand": "fill",
       "h": 1110,
@@ -2415,15 +1956,6 @@
       "title": "콘솔 전체 설정 워크스페이스 (로고와 이름, 모든 앱 데이터 내보내기, 삭제)",
       "w": 1440,
       "x": 0,
-      "y": 12576
-    },
-    "SettingsWorkspaceExportLocked.dc.html": {
-      "expand": "fill",
-      "h": 1100,
-      "page": "family",
-      "title": "콘솔 워크스페이스 설정 Free (한 번에 내려받기 잠김)",
-      "w": 1440,
-      "x": 1520,
       "y": 12576
     },
     "ShareOg.dc.html": {
@@ -3056,6 +2588,475 @@
       "w": 1440,
       "x": 3040,
       "y": 12140
+    },
+    "SettingsPlanCredits.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "page": "family",
+      "title": "콘솔 전체 설정 요금제 크레딧 사용 기록과 단가표 (가안)",
+      "w": 1440,
+      "x": 6080,
+      "y": 19096
+    },
+    "CmpCreditCost.dc.html": {
+      "h": 60,
+      "page": "components",
+      "title": "컴포넌트: 크레딧 표기 (동전과 숫자, tone default/dark/none, size sm/md)",
+      "w": 200,
+      "x": 5114,
+      "y": 760
+    },
+    "ConsoleInboxCreditLocked.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "page": "page-1",
+      "title": "콘솔 받은 문의 크레딧 0 (받아 둔 문의가 잠김, 충전 안내)",
+      "w": 1440,
+      "x": 1520,
+      "y": 9340
+    },
+    "NewsSendAdShort.dc.html": {
+      "h": 1040,
+      "page": "news",
+      "title": "발송 광고 보내기: 크레딧이 모자랄 때 (보내기 막힘, 충전 안내)",
+      "w": 1440,
+      "x": 3040,
+      "y": 5660
+    },
+    "NewsSmsFree.dc.html": {
+      "h": 900,
+      "page": "news",
+      "title": "발송 문자 작성 Free (문자는 Business, 잠김)",
+      "w": 1440,
+      "x": 3040,
+      "y": 7200
+    },
+    "LinkListCreditOut.dc.html": {
+      "h": 900,
+      "page": "link",
+      "title": "링크 목록 크레딧 0 (바로 이동 링크가 3초 화면으로 돌아감)",
+      "w": 1440,
+      "x": 1520,
+      "y": 180
+    },
+    "SettingsPlanEmpty.dc.html": {
+      "expand": "fill",
+      "h": 1680,
+      "page": "family",
+      "title": "콘솔 전체 설정 요금제 크레딧 0 (Free, 잠김 안내)",
+      "w": 1440,
+      "x": 1520,
+      "y": 19096
+    },
+    "ConsoleInboxAttachFull.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "page": "page-1",
+      "title": "콘솔 받은 문의 첨부 용량 초과 (Free 1GB)",
+      "w": 1440,
+      "x": 3040,
+      "y": 9340
+    },
+    "SettingsWorkspaceExportLocked.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "page": "family",
+      "title": "콘솔 워크스페이스 설정 Free (한 번에 내려받기 잠김)",
+      "w": 1440,
+      "x": 1520,
+      "y": 12576
+    },
+    "SettingsPlanPartner.dc.html": {
+      "expand": "fill",
+      "h": 1500,
+      "page": "family",
+      "title": "콘솔 전체 설정 요금제, Partner 를 쓰는 중 (이번 달 쓴 크레딧, 한도 없음, 충전 없음)",
+      "w": 1440,
+      "x": 4560,
+      "y": 19096
+    },
+    "SettingsPlanSingle.dc.html": {
+      "x": 0,
+      "y": 25356,
+      "w": 1440,
+      "h": 1500,
+      "page": "family",
+      "expand": "fill",
+      "title": "콘솔 전체 설정 요금제 개별팩 (담기를 누르면 드로어가 열려요. 눌러 볼 수 있어요)"
+    },
+    "ClaimAgent.dc.html": {
+      "x": 0,
+      "y": 10411,
+      "w": 1440,
+      "h": 1100,
+      "page": "family",
+      "title": "가입 없이 먼저 붙기 1: AI가 임시 워크스페이스를 만들고 받는 응답 (가안)"
+    },
+    "ClaimWidget.dc.html": {
+      "x": 1520,
+      "y": 10411,
+      "w": 400,
+      "h": 700,
+      "page": "family",
+      "title": "가입 없이 먼저 붙기 2: 주인 없는 위젯 (localhost, 미리보기 주소에서만 띠)"
+    },
+    "ClaimPage.dc.html": {
+      "x": 2000,
+      "y": 10411,
+      "w": 1440,
+      "h": 900,
+      "page": "family",
+      "expand": "fill",
+      "title": "가입 없이 먼저 붙기 3: quiry.me/claim/<토큰> 로그인 전"
+    },
+    "ClaimPick.dc.html": {
+      "x": 3520,
+      "y": 10411,
+      "w": 1440,
+      "h": 900,
+      "page": "family",
+      "expand": "fill",
+      "title": "가입 없이 먼저 붙기 4: 로그인 뒤 어느 워크스페이스에 연결할지"
+    },
+    "ClaimExpired.dc.html": {
+      "x": 5040,
+      "y": 10411,
+      "w": 1440,
+      "h": 900,
+      "page": "family",
+      "expand": "fill",
+      "title": "가입 없이 먼저 붙기 5: 기한이 지난 링크"
+    },
+    "ClaimTaken.dc.html": {
+      "x": 6560,
+      "y": 10411,
+      "w": 1440,
+      "h": 900,
+      "page": "family",
+      "expand": "fill",
+      "title": "가입 없이 먼저 붙기 6: 이미 다른 계정에 연결된 링크"
+    },
+    "SettingsPlanCharge.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "page": "family",
+      "title": "콘솔 전체 설정 요금제 충전 결제 확인 팝업 (결제하기를 누른 뒤)",
+      "w": 1440,
+      "x": 0,
+      "y": 21596
+    },
+    "SettingsPlanBusinessStart.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "page": "family",
+      "title": "콘솔 전체 설정 요금제 Business+ 시작 확인 팝업",
+      "w": 1440,
+      "x": 4560,
+      "y": 21596
+    },
+    "SettingsPlanAutoCharge.dc.html": {
+      "expand": "fill",
+      "h": 1100,
+      "page": "family",
+      "title": "콘솔 전체 설정 요금제 자동 충전 켜기 확인 팝업 (카드를 등록한 뒤)",
+      "w": 1440,
+      "x": 3040,
+      "y": 21596
+    },
+    "SettingsPlanSingleCart.dc.html": {
+      "x": 1520,
+      "y": 25356,
+      "w": 1440,
+      "h": 1100,
+      "page": "family",
+      "expand": "fill",
+      "title": "콘솔 개별팩 담은 드로어 (두 개 담음, 한 번에 결제, Business+까지 4,200원)"
+    },
+    "SettingsPlanSingleCartOver.dc.html": {
+      "x": 3040,
+      "y": 25356,
+      "w": 1440,
+      "h": 1100,
+      "page": "family",
+      "expand": "fill",
+      "title": "콘솔 개별팩 담은 드로어 (합이 Business+를 넘어 Business+ 권유)"
+    },
+    "SettingsPlanSinglePay.dc.html": {
+      "x": 4560,
+      "y": 25356,
+      "w": 1440,
+      "h": 1100,
+      "page": "family",
+      "expand": "fill",
+      "title": "콘솔 개별팩 한 번에 결제 확인 팝업 (카드 등록 전)"
+    },
+    "SettingsPlanSingleAdd.dc.html": {
+      "x": 6080,
+      "y": 25356,
+      "w": 1440,
+      "h": 1100,
+      "page": "family",
+      "expand": "fill",
+      "title": "콘솔 개별팩 쓰는 중에 더 담은 드로어 (남은 날만큼 결제)"
+    },
+    "SettingsPlanSingleAsk.dc.html": {
+      "x": 7600,
+      "y": 25356,
+      "w": 1440,
+      "h": 1100,
+      "page": "family",
+      "expand": "fill",
+      "title": "콘솔 개별팩 담은 드로어, 결제가 열리기 전 (문의하기)"
+    },
+    "SettingsPlanChargeOne.dc.html": {
+      "x": 1520,
+      "y": 21596,
+      "w": 1440,
+      "h": 1100,
+      "page": "family",
+      "expand": "fill",
+      "title": "콘솔 전체 설정 요금제 충전, 개별팩 하나만 쓰는 중 (그 앱 기준 환산)"
+    },
+    "SettingsPlanBiz.dc.html": {
+      "x": 3040,
+      "y": 19096,
+      "w": 1440,
+      "h": 2340,
+      "page": "family",
+      "expand": "fill",
+      "title": "콘솔 전체 설정 요금제, Business+를 쓰는 중 (정기 결제, 결제 카드, 결제 내역)"
+    },
+    "SettingsPlanBilling.dc.html": {
+      "x": 6080,
+      "y": 21596,
+      "w": 1440,
+      "h": 3600,
+      "page": "family",
+      "expand": "fill",
+      "title": "콘솔 정기 결제, 결제 카드, 결제 내역의 상태별 모습과 확인 팝업"
+    },
+    "CompactProfilePc.dc.html": {
+      "h": 844,
+      "page": "responsive",
+      "title": "휴대폰 내 정보, 설정 주소로 들어왔을 때",
+      "w": 390,
+      "x": 4700,
+      "y": 180
+    },
+    "NewsComposeTest.dc.html": {
+      "h": 900,
+      "page": "news",
+      "title": "발송 메일 작성: 시험 발송 (받을 멤버 고르기, 기본은 나, 크레딧 없음)",
+      "w": 1440,
+      "x": 3040,
+      "y": 3200
+    },
+    "ImportGuide.dc.html": {
+      "x": 0,
+      "y": 2080,
+      "w": 1440,
+      "h": 900,
+      "title": "고객이 아직 없을 때: 빈 목록이 가져오기를 권함, 눌러 보기",
+      "page": "lead",
+      "is_interactive": true
+    },
+    "ImportGuideAsk.dc.html": {
+      "x": 3040,
+      "y": 2080,
+      "w": 1440,
+      "h": 900,
+      "title": "파일을 올린 뒤: 파일에서 모르는 것만 물음, 오른쪽 숫자가 답에 따라 바뀜",
+      "page": "lead",
+      "is_interactive": true
+    },
+    "ImportGuideReady.dc.html": {
+      "x": 4560,
+      "y": 2080,
+      "w": 1440,
+      "h": 900,
+      "title": "질문이 끝난 뒤: 버튼 하나로 가져옴",
+      "page": "lead",
+      "is_interactive": true
+    },
+    "ImportGuideBack.dc.html": {
+      "x": 6080,
+      "y": 2080,
+      "w": 1440,
+      "h": 900,
+      "title": "끝나면 고객 목록으로 돌아와 방금 가져온 고객이 보임",
+      "page": "lead",
+      "is_interactive": true
+    },
+    "ImportGuideTerm.dc.html": {
+      "x": 0,
+      "y": 4140,
+      "w": 1440,
+      "h": 900,
+      "title": "받아 둔 동의가 아직 없을 때: 약관과 동의 목록 아래에서 권하고, 가져온 뒤에는 사라짐",
+      "page": "term",
+      "is_interactive": true
+    },
+    "ImportGuideSettings.dc.html": {
+      "x": 4560,
+      "y": 3140,
+      "w": 1440,
+      "h": 900,
+      "title": "설정의 가져오기와 내보내기: 나중에 다시 옮길 때 찾는 자리",
+      "page": "lead",
+      "is_interactive": true
+    },
+    "ImportGuideMenu.dc.html": {
+      "x": 0,
+      "y": 3140,
+      "w": 1440,
+      "h": 900,
+      "title": "고객이 이미 있을 때: 목록에 버튼이 없고 더 보기 안에만 있음",
+      "page": "lead",
+      "is_interactive": true
+    },
+    "ImportPlace.dc.html": {
+      "x": 0,
+      "y": 10740,
+      "w": 1440,
+      "h": 900,
+      "title": "문의: 아직 받은 문의가 없을 때 지난 대화를 가져옴, 눌러 보기",
+      "page": "page-1",
+      "is_interactive": true
+    },
+    "ImportPlaceForm.dc.html": {
+      "x": 0,
+      "y": 6600,
+      "w": 1440,
+      "h": 900,
+      "title": "설문: 만든 설문이 없을 때 쓰던 설문을 가져옴",
+      "page": "form",
+      "is_interactive": true
+    },
+    "ImportPlaceFormMenu.dc.html": {
+      "x": 3040,
+      "y": 6600,
+      "w": 1440,
+      "h": 900,
+      "title": "설문: 이미 있을 때 가져오기는 더 보기 안에만 있음",
+      "page": "form",
+      "is_interactive": true
+    },
+    "ImportPlaceResponse.dc.html": {
+      "x": 0,
+      "y": 7660,
+      "w": 1440,
+      "h": 900,
+      "title": "설문 응답: 받은 응답이 없을 때 받아 둔 응답을 가져옴",
+      "page": "form",
+      "is_interactive": true
+    },
+    "ImportPlaceSend.dc.html": {
+      "x": 0,
+      "y": 10100,
+      "w": 1440,
+      "h": 900,
+      "title": "발송: 보낸 메일이 없을 때 지난 발송 기록을 가져옴",
+      "page": "news",
+      "is_interactive": true
+    },
+    "ImportPlaceSendMenu.dc.html": {
+      "x": 4560,
+      "y": 10100,
+      "w": 1440,
+      "h": 900,
+      "title": "발송: 이미 있을 때 가져오기는 더 보기 안에만 있음",
+      "page": "news",
+      "is_interactive": true
+    },
+    "ImportGuideFile.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "title": "파일 고르기: 템플릿을 받아 고객을 채워서 올림",
+      "is_interactive": true,
+      "x": 1520,
+      "y": 2080,
+      "page": "lead"
+    },
+    "ImportGuideFields.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "title": "태그와 추가 정보가 든 파일: 넣을 자리를 모르는 정보만 물음",
+      "is_interactive": true,
+      "x": 1520,
+      "y": 3140,
+      "page": "lead"
+    },
+    "ImportGuideStibee.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "title": "스티비 파일: 알아서 알아보고 구독 중인지, 동의한 날만 물음",
+      "is_interactive": true,
+      "x": 3040,
+      "y": 3140,
+      "page": "lead"
+    },
+    "ImportPlaceInboxLook.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "title": "문의: 파일을 올린 뒤, 첫 대화가 제대로 읽혔는지 보고 가져옴",
+      "is_interactive": true,
+      "x": 1520,
+      "y": 10740,
+      "page": "page-1"
+    },
+    "ImportPlaceInboxBack.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "title": "문의: 가져온 뒤, 종료한 대화로 들어오고 가져옴 표시가 붙음",
+      "is_interactive": true,
+      "x": 3040,
+      "y": 10740,
+      "page": "page-1"
+    },
+    "ImportPlaceFormLook.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "title": "설문: 파일을 올린 뒤, 이름과 사이트를 고르고 질문을 확인함",
+      "is_interactive": true,
+      "x": 1520,
+      "y": 6600,
+      "page": "form"
+    },
+    "ImportPlaceResponseLook.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "title": "설문 응답: 파일을 올린 뒤, 답변이 들어갈 질문을 확인함",
+      "is_interactive": true,
+      "x": 1520,
+      "y": 7660,
+      "page": "form"
+    },
+    "ImportPlaceResponseBack.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "title": "설문 응답: 가져온 뒤, 가져옴 표시와 되돌리기",
+      "is_interactive": true,
+      "x": 3040,
+      "y": 7660,
+      "page": "form"
+    },
+    "ImportPlaceSendLook.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "title": "발송: 파일을 올린 뒤, 지난 발송을 확인함",
+      "is_interactive": true,
+      "x": 1520,
+      "y": 10100,
+      "page": "news"
+    },
+    "ImportPlaceSendBack.dc.html": {
+      "w": 1440,
+      "h": 900,
+      "title": "발송: 가져온 뒤, 지난 성과가 목록에 보임",
+      "is_interactive": true,
+      "x": 3040,
+      "y": 10100,
+      "page": "news"
     }
   },
   "createdOnFiles": {
@@ -3212,15 +3213,6 @@
       "x": 11160,
       "y": 5480
     },
-    "n-claim": {
-      "fill": "orange",
-      "page": "family",
-      "size": 24,
-      "text": "가입 없이 먼저 붙기 (2026-12-23 시안, 임한솔 요청)\n- 왜: 바이브코딩 도구가 \"문의 버튼 달아 줘\"를 받았을 때 quiry 가입이 막히면 AI는 멈추거나 폼을 직접 만든다. 가입 전에 붙고, 사람은 나중에 자기 계정에 연결한다.\n- 흐름: AI가 POST /api/v1/claimable(origin, modules, ref) → 임시 워크스페이스와 사이트, 설치 코드, 가져가기 링크, 기한을 받는다 → 설치하고 사용자에게 링크를 전한다 → 사람이 quiry.me/claim/<토큰>에서 로그인하고 새 워크스페이스나 기존 워크스페이스에 연결한다.\n- 규칙(가안): 기한 7일. 사이트 1개, 새 문의 50건, 설문 응답 100건. 발송과 문자는 계정에 연결한 뒤에. 방문자에게는 임시 표시가 없다. localhost 와 미리보기 주소에서만 위젯 위 계정 연결 띠. 같은 origin 에 임시 하나, 만드는 빈도 제한.\n- 연결해도 설치 코드를 바꾸지 않는다. 임시 주소(tmp-...)가 고른 워크스페이스로 이어진다.\n- 남이 먼저 연결하는 것 막기(2026-12-23 결정): 링크만으로는 연결이 안 된다. 링크와 따로 6자리 연결 코드를 받고, 코드는 localhost 와 미리보기 주소의 위젯 띠에만 보인다(AI 대화에는 쓰지 않는다). 5번 틀리면 링크 잠금. 링크는 길고 추측할 수 없는 값, 연결되면 바로 무효. AI 응답에 \"링크를 파일, 커밋, 이슈, 설치 코드에 적지 말고 사용자에게만 말할 것\"을 넣고 스킬과 llms.txt 에도 같은 줄. 이미 연결된 링크를 열면 \"이미 다른 계정에 연결됐어요\"와 신고 경로(ClaimTaken). 연결한 계정, 시각, IP 를 남겨 되돌릴 수 있게 한다. 기존 워크스페이스에 연결할 때 그 도메인이 다른 워크스페이스에서 확인된 사이트면 막는다.\n- 연결 코드를 넣기 전에는 받은 문의 수 같은 내용을 보여 주지 않는다. 사이트 주소만.\n- 규약은 auth.md 익명 등록 방식(Claimable Neon 과 같은 흐름).\n- 정하지 않은 것: 기한(7일과 3일), 한도 숫자, 미리보기 주소 목록(lovable.app, vercel.app, replit.dev 등, 미리보기 주소가 공유되면 코드도 보인다는 약점), 임시 기간에 들어온 문의를 운영자 없이 어떻게 답할지(자동 응답 문구), 같은 사람이 여러 번 만들 때.\n- 말: 화면과 AI 안내 문장에서 \"가져가기\"를 쓰지 않는다(빼앗는 느낌). \"내 계정에 연결\", \"연결하기\"로 쓴다. claim 은 코드와 주소에만.",
-      "w": 560,
-      "x": 8080,
-      "y": 10411
-    },
     "n-closed": {
       "fill": "gray",
       "page": "page-1",
@@ -3344,14 +3336,6 @@
       "x": 12080,
       "y": 180
     },
-    "n-form-count": {
-      "page": "form",
-      "size": 24,
-      "text": "설문 제목과 설명의 글자 수 (2026-12-24 임한솔: 4/60 · 0/300 이 칸에서 떨어져 있어 글자 수 제한인지 모름)\n- 글자 수는 세는 칸 안 오른쪽 아래에 붙인다. 제목은 밑줄 위 오른쪽, 설명은 입력칸 오른쪽 아래. 두 값을 한 줄에 묶지 않는다.\n- 숫자는 평소 회색. 한도의 90% 이상이면 주황(#9A6400), 한도에 닿으면 빨강(#B42318)이고 칸 아래에 '제목은 60자까지 쓸 수 있어요'(설명은 300자). 그 이상은 입력되지 않는다(maxlength).\n- 스크린 리더: 입력칸 aria-describedby 로 숫자를 읽고, 숫자 앞에 숨은 '제목 글자 수'. 90%에 처음 닿을 때 한 번만 '남은 글자 6자' 를 polite 로 알린다(글자마다 읽지 않음).\n- 설명이 비면 칸 안에 '설명 (비워 둬도 돼요)' 자리 표시 글자. 아래 안내 줄에서 '설명은 비워 둘 수 있어요'는 뺀다.\n- 설문 설정의 위쪽 이름 칸(FormSettingsHeader, 8/40)이 이미 칸 안에 숫자를 붙인다. 같은 모양으로 맞춘다.",
-      "w": 560,
-      "x": 8200,
-      "y": 1920
-    },
     "n-header": {
       "fill": "teal",
       "page": "form",
@@ -3368,20 +3352,11 @@
       "x": 5394,
       "y": 760
     },
-    "n-imp": {
-      "fill": "blue",
-      "page": "lead",
-      "size": 24,
-      "text": "가져오기 시안이 있는 곳 (2026-12-27)\n- 고객: 이 줄. 고객이 없을 때, 이미 있을 때, 태그와 추가 정보, 스티비 파일, 설정\n- 약관과 동의: 동의한 고객 가져오기\n- 문의: 지난 대화 가져오기\n- 설문: 설문 가져오기, 응답 가져오기\n- 발송: 지난 발송 가져오기\n- 시안은 각 앱 페이지의 \"가져오기\" 줄에 있다.\n\n규칙\n- 목록이 비어 있을 때만 화면에서 권하고, 쌓인 뒤에는 더 보기(문의는 설정)에 둔다.\n- 각 목록은 그 목록에 쌓이는 것을 가져온다.\n- 창 하나에서 끝낸다. 왼쪽은 파일에서 모르는 것만 묻고, 오른쪽은 가져온 뒤의 숫자를 보인다.\n- 건너뛰는 줄은 숫자로 보이고 누르면 이유와 줄 번호가 나온다. 그 줄만 파일로 받을 수 있다.\n- 이미 있는 고객은 빈칸만 채운다. 전에 수신 거부한 고객은 거부를 그대로 둔다.\n- 되돌리기는 24시간. 끝난 직후의 알림, 더 보기, 설정에서 할 수 있다.\n- Free 한도를 넘는 고객은 잠긴 채 들어오고 그 수를 오른쪽에 보인다.\n- 예전 작은 창 시안 9개는 2026-12-27 이 시안으로 바꾸고 뺐다.",
-      "w": 520,
-      "x": 7600,
-      "y": 2080
-    },
     "n-import": {
       "fill": "gray",
       "page": "page-1",
       "size": 24,
-      "text": "데이터 가져오기 (확정 2026-12-01, 화면은 2026-12-27 새 시안)\n- 자리: 받은 문의가 없을 때 첫 화면, 그 뒤에는 문의 설정 > 기본의 \"지난 대화 가져오기\". 고객은 고객 앱에서 가져온다. 대화만 가져와도 없는 고객이 함께 만들어진다.\n- 미리보기(보드 ImportPlaceInboxLook): 대화, 메시지, 새 고객, 건너뛸 줄 수, 첫 대화 미리 보기(보낸 사람, 시각, 내용이 제대로 읽혔는지 확인), 잠기는 고객과 대화 수, 건너뛸 줄. \"대화 N개 가져오기\".\n- 템플릿(CSV, UTF-8 BOM, 엑셀에서 바로 열림, 머리글은 워크스페이스 언어, 업로드는 한글과 영어 머리글 둘 다 받음). 예시 두 줄은 \"(예시)\"로 시작하고 가져올 때 건너뛴다.\n  고객: 이름, 이메일, 휴대폰, 외부 ID, 메모 (이메일, 휴대폰은 여러 개면 공백으로)\n  대화 기록: 대화 번호, 고객 이메일(또는 휴대폰, 외부 ID), 보낸 사람(고객/운영자/메모), 운영자 이름, 보낸 시각(2026-11-27 13:52), 내용, 상태(진행 중/종료, 대화의 첫 줄만). 메시지 한 줄씩, 같은 대화 번호끼리 묶는다. 상태가 비어 있으면 종료로 들어간다. 운영자 이름이 멤버 이름과 같으면 그 멤버로, 다르면 이름만 남긴다. 잠긴 고객의 대화는 함께 잠긴다.\n- 업로드: UTF-8 과 엑셀 한국어 기본 저장(CP949) 둘 다 읽는다. 파일 10MB, 고객 1만 줄, 메시지 5만 줄까지.\n- 올리면 바로 넣지 않고 미리보기: 새 고객, 이미 있는 고객, 건너뛸 줄(이유, 줄 번호), 건너뛸 줄 CSV 받기. \"N명 가져오기\"를 눌러야 들어간다.\n- 같은 고객: 이메일, 휴대폰, 외부 ID 중 하나가 같으면. 빈칸만 채우고 메모는 덧붙인다(2026-12-27). 대화 기록의 고객이 없으면 새 고객으로 만든다.\n- Free 한도: 넘는 고객은 잠긴 채로 들어간다(미리보기에 수 표시).\n- 가져온 고객과 대화에는 알림을 보내지 않는다(고객, 운영자 모두). 가져온 대화는 고객 위젯과 quiry 앱에도 보인다. 고객이 그 이메일(또는 휴대폰)을 확인하면 지금의 \"문의 모아 오기\"처럼 예전 대화가 내 문의에 함께 뜬다(확인 전에는 안 보임). 대화 첫 줄 위에 \"가져온 대화\" 표시.\n- 되돌리기: 가져오기 한 번 단위로 24시간 안에(그 뒤 바뀐 값은 남긴다).\n- 엑셀 수식 막기: 내보내기와 같은 규칙. 내보내기 CSV 의 머리글을 템플릿과 같게 맞춰 내보내기, 고쳐서 다시 가져오기가 되게.\n- MCP: get_import_template, import_contacts_csv / import_conversations_csv(dry_run 이 미리보기, apply 가 반영), undo_import. 같은 한도와 같은 오류 문구.\n- 이벤트: import.previewed, import.applied(종류, 새로/바뀜/건너뜀 수), import.undone. 가져온 contact.created, message.created 는 payload 에 imported: true, 알림 소비자는 건너뛴다.",
+      "text": "데이터 가져오기 (확정 2026-12-01, 화면은 2026-12-27 새 시안)\n- 자리: 받은 문의가 없을 때 첫 화면, 그 뒤에는 문의 설정 > 기본의 \"지난 대화 가져오기\". 고객은 고객 앱에서 가져온다. 대화만 가져와도 없는 고객이 함께 만들어진다.\n- 미리보기(보드 ImportPlaceInboxLook): 대화, 메시지, 새 고객, 건너뛸 줄 수, 첫 대화 미리 보기(보낸 사람, 시각, 내용이 제대로 읽혔는지 확인), 건너뛸 줄. \"대화 N개 가져오기\".\n- 템플릿(CSV, UTF-8 BOM, 엑셀에서 바로 열림, 머리글은 워크스페이스 언어, 업로드는 한글과 영어 머리글 둘 다 받음). 예시 두 줄은 \"(예시)\"로 시작하고 가져올 때 건너뛴다.\n  고객: 이름, 이메일, 휴대폰, 외부 ID, 메모 (이메일, 휴대폰은 여러 개면 공백으로)\n  대화 기록: 대화 번호, 고객 이메일(또는 휴대폰, 외부 ID), 보낸 사람(고객/운영자/메모), 운영자 이름, 보낸 시각(2026-11-27 13:52), 내용, 상태(진행 중/종료, 대화의 첫 줄만). 메시지 한 줄씩, 같은 대화 번호끼리 묶는다. 상태가 비어 있으면 종료로 들어간다. 운영자 이름이 멤버 이름과 같으면 그 멤버로, 다르면 이름만 남긴다.\n- 업로드: UTF-8 과 엑셀 한국어 기본 저장(CP949) 둘 다 읽는다. 파일 10MB, 고객 1만 줄, 메시지 5만 줄까지.\n- 올리면 바로 넣지 않고 미리보기: 새 고객, 이미 있는 고객, 건너뛸 줄(이유, 줄 번호), 건너뛸 줄 CSV 받기. \"N명 가져오기\"를 눌러야 들어간다.\n- 같은 고객: 이메일, 휴대폰, 외부 ID 중 하나가 같으면. 빈칸만 채우고 메모는 덧붙인다(2026-12-27). 대화 기록의 고객이 없으면 새 고객으로 만든다.\n- Free 한도: 가져온 뒤 전체 고객이 1,000명을 넘으면 콘솔과 서비스가 모두 잠기므로, 넘는 파일은 가져오기 전에 멈추고 Business를 안내한다(2026-12-27).\n- 가져온 고객과 대화에는 알림을 보내지 않는다(고객, 운영자 모두). 가져온 대화는 고객 위젯과 quiry 앱에도 보인다. 고객이 그 이메일(또는 휴대폰)을 확인하면 지금의 \"문의 모아 오기\"처럼 예전 대화가 내 문의에 함께 뜬다(확인 전에는 안 보임). 대화 첫 줄 위에 \"가져온 대화\" 표시.\n- 되돌리기: 가져오기 한 번 단위로 24시간 안에(그 뒤 바뀐 값은 남긴다).\n- 엑셀 수식 막기: 내보내기와 같은 규칙. 내보내기 CSV 의 머리글을 템플릿과 같게 맞춰 내보내기, 고쳐서 다시 가져오기가 되게.\n- MCP: get_import_template, import_contacts_csv / import_conversations_csv(dry_run 이 미리보기, apply 가 반영), undo_import. 같은 한도와 같은 오류 문구.\n- 이벤트: import.previewed, import.applied(종류, 새로/바뀜/건너뜀 수), import.undone. 가져온 contact.created, message.created 는 payload 에 imported: true, 알림 소비자는 건너뛴다.",
       "w": 520,
       "x": 15200,
       "y": 10740
@@ -3526,23 +3501,6 @@
       "x": 4560,
       "y": 7951
     },
-    "n-plan-pack": {
-      "fill": "blue",
-      "page": "family",
-      "size": 24,
-      "text": "요금제: Business+ 와 개별팩 (2026-12-22 임한솔 결정)\n- Business+ (비즈니스 플러스라고 읽는다): 모든 앱을 쓰는 요금제(39,000원, 매달 100만 크레딧). 화면에 \"통합팩\"이라고 쓰지 않는다. 카드에는 모든 앱에 공통인 것(크레딧, 연락처 10만 명, 워크스페이스와 웹훅 제한 없음, 첨부 100GB, 전체 내려받기)만 적고, 앱별 기능은 \"모든 개별팩 기능\" 줄의 앱 로고(chat, send, form, term, link)를 눌러 각 개별팩에서 본다.\n- 개별팩: chat, send, form, term, link Business. 앱 하나만 쓰는 팀에게 Business 가 비싸 보여서 만든다. 각 앱 랜딩의 가운데 카드가 그 앱의 개별팩이고, 그 아래 '다른 앱도 쓴다면 Business+' 링크. 개별팩 이름의 앱 글자는 로고 워드마크 글자를 그대로 쓴다(term 은 로고가 없어 같은 획의 t, e, r, m 을 이어 만들었다).\n- Business+가 보이는 곳(패밀리 랜딩, 요금제 설정)에는 '앱 하나만 쓴다면 개별팩 보기' 작은 버튼. 설정은 SettingsPlanSingle, 패밀리 랜딩은 요금 카드 아래 개별팩 줄.\n- 크레딧: 개별팩 크레딧도 공용 지갑에 더한다. 1만 크레딧당 값은 개별팩이 373원에서 398원, Business+가 390원이다. 개별팩도 충전할 수 있다.\n- 한도: 고객 연락처는 개별팩도 10만 명(Business+와 같다). 워크스페이스와 웹훅 제한 없음, 첨부 100GB, 모든 앱 데이터 한 번에 내려받기는 Business+에만.\n- 가격 (2026-12-25 임한솔 확정, VAT 별도): chat 19,900원(50만 크레딧), send 19,900원(50만), form 14,900원(40만), term 9,900원(25만), link 9,900원(25만). 여러 개를 함께 쓸 수 있고, 합이 39,000원을 넘으면 Business+를 안내한다.\n- 예전 메모 읽는 법: n-consent 의 'Free 발송 메일 월 100통', n-form 과 n-limit 에서 Partner 로 올라간다고 적힌 곳은 Business(Business+ 또는 그 앱 개별팩)로 읽는다. Partner 는 계약이 필요할 때만.\n- 정하지 않은 것: term 랜딩(아직 없음), 개별팩과 Business+ 사이 바꿀 때 일할 계산, 개별팩 여러 개에서 Business+로 올리라고 알리는 때.",
-      "w": 560,
-      "x": 9920,
-      "y": 19096
-    },
-    "n-plan-partner": {
-      "page": "family",
-      "size": 24,
-      "text": "요금제 크레딧 숫자 (2026-12-21 한솔 결정)\n- 큰 숫자는 남은 크레딧이다. Free, Business: '79,178 남음 / 100,000 크레딧', 옆 설명에 '이번 달 20,822 크레딧을 썼어요'. 막대와 범례는 이번 달 쓴 양 그대로.\n- 다 쓴 때: '0 남음 / 100,000 크레딧'(주의 색).\n- Partner(한도 없음): 남은 양이 없으니 보드 SettingsPlanPartner 대로. 위에 작은 라벨 '이번 달 쓴 크레딧'(13px, 보조 색), 그 아래 숫자 '90'만 32px 굵게. Free 도 같은 구성으로 라벨 '이번 달 남은 크레딧', 숫자 '79,178 / 100,000'. 오른쪽 설명 '계약한 만큼 쓰고, 쓴 양은 기록으로 남아요.' 막대도 그린다: 한 달 양이 없으니 이번 달 쓴 양 전체를 100%로 두고 종류별 비율로 나눠 칠한다(빈 칸 없음). 범례는 종류별 쓴 양. 쓴 게 없으면 막대 자리에 '이번 달 아직 쓴 크레딧이 없어요'.\n- Business 충전 크레딧이 있으면 남은 양에 함께 센다(남은 양은 credit_available 값).\n- '다음 7일 예정 차감' 카드는 7일 안에 나갈 예약 발송이 있을 때만 보인다. 없으면 카드를 통째로 감춘다('예약 발송이 없어요' 문구 쓰지 않음).\n- 요금제 카드 강조: Free 를 쓸 때만 Business 카드와 'Business 시작하기'가 primary 다. 지금 Business 면 Business 카드는 'Free'와 같은 모양으로 '지금 쓰는 중' 칩과 비활성 outline 버튼 '지금 쓰는 요금제'. 지금 Partner 면 Business 카드는 강조 없이 보이고 시작 버튼은 숨긴다(Partner 는 계약으로만 바꾼다). Partner 카드에 '지금 쓰는 중' 칩. 상위 요금제를 쓰는 동안 하위 카드에 primary 색을 쓰지 않는다.",
-      "w": 720,
-      "x": 9120,
-      "y": 19096
-    },
     "n-preview-toggle": {
       "page": "page-1",
       "size": 24,
@@ -3582,14 +3540,6 @@
       "w": 400,
       "x": 2760,
       "y": 1992
-    },
-    "n-stibee": {
-      "page": "lead",
-      "size": 24,
-      "text": "스티비에서 옮기기: 가져오기에서 막힌 것 풀기 (2026-12-23 임한솔)\n스티비 구독자 목록(내보내기 파일)의 열: 이메일 주소, 추가 경로, 그룹, 광고성 정보 수신 동의, 구독일, 마지막 업데이트일, 광고성 정보 수신동의일, 광고성 정보 수신거부일, 구독 해지 사유, 사용자 정의 필드. 구독 상태 열은 없다. 수신거부한 사람은 스티비에서 상태로 걸러 따로 내려받는다.\n\n1. 발송 메일 받기 열(모든 고객 가져오기에 새로 둔다)\n- 열 이름 '발송 메일 받기'(send_mail): 받음, 안 받음. 별칭 수신거부, unsubscribed, 구독 상태(구독 중/수신거부).\n- '안 받음'이면 contacts.send_mail_off_at 을 '메일 끈 시각' 열 값으로, 없으면 가져온 시각으로 채운다.\n- 한 방향만 바꾼다: 가져오기는 끈 메일을 다시 켜지 않는다. '받음'이나 빈 칸은 지금 값을 그대로 둔다.\n- 우리 템플릿에도 두 열을 더한다. 24시간 되돌리기에 포함한다.\n\n2. 스티비 파일 알아보기\n- 머리글에 '광고성 정보 수신 동의'와 '광고성 정보 수신동의일'이 함께 있으면 스티비 파일로 보고 열을 미리 맞춘다. 사람이 바꿀 수 있다.\n- 파일 전체에 하나 고른다: 구독 중 / 수신거부. 수신거부면 모든 줄이 '안 받음', 시각은 마지막 업데이트일. 구독 상태 열이 있는 파일(구독자별 통계)이면 이 질문 없이 줄마다 그 값을 쓴다.\n- 이메일 주소 → 이메일, 그룹 → 태그(쉼표), 구독 해지 사유 → 메모에 붙이기, 이름 등 사용자 정의 필드 → 기본 필드나 추가 필드 맞추기, 추가 경로·구독일·마지막 업데이트일 → 건너뛰기(기본).\n\n3. 광고 동의 옮기기\n- 고른 사이트의 마케팅 정보 수신(이메일, template_key marketing_email) 항목에 지금 있는 동의 이관(consent_*, source=import)으로 넣는다. 항목이 없으면 미리 보기에서 '약관과 동의에서 항목을 먼저 만들어 주세요'로 막는다.\n- 동의함 + 수신동의일 → granted, 그 시각. 수신거부일이 있으면 → withdrawn, 그 시각(둘 다 있으면 늦은 쪽).\n- 동의함인데 수신동의일이 비어도 옮긴다(2026-12-23 임한솔). 시각은 구독일, 없으면 마지막 업데이트일, 둘 다 없으면 가져온 시각. 동의 기록 증빙에 '스티비에서 옮김, 수신동의일 없음'과 어느 열을 썼는지를 남기고, 고객 상세 동의 기록과 동의 기록 CSV에 보인다. 2년 재확인은 이 시각부터 센다. 미리 보기에 이렇게 옮기는 사람 수를 보인다.\n- 날짜가 미래면 그 줄을 건너뛴다(지금 규칙과 같음). 문구 버전은 비운다.\n\n4. 하지 않는 것\n- 스티비 API 로 직접 가져오기, 지난 뉴스레터 본문 옮기기는 이번에 하지 않는다.\n- 스티비 옮기기 랜딩(send.quiry.me/stibee)은 이 가져오기가 나간 뒤 그린다.",
-      "w": 560,
-      "x": 13020,
-      "y": 2080
     },
     "n-tags": {
       "page": "lead",
@@ -3740,15 +3690,6 @@
       "x": 0,
       "y": 5620
     },
-    "t-plan": {
-      "kind": "title1",
-      "maxW": 8000,
-      "page": "family",
-      "text": "전체 설정: 요금제, 충전, 개별팩, 결제",
-      "w": 400,
-      "x": 0,
-      "y": 18916
-    },
     "t1": {
       "kind": "title1",
       "maxW": 8000,
@@ -3766,24 +3707,6 @@
       "w": 240,
       "x": 0,
       "y": 5300
-    },
-    "t2-empty": {
-      "kind": "title1",
-      "maxW": 8000,
-      "page": "page-1",
-      "text": "받은 문의: 빈 상태와 첫 안내",
-      "w": 400,
-      "x": 0,
-      "y": 7760
-    },
-    "t2-limit": {
-      "kind": "title1",
-      "maxW": 8000,
-      "page": "page-1",
-      "text": "받은 문의: 한도와 크레딧",
-      "w": 400,
-      "x": 0,
-      "y": 9160
     },
     "t3": {
       "kind": "title1",
@@ -3893,24 +3816,6 @@
       "x": 0,
       "y": 580
     },
-    "tf-imp": {
-      "kind": "title1",
-      "maxW": 8000,
-      "page": "form",
-      "text": "설문과 응답 가져오기",
-      "w": 400,
-      "x": 0,
-      "y": 6420
-    },
-    "tf-res": {
-      "kind": "title1",
-      "maxW": 8000,
-      "page": "form",
-      "text": "설문 응답",
-      "w": 400,
-      "x": 0,
-      "y": 4820
-    },
     "tf1": {
       "kind": "title1",
       "maxW": 8000,
@@ -3973,14 +3878,6 @@
       "w": 400,
       "x": 0,
       "y": 10380
-    },
-    "tfa-claim": {
-      "kind": "title1",
-      "maxW": 6480,
-      "page": "family",
-      "text": "가입 없이 먼저 붙기 (AI가 만들고 사람이 계정에 연결)",
-      "x": 0,
-      "y": 10231
     },
     "tfa-onb": {
       "kind": "title1",
@@ -4099,15 +3996,6 @@
       "x": 0,
       "y": 3080
     },
-    "tld-guide": {
-      "kind": "title1",
-      "maxW": 6000,
-      "page": "lead",
-      "text": "고객 가져오기",
-      "w": 400,
-      "x": 0,
-      "y": 1900
-    },
     "tld1": {
       "kind": "title1",
       "maxW": 6000,
@@ -4125,24 +4013,6 @@
       "w": 400,
       "x": 0,
       "y": 4360
-    },
-    "tn-imp": {
-      "kind": "title1",
-      "maxW": 8000,
-      "page": "news",
-      "text": "지난 발송 가져오기",
-      "w": 400,
-      "x": 0,
-      "y": 9920
-    },
-    "tn-mail": {
-      "kind": "title1",
-      "maxW": 8000,
-      "page": "news",
-      "text": "메일: 작성, 받는 사람 고르기, 보내기",
-      "w": 400,
-      "x": 0,
-      "y": 3020
     },
     "tn1": {
       "kind": "title1",
@@ -4216,15 +4086,6 @@
       "x": 0,
       "y": 8420
     },
-    "tt-imp": {
-      "kind": "title1",
-      "maxW": 8000,
-      "page": "term",
-      "text": "동의한 고객 가져오기",
-      "w": 400,
-      "x": 0,
-      "y": 3960
-    },
     "tt1": {
       "kind": "title1",
       "maxW": 6000,
@@ -4260,6 +4121,146 @@
       "w": 240,
       "x": 0,
       "y": 5360
+    },
+    "n-plan-partner": {
+      "page": "family",
+      "size": 24,
+      "w": 720,
+      "x": 9120,
+      "y": 19096,
+      "text": "요금제 크레딧 숫자 (2026-12-21 한솔 결정)\n- 큰 숫자는 남은 크레딧이다. Free, Business: '79,178 남음 / 100,000 크레딧', 옆 설명에 '이번 달 20,822 크레딧을 썼어요'. 막대와 범례는 이번 달 쓴 양 그대로.\n- 다 쓴 때: '0 남음 / 100,000 크레딧'(주의 색).\n- Partner(한도 없음): 남은 양이 없으니 보드 SettingsPlanPartner 대로. 위에 작은 라벨 '이번 달 쓴 크레딧'(13px, 보조 색), 그 아래 숫자 '90'만 32px 굵게. Free 도 같은 구성으로 라벨 '이번 달 남은 크레딧', 숫자 '79,178 / 100,000'. 오른쪽 설명 '계약한 만큼 쓰고, 쓴 양은 기록으로 남아요.' 막대도 그린다: 한 달 양이 없으니 이번 달 쓴 양 전체를 100%로 두고 종류별 비율로 나눠 칠한다(빈 칸 없음). 범례는 종류별 쓴 양. 쓴 게 없으면 막대 자리에 '이번 달 아직 쓴 크레딧이 없어요'.\n- Business 충전 크레딧이 있으면 남은 양에 함께 센다(남은 양은 credit_available 값).\n- '다음 7일 예정 차감' 카드는 7일 안에 나갈 예약 발송이 있을 때만 보인다. 없으면 카드를 통째로 감춘다('예약 발송이 없어요' 문구 쓰지 않음).\n- 요금제 카드 강조: Free 를 쓸 때만 Business 카드와 'Business 시작하기'가 primary 다. 지금 Business 면 Business 카드는 'Free'와 같은 모양으로 '지금 쓰는 중' 칩과 비활성 outline 버튼 '지금 쓰는 요금제'. 지금 Partner 면 Business 카드는 강조 없이 보이고 시작 버튼은 숨긴다(Partner 는 계약으로만 바꾼다). Partner 카드에 '지금 쓰는 중' 칩. 상위 요금제를 쓰는 동안 하위 카드에 primary 색을 쓰지 않는다."
+    },
+    "n-plan-pack": {
+      "page": "family",
+      "fill": "blue",
+      "size": 24,
+      "w": 560,
+      "x": 9920,
+      "y": 19096,
+      "text": "요금제: Business+ 와 개별팩 (2026-12-22 임한솔 결정)\n- Business+ (비즈니스 플러스라고 읽는다): 모든 앱을 쓰는 요금제(39,000원, 매달 100만 크레딧). 화면에 \"통합팩\"이라고 쓰지 않는다. 카드에는 모든 앱에 공통인 것(크레딧, 연락처 10만 명, 워크스페이스와 웹훅 제한 없음, 첨부 100GB, 전체 내려받기)만 적고, 앱별 기능은 \"모든 개별팩 기능\" 줄의 앱 로고(chat, send, form, term, link)를 눌러 각 개별팩에서 본다.\n- 개별팩: chat, send, form, term, link Business. 앱 하나만 쓰는 팀에게 Business 가 비싸 보여서 만든다. 각 앱 랜딩의 가운데 카드가 그 앱의 개별팩이고, 그 아래 '다른 앱도 쓴다면 Business+' 링크. 개별팩 이름의 앱 글자는 로고 워드마크 글자를 그대로 쓴다(term 은 로고가 없어 같은 획의 t, e, r, m 을 이어 만들었다).\n- Business+가 보이는 곳(패밀리 랜딩, 요금제 설정)에는 '앱 하나만 쓴다면 개별팩 보기' 작은 버튼. 설정은 SettingsPlanSingle, 패밀리 랜딩은 요금 카드 아래 개별팩 줄.\n- 크레딧: 개별팩 크레딧도 공용 지갑에 더한다. 1만 크레딧당 값은 개별팩이 373원에서 398원, Business+가 390원이다. 개별팩도 충전할 수 있다.\n- 한도: 고객 연락처는 개별팩도 10만 명(Business+와 같다). 워크스페이스와 웹훅 제한 없음, 첨부 100GB, 모든 앱 데이터 한 번에 내려받기는 Business+에만.\n- 가격 (2026-12-25 임한솔 확정, VAT 별도): chat 19,900원(50만 크레딧), send 19,900원(50만), form 14,900원(40만), term 9,900원(25만), link 9,900원(25만). 여러 개를 함께 쓸 수 있고, 합이 39,000원을 넘으면 Business+를 안내한다.\n- 예전 메모 읽는 법: n-consent 의 'Free 발송 메일 월 100통', n-form 과 n-limit 에서 Partner 로 올라간다고 적힌 곳은 Business(Business+ 또는 그 앱 개별팩)로 읽는다. Partner 는 계약이 필요할 때만.\n- 정하지 않은 것: term 랜딩(아직 없음), 개별팩과 Business+ 사이 바꿀 때 일할 계산, 개별팩 여러 개에서 Business+로 올리라고 알리는 때."
+    },
+    "tfa-claim": {
+      "kind": "title1",
+      "maxW": 6480,
+      "page": "family",
+      "text": "가입 없이 먼저 붙기 (AI가 만들고 사람이 계정에 연결)",
+      "x": 0,
+      "y": 10231
+    },
+    "n-claim": {
+      "page": "family",
+      "fill": "orange",
+      "size": 24,
+      "w": 560,
+      "x": 8080,
+      "y": 10411,
+      "text": "가입 없이 먼저 붙기 (2026-12-23 시안, 임한솔 요청)\n- 왜: 바이브코딩 도구가 \"문의 버튼 달아 줘\"를 받았을 때 quiry 가입이 막히면 AI는 멈추거나 폼을 직접 만든다. 가입 전에 붙고, 사람은 나중에 자기 계정에 연결한다.\n- 흐름: AI가 POST /api/v1/claimable(origin, modules, ref) → 임시 워크스페이스와 사이트, 설치 코드, 가져가기 링크, 기한을 받는다 → 설치하고 사용자에게 링크를 전한다 → 사람이 quiry.me/claim/<토큰>에서 로그인하고 새 워크스페이스나 기존 워크스페이스에 연결한다.\n- 규칙(가안): 기한 7일. 사이트 1개, 새 문의 50건, 설문 응답 100건. 발송과 문자는 계정에 연결한 뒤에. 방문자에게는 임시 표시가 없다. localhost 와 미리보기 주소에서만 위젯 위 계정 연결 띠. 같은 origin 에 임시 하나, 만드는 빈도 제한.\n- 연결해도 설치 코드를 바꾸지 않는다. 임시 주소(tmp-...)가 고른 워크스페이스로 이어진다.\n- 남이 먼저 연결하는 것 막기(2026-12-23 결정): 링크만으로는 연결이 안 된다. 링크와 따로 6자리 연결 코드를 받고, 코드는 localhost 와 미리보기 주소의 위젯 띠에만 보인다(AI 대화에는 쓰지 않는다). 5번 틀리면 링크 잠금. 링크는 길고 추측할 수 없는 값, 연결되면 바로 무효. AI 응답에 \"링크를 파일, 커밋, 이슈, 설치 코드에 적지 말고 사용자에게만 말할 것\"을 넣고 스킬과 llms.txt 에도 같은 줄. 이미 연결된 링크를 열면 \"이미 다른 계정에 연결됐어요\"와 신고 경로(ClaimTaken). 연결한 계정, 시각, IP 를 남겨 되돌릴 수 있게 한다. 기존 워크스페이스에 연결할 때 그 도메인이 다른 워크스페이스에서 확인된 사이트면 막는다.\n- 연결 코드를 넣기 전에는 받은 문의 수 같은 내용을 보여 주지 않는다. 사이트 주소만.\n- 규약은 auth.md 익명 등록 방식(Claimable Neon 과 같은 흐름).\n- 정하지 않은 것: 기한(7일과 3일), 한도 숫자, 미리보기 주소 목록(lovable.app, vercel.app, replit.dev 등, 미리보기 주소가 공유되면 코드도 보인다는 약점), 임시 기간에 들어온 문의를 운영자 없이 어떻게 답할지(자동 응답 문구), 같은 사람이 여러 번 만들 때.\n- 말: 화면과 AI 안내 문장에서 \"가져가기\"를 쓰지 않는다(빼앗는 느낌). \"내 계정에 연결\", \"연결하기\"로 쓴다. claim 은 코드와 주소에만."
+    },
+    "n-stibee": {
+      "page": "lead",
+      "size": 24,
+      "text": "스티비에서 옮기기: 가져오기에서 막힌 것 풀기 (2026-12-23 임한솔)\n스티비 구독자 목록(내보내기 파일)의 열: 이메일 주소, 추가 경로, 그룹, 광고성 정보 수신 동의, 구독일, 마지막 업데이트일, 광고성 정보 수신동의일, 광고성 정보 수신거부일, 구독 해지 사유, 사용자 정의 필드. 구독 상태 열은 없다. 수신거부한 사람은 스티비에서 상태로 걸러 따로 내려받는다.\n\n1. 발송 메일 받기 열(모든 고객 가져오기에 새로 둔다)\n- 열 이름 '발송 메일 받기'(send_mail): 받음, 안 받음. 별칭 수신거부, unsubscribed, 구독 상태(구독 중/수신거부).\n- '안 받음'이면 contacts.send_mail_off_at 을 '메일 끈 시각' 열 값으로, 없으면 가져온 시각으로 채운다.\n- 한 방향만 바꾼다: 가져오기는 끈 메일을 다시 켜지 않는다. '받음'이나 빈 칸은 지금 값을 그대로 둔다.\n- 우리 템플릿에도 두 열을 더한다. 24시간 되돌리기에 포함한다.\n\n2. 스티비 파일 알아보기\n- 머리글에 '광고성 정보 수신 동의'와 '광고성 정보 수신동의일'이 함께 있으면 스티비 파일로 보고 열을 미리 맞춘다. 사람이 바꿀 수 있다.\n- 파일 전체에 하나 고른다: 구독 중 / 수신거부. 수신거부면 모든 줄이 '안 받음', 시각은 마지막 업데이트일. 구독 상태 열이 있는 파일(구독자별 통계)이면 이 질문 없이 줄마다 그 값을 쓴다.\n- 이메일 주소 → 이메일, 그룹 → 태그(쉼표), 구독 해지 사유 → 메모에 붙이기, 이름 등 사용자 정의 필드 → 기본 필드나 추가 필드 맞추기, 추가 경로·구독일·마지막 업데이트일 → 건너뛰기(기본).\n\n3. 광고 동의 옮기기\n- 고른 사이트의 마케팅 정보 수신(이메일, template_key marketing_email) 항목에 지금 있는 동의 이관(consent_*, source=import)으로 넣는다. 항목이 없으면 가져올 때 만들고 결과에 적는다(2026-12-27).\n- 동의함 + 수신동의일 → granted, 그 시각. 수신거부일이 있으면 → withdrawn, 그 시각(둘 다 있으면 늦은 쪽).\n- 동의함인데 수신동의일이 비면 사람이 고른다(2026-12-27): 구독일을 동의한 날로 쓰기, 광고 수신 동의는 빼고 가져오기. 구독일도 없는 사람은 동의를 빼고 들어온다. 가져온 시각으로 채우지 않는다. 동의 기록 증빙에 '스티비에서 옮김, 수신동의일 없음'과 어느 열을 썼는지를 남기고, 고객 상세 동의 기록과 동의 기록 CSV에 보인다. 2년 재확인은 이 시각부터 센다. 미리 보기에 이렇게 옮기는 사람 수를 보인다.\n- 날짜가 미래면 그 줄을 건너뛴다(지금 규칙과 같음). 문구 버전은 비운다.\n\n4. 하지 않는 것\n- 스티비 API 로 직접 가져오기, 지난 뉴스레터 본문 옮기기는 이번에 하지 않는다.\n- 스티비 옮기기 랜딩(send.quiry.me/stibee)은 이 가져오기가 나간 뒤 그린다.",
+      "w": 560,
+      "x": 13020,
+      "y": 2080
+    },
+    "n-form-count": {
+      "page": "form",
+      "size": 24,
+      "w": 560,
+      "x": 8200,
+      "y": 1920,
+      "text": "설문 제목과 설명의 글자 수 (2026-12-24 임한솔: 4/60 · 0/300 이 칸에서 떨어져 있어 글자 수 제한인지 모름)\n- 글자 수는 세는 칸 안 오른쪽 아래에 붙인다. 제목은 밑줄 위 오른쪽, 설명은 입력칸 오른쪽 아래. 두 값을 한 줄에 묶지 않는다.\n- 숫자는 평소 회색. 한도의 90% 이상이면 주황(#9A6400), 한도에 닿으면 빨강(#B42318)이고 칸 아래에 '제목은 60자까지 쓸 수 있어요'(설명은 300자). 그 이상은 입력되지 않는다(maxlength).\n- 스크린 리더: 입력칸 aria-describedby 로 숫자를 읽고, 숫자 앞에 숨은 '제목 글자 수'. 90%에 처음 닿을 때 한 번만 '남은 글자 6자' 를 polite 로 알린다(글자마다 읽지 않음).\n- 설명이 비면 칸 안에 '설명 (비워 둬도 돼요)' 자리 표시 글자. 아래 안내 줄에서 '설명은 비워 둘 수 있어요'는 뺀다.\n- 설문 설정의 위쪽 이름 칸(FormSettingsHeader, 8/40)이 이미 칸 안에 숫자를 붙인다. 같은 모양으로 맞춘다."
+    },
+    "tld-guide": {
+      "x": 0,
+      "y": 1900,
+      "w": 400,
+      "kind": "title1",
+      "maxW": 6000,
+      "page": "lead",
+      "text": "고객 가져오기"
+    },
+    "n-imp": {
+      "page": "lead",
+      "size": 24,
+      "fill": "blue",
+      "w": 520,
+      "x": 7600,
+      "y": 2080,
+      "text": "가져오기 시안이 있는 곳 (2026-12-27)\n- 고객: 이 줄. 고객이 없을 때, 이미 있을 때, 태그와 추가 정보, 스티비 파일, 설정\n- 약관과 동의: 동의한 고객 가져오기\n- 문의: 지난 대화 가져오기\n- 설문: 설문 가져오기, 응답 가져오기\n- 발송: 지난 발송 가져오기\n- 시안은 각 앱 페이지의 \"가져오기\" 줄에 있다.\n\n규칙\n- 목록이 비어 있을 때만 화면에서 권하고, 쌓인 뒤에는 더 보기(문의는 설정)에 둔다.\n- 각 목록은 그 목록에 쌓이는 것을 가져온다.\n- 창 하나에서 끝낸다. 왼쪽은 파일에서 모르는 것만 묻고, 오른쪽은 가져온 뒤의 숫자를 보인다.\n- 건너뛰는 줄은 숫자로 보이고 누르면 이유와 줄 번호가 나온다. 그 줄만 파일로 받을 수 있다.\n- 이미 있는 고객은 빈칸만 채운다. 전에 수신 거부한 고객은 거부를 그대로 둔다.\n- 되돌리기는 24시간. 끝난 직후의 알림, 더 보기, 설정에서 할 수 있다.\n- Free 한도(1,000명)를 넘으면 가져오기 전에 멈춘다. 오른쪽에 가져온 뒤 전체 고객 수와 요금제 안내를 보이고 버튼을 끈다.\n- 예전 작은 창 시안 9개는 2026-12-27 이 시안으로 바꾸고 뺐다."
+    },
+    "t-plan": {
+      "kind": "title1",
+      "maxW": 8000,
+      "page": "family",
+      "text": "전체 설정: 요금제, 충전, 개별팩, 결제",
+      "w": 400,
+      "x": 0,
+      "y": 18916
+    },
+    "t2-empty": {
+      "kind": "title1",
+      "maxW": 8000,
+      "page": "page-1",
+      "text": "받은 문의: 빈 상태와 첫 안내",
+      "w": 400,
+      "x": 0,
+      "y": 7760
+    },
+    "t2-limit": {
+      "kind": "title1",
+      "maxW": 8000,
+      "page": "page-1",
+      "text": "받은 문의: 한도와 크레딧",
+      "w": 400,
+      "x": 0,
+      "y": 9160
+    },
+    "tf-res": {
+      "kind": "title1",
+      "maxW": 8000,
+      "page": "form",
+      "text": "설문 응답",
+      "w": 400,
+      "x": 0,
+      "y": 4820
+    },
+    "tf-imp": {
+      "kind": "title1",
+      "maxW": 8000,
+      "page": "form",
+      "text": "설문과 응답 가져오기",
+      "w": 400,
+      "x": 0,
+      "y": 6420
+    },
+    "tn-mail": {
+      "kind": "title1",
+      "maxW": 8000,
+      "page": "news",
+      "text": "메일: 작성, 받는 사람 고르기, 보내기",
+      "w": 400,
+      "x": 0,
+      "y": 3020
+    },
+    "tn-imp": {
+      "kind": "title1",
+      "maxW": 8000,
+      "page": "news",
+      "text": "지난 발송 가져오기",
+      "w": 400,
+      "x": 0,
+      "y": 9920
+    },
+    "tt-imp": {
+      "kind": "title1",
+      "maxW": 8000,
+      "page": "term",
+      "text": "동의한 고객 가져오기",
+      "w": 400,
+      "x": 0,
+      "y": 3960
     }
   },
   "order": [
@@ -4668,6 +4669,5 @@
       "name": "반응형 (휴대폰, 태블릿)"
     }
   ],
-  "title": "quiry 재디자인 시안",
-  "v": 3
+  "title": "quiry 재디자인 시안"
 }
