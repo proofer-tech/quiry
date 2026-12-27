@@ -15,7 +15,7 @@ import { logProcessing, logConsentView } from "@/lib/processing-log";
 import { contactActivity, contactTagFields, listFieldDefs, listTags } from "@/lib/lead";
 import ContactTags from "@/components/console/ContactTags";
 import ContactSendPrefs from "@/components/console/ContactSendPrefs";
-import { contactConsent, consentEvidenceText, consentTimeline } from "@/lib/contact-consent";
+import { contactConsent, consentEvidenceText, consentTimeline, isLiveEvent } from "@/lib/contact-consent";
 import { termBaseUrl } from "@/lib/base-url";
 import ConsentManual from "@/components/console/ConsentManual";
 import { contactSendPrefs, type SendPrefs } from "@/lib/send-data";
@@ -194,7 +194,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
       <div className="q-table-wrap"><table className="q-table">
         <thead><tr>{["item", "state", "version", "from"].map((k) => <th key={k}>{C(`col.${k}`)}</th>)}</tr></thead>
         <tbody>{others.map((it) => { const c = cs.status.get(it.id); const on = c?.status === "granted"; const v = c?.text_id ? cs.versions.get(c.text_id) : undefined; const last = cs.latest.get(it.id); const old = on && !!v && !!last && v !== last;
-          const ev = cs.events.find((e) => e.item_id === it.id && e.kind === "granted");
+          const ev = cs.events.find((e) => e.item_id === it.id && e.kind === "granted" && isLiveEvent(e));
           return <tr key={it.id}><td><b>{it.name}</b>{it.site && <span className="q-muted"> · {it.site}</span>}</td><td><span className={`q-chip dot${on ? (old ? " memo" : " success") : ""}`}>{on ? (old ? C("stale") : C("on")) : C("off")}</span></td>
             <td className={on && v ? undefined : "q-none"}>{on && v ? (old ? C("staleOf", { version: v, latest: last! }) : `${v}${last === v ? ` (${C("latest")})` : ""}`) : C("none")}</td>
             <td className="q-none">{on && ev ? `${src(ev)} · ${fmtShort(ev.occurred_at, L)}` : C("none")}</td></tr>; })}</tbody>
@@ -209,8 +209,9 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
           </div>; }
           const e = r.e, m = e.meta as { path?: string; evidence?: string; ip?: string; ua?: string; by?: string; via?: string; subject_ip?: string };
           return <div key={e.id} className={`te ${e.kind === "granted" ? "g" : "r"}`}>
-            <b>{C(`ev.${e.kind}`, { item: e.item })}</b>
+            <b>{C(`ev.${e.kind}`, { item: e.item })}{e.undone_at && <> <span className="q-chip">{C("undone")}</span></>}</b>
             <p>{fmtFull(e.occurred_at, L)} · {src(e)}{e.version ? ` · ${C("version", { version: e.version })}` : ""}</p>
+            {e.imported_at && <p>{C("importedOn", { date: fmtFull(e.imported_at, L) })}</p>}
             {e.note && <p>{C("deployNote", { note: e.note })}</p>}
             {m.path && e.source !== "manual" && <div className="ev">{C("pathLine", { path: m.path })}</div>}
             {m.evidence && <div className="ev">{consentEvidenceText(e.source, m, C)}</div>}

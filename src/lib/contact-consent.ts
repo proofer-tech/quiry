@@ -6,16 +6,18 @@ import { versionName } from "@/lib/term-version";
 import { termSites } from "@/lib/consent-items";
 
 // 고객 상세 수신 동의 탭(D37). 읽기는 consents 와 consent_events 에서, 직접 입력은 cmd_consent 의 manual 로만 쓴다.
-export type ConsentEvent = { id: number; item_id: string; kind: "granted" | "withdrawn"; source: string; meta: Record<string, unknown>; occurred_at: string; text_id: string | null };
+export type ConsentEvent = { id: number; item_id: string; kind: "granted" | "withdrawn"; source: string; meta: Record<string, unknown>; occurred_at: string; text_id: string | null; import_id?: string | null; undone_at?: string | null; history_only?: boolean };
+// 지금 상태와 처음 동의한 때에 세는 이력: 되돌리지 않았고, 거부한 고객의 동의를 이력으로만 남긴 것이 아닌 것
+export const isLiveEvent = (e: { undone_at?: string | null; history_only?: boolean }) => !e.undone_at && !e.history_only;
 // 동의 안내 발송 기록(cmd_consent_notice). 결과는 발송 상태를 따라간다
 export type ConsentNotice = { id: string; item_id: string; event_id: number | null; kind: "result" | "reconfirm" | "change"; email: string; status: string; sent_at: string | null; created_at: string };
 export type ConsentView = {
   notices: (ConsentNotice & { item: string; at: string })[];
   items: { id: string; name: string; template_key: string | null; widget_id: string; site: string }[]; // site: 항목이 속한 사이트 이름
   sites: Map<string, string>; // 사이트 id -> 이름
-  status: Map<string, { status: "granted" | "withdrawn"; text_id: string | null; at: string }>;
+  status: Map<string, { status: "granted" | "withdrawn"; text_id: string | null; at: string }>; // at: 그 상태를 만든 이벤트의 occurred_at
   first: Map<string, string>; // 항목별 처음 동의한 때
-  events: (ConsentEvent & { item: string; version: string | null; note: string | null; body: string | null; sha: string | null })[];
+  events: (ConsentEvent & { imported_at: string | null; item: string; version: string | null; note: string | null; body: string | null; sha: string | null })[];
   latest: Map<string, string>; // 항목별 배포한 가장 새 버전 이름
   versions: Map<string, string>; // 문구 id -> 버전 이름
 };
@@ -23,9 +25,9 @@ export type ConsentView = {
 export async function contactConsent(wsId: string, contactId: string): Promise<ConsentView> {
   const [items, cons, evs, txt, nts, sites] = await Promise.all([
     db().from("consent_items").select("id,name,template_key,widget_id").eq("workspace_id", wsId).order("created_at").order("id"),
-    db().from("consents").select("item_id,status,text_id,updated_at").eq("workspace_id", wsId).eq("contact_id", contactId),
+    db().from("consents").select("item_id,status,text_id,event_id").eq("workspace_id", wsId).eq("contact_id", contactId),
     // ponytail: 이력은 최근 500건만. 고객 한 명이 그 이상 바꾸는 일은 드물다
-    db().from("consent_events").select("id,item_id,text_id,kind,source,meta,occurred_at").eq("workspace_id", wsId).eq("contact_id", contactId).is("locked_at", null).order("occurred_at", { ascending: false }).order("id", { ascending: false }).limit(500),
+    db().from("consent_events").select("id,item_id,text_id,kind,source,meta,occurred_at,import_id,undone_at,history_only").eq("workspace_id", wsId).eq("contact_id", contactId).is("locked_at", null).order("occurred_at", { ascending: false }).order("id", { ascending: false }).limit(500),
     db().from("consent_texts").select("id,item_id,version,effective_on,seq,deploy_note,published_at,body,body_sha256").eq("workspace_id", wsId),
     db().from("consent_notices").select("id,item_id,event_id,kind,email,status,sent_at,created_at").eq("workspace_id", wsId).eq("contact_id", contactId).order("created_at", { ascending: false }).limit(500),
     termSites(wsId),
@@ -41,12 +43,28 @@ export async function contactConsent(wsId: string, contactId: string): Promise<C
   for (const x of tx.filter((y) => y.published_at).sort((a, b) => (a.effective_on + a.seq).localeCompare(b.effective_on + b.seq))) latest.set(x.item_id, ver(x));
   const notes = new Map(tx.map((x) => [x.id, x.deploy_note]));
   const byId = new Map(tx.map((x) => [x.id, x]));
-  const events = (must(evs) as ConsentEvent[]).map((e) => ({ ...e, item: name.get(e.item_id) ?? "", version: e.text_id ? versions.get(e.text_id) ?? null : null, note: e.text_id ? notes.get(e.text_id) ?? null : null, body: e.text_id ? byId.get(e.text_id)?.body ?? null : null, sha: e.text_id ? byId.get(e.text_id)?.body_sha256 ?? null : null }));
+  const rows = must(evs) as ConsentEvent[];
+  // 가져온 시각: meta 에 없으면(열이 생기기 전의 가져오기 포함) 가져오기를 만든 시각이다
+  const importOf = (e: ConsentEvent) => e.import_id ?? (typeof e.meta.import_id === "string" ? e.meta.import_id : null);
+  const importIds = [...new Set(rows.filter((e) => !e.meta.imported_at).map(importOf).filter((x): x is string => !!x && /^[0-9a-f-]{36}$/i.test(x)))];
+  const imports = importIds.length ? (must(await db().from("imports").select("id,created_at").eq("workspace_id", wsId).in("id", importIds.slice(0, 100))) as { id: string; created_at: string }[]) : [];
+  const importedOn = new Map(imports.map((i) => [i.id, i.created_at]));
+  const events = rows.map((e) => ({ ...e, imported_at: typeof e.meta.imported_at === "string" ? e.meta.imported_at : importedOn.get(importOf(e) ?? "") ?? null, item: name.get(e.item_id) ?? "", version: e.text_id ? versions.get(e.text_id) ?? null : null, note: e.text_id ? notes.get(e.text_id) ?? null : null, body: e.text_id ? byId.get(e.text_id)?.body ?? null : null, sha: e.text_id ? byId.get(e.text_id)?.body_sha256 ?? null : null }));
   const first = new Map<string, string>();
-  for (const e of [...events].reverse()) if (e.kind === "granted" && !first.has(e.item_id)) first.set(e.item_id, e.occurred_at);
-  const status = new Map((must(cons) as { item_id: string; status: "granted" | "withdrawn"; text_id: string | null; updated_at: string }[]).map((c) => [c.item_id, { status: c.status, text_id: c.text_id, at: c.updated_at }]));
+  for (const e of [...events].reverse()) if (e.kind === "granted" && isLiveEvent(e) && !first.has(e.item_id)) first.set(e.item_id, e.occurred_at);
+  // consents.updated_at 은 쓴 때(가져온 동의는 가져온 때)라, 상태의 시각은 event_id 가 가리키는 이벤트에서 읽는다
+  const cur = must(cons) as { item_id: string; status: "granted" | "withdrawn"; text_id: string | null; event_id: number }[];
+  const times = await eventTimes(cur.map((c) => c.event_id));
+  const status = new Map(cur.map((c) => [c.item_id, { status: c.status, text_id: c.text_id, at: times.get(c.event_id)! }]));
   const notices = (must(nts) as ConsentNotice[]).map((n) => ({ ...n, item: name.get(n.item_id) ?? "", at: n.sent_at ?? n.created_at }));
   return { items: it, sites: siteName, status, first, events, notices, latest, versions };
+}
+
+// 이벤트 id -> occurred_at
+export async function eventTimes(ids: number[]): Promise<Map<number, string>> {
+  const at = new Map<number, string>();
+  for (let i = 0; i < ids.length; i += 100) for (const e of must(await db().from("consent_events").select("id,occurred_at").in("id", ids.slice(i, i + 100))) as { id: number; occurred_at: string }[]) at.set(e.id, e.occurred_at);
+  return at;
 }
 
 // 직접 입력: 경로와 증빙이 없으면 저장하지 않는다(DB 의 cmd_consent 도 한 번 더 막는다)
@@ -71,10 +89,10 @@ export const consentTimeline = (v: ConsentView): TimelineRow[] =>
     .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : a.t === b.t ? 0 : a.t === "event" ? -1 : 1));
 
 // 이력 CSV: 앞에 BOM 을 붙여 엑셀에서 한글이 깨지지 않게 한다
-export function consentCsv(v: ConsentView, head: string[]): string {
-  // 앞 8열과 마지막 6열은 동의 이력, 9~11열(안내 종류, 받는 사람, 결과)은 안내 기록 행에만 채운다. 시각 내림차순으로 섞인다
+export function consentCsv(v: ConsentView, head: string[], undone: string): string {
+  // 앞 8열과 마지막 7열은 동의 이력, 9~11열(안내 종류, 받는 사람, 결과)은 안내 기록 행에만 채운다. 마지막 열은 되돌린 이력 표시다. 시각 내림차순으로 섞인다
   const rows = consentTimeline(v).map((r) => r.t === "event"
-    ? [r.e.occurred_at, r.e.item, r.e.kind, r.e.source, r.e.version ?? "", r.e.note ?? "", r.e.meta.path ?? "", r.e.meta.evidence ?? "", "", "", "", r.e.body ?? "", r.e.sha ?? "", r.e.meta.ip ?? "", r.e.meta.ua ?? "", r.e.meta.by === "operator" ? "operator" : "customer", r.e.meta.subject_ip ?? ""]
-    : [r.n.at, r.n.item, "notice", "", "", "", "", "", r.n.kind, r.n.email, r.n.status, "", "", "", "", "", ""]);
+    ? [r.e.occurred_at, r.e.item, r.e.kind, r.e.source, r.e.version ?? "", r.e.note ?? "", r.e.meta.path ?? "", r.e.meta.evidence ?? "", "", "", "", r.e.body ?? "", r.e.sha ?? "", r.e.meta.ip ?? "", r.e.meta.ua ?? "", r.e.meta.by === "operator" ? "operator" : "customer", r.e.meta.subject_ip ?? "", r.e.undone_at ? undone : ""]
+    : [r.n.at, r.n.item, "notice", "", "", "", "", "", r.n.kind, r.n.email, r.n.status, "", "", "", "", "", "", ""]);
   return "﻿" + [head, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }

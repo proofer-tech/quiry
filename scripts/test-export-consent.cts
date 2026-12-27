@@ -11,7 +11,7 @@ const tables: Record<string, Record<string, unknown>[]> = {
   contacts: [], contact_identities: [], conversations: [], messages: [], contact_tags: [], contact_field_defs: [],
   consent_items: [{ id: "i1", workspace_id: W, name: "이메일", created_at: T0 }],
   consent_texts: [{ id: "t1", workspace_id: W, item_id: "i1", body: "동의 원문 전체", body_sha256: "h", created_at: T0 }],
-  consent_events: [{ id: 1, workspace_id: W, contact_id: "c", item_id: "i1", kind: "granted", occurred_at: T0 }, { id: 2, workspace_id: W, contact_id: "c", item_id: "i1", kind: "withdrawn", occurred_at: T0 }],
+  consent_events: [{ id: 1, workspace_id: W, contact_id: "c", item_id: "i1", kind: "granted", occurred_at: T0, undone_at: T0 }, { id: 2, workspace_id: W, contact_id: "c", item_id: "i1", kind: "withdrawn", occurred_at: T0 }],
   consents: [{ workspace_id: W, contact_id: "c", item_id: "i1", status: "withdrawn", event_id: 2, updated_at: T0 }],
 };
 const seen: Record<string, URLSearchParams> = {};
@@ -37,6 +37,7 @@ const srv = createServer((req, res) => {
   assert.equal(got.consent_items.length, 1);
   assert.equal(got.consent_texts[0].body, "동의 원문 전체", "consent_texts 에 원문이 있다");
   assert.equal(got.consent_events.length, 2, "이력은 모두");
+  assert.equal(got.consent_events[0].undone_at, T0, "되돌린 시각이 내보내기에 들어간다");
   assert.equal(got.consents.length, 1);
   // 정렬 키: 이력은 occurred_at+id, 지금 상태는 updated_at+event_id, 나머지는 created_at+id
   assert.equal(seen.consent_events.get("order"), "occurred_at.asc,id.asc", "이력 정렬");

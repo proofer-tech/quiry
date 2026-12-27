@@ -39,7 +39,10 @@ export async function noticeWorkspace(w: Ws, now: Date): Promise<{ sent: number;
 
 async function noticeItem(w: Ws, ws: Awaited<ReturnType<typeof loadSendWs>>, gate: NonNullable<ReturnType<typeof noticeGate>>, item: { id: string }, now: Date): Promise<{ sent: number; skipped: number }> {
   const since = new Date(Math.max(gate.since.getTime(), now.getTime() - 31 * 86400_000)).toISOString();
-  const rows = must(await db().from("consent_events").select("id,contact_id,kind,occurred_at").eq("workspace_id", w.id).eq("item_id", item.id).gte("occurred_at", since).order("id").limit(500)) as (EventLite & { contact_id: string })[];
+  const rows = must(await db().from("consent_events").select("id,contact_id,kind,occurred_at").eq("workspace_id", w.id).eq("item_id", item.id)
+    // 가져온 이력은 통지하지 않는다. DB 에서 걸러야 가져온 건이 많아도 limit 안에서 진짜 동의가 밀리지 않는다. meta 조건은 import_id 열이 생기기 전의 가져오기다
+    .is("import_id", null).is("meta->>import_id", null).is("undone_at", null).eq("history_only", false)
+    .gte("occurred_at", since).order("id").limit(500)) as (EventLite & { contact_id: string })[];
   if (!rows.length) return { sent: 0, skipped: 0 };
   const done = new Set((must(await db().from("consent_notices").select("event_id").eq("workspace_id", w.id).eq("kind", "result").in("event_id", rows.map((r) => r.id))) as { event_id: number }[]).map((r) => r.event_id));
   const rowsC = rows as (EventLite & { contact_id: string })[];

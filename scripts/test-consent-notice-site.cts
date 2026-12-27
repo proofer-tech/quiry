@@ -64,7 +64,7 @@ const { dispatchSend } = require("../src/lib/send-data");
   const grant = (ws: string, item: string, cid: string, atIso: string) => {
     T.contacts.push({ id: cid, workspace_id: ws, name: cid, merged_into: null, send_mail_off_at: null });
     T.contact_identities.push({ workspace_id: ws, contact_id: cid, kind: "email", value: `${cid}@t.test`, verified_at: null, bounced_at: null });
-    T.consent_events.push({ id: ++ev, workspace_id: ws, item_id: item, contact_id: cid, kind: "granted", occurred_at: atIso });
+    T.consent_events.push({ id: ++ev, workspace_id: ws, item_id: item, contact_id: cid, kind: "granted", occurred_at: atIso, history_only: false }); // DB 의 기본값
     T.consents.push({ workspace_id: ws, contact_id: cid, item_id: item, status: "granted", event_id: ev });
   };
   const recent = "2026-12-25T10:00:00+09:00", old = "2024-12-30T12:00:00+09:00";

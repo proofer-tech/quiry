@@ -9,6 +9,7 @@ import { adaptersOf, createNotification, defaultDeps, deliver, loadWorkspace, ty
 export const SEND_WEBHOOK_EVENTS = ["send.sent", "contact.send_pref_changed"];
 export async function onSendWebhookEvent(e: EventRow, deps: Deps = defaultDeps) {
   if (!SEND_WEBHOOK_EVENTS.includes(e.type)) return { result: "ignored" as const };
+  if (e.payload.imported === true) return { result: "ignored" as const }; // 가져온 이벤트는 웹훅을 보내지 않는다
   const ws = await loadWorkspace(e.workspace_id);
   const hooks = (await adaptersOf(ws.id, "operator", null)).filter((a) => a.kind === "webhook" && Array.isArray(a.config.events) && (a.config.events as string[]).includes(e.type));
   if (!hooks.length) return { result: "no_webhook" as const };

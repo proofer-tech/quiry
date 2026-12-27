@@ -1,5 +1,6 @@
 import "server-only";
 import { db, must } from "./db";
+import { eventTimes } from "./contact-consent";
 import { legalNow } from "./legal-data-public";
 import { TEXT_COLS } from "./term-public";
 import type { LegalText } from "./legal-edition";
@@ -65,6 +66,15 @@ export async function acceptConsent(accountId: string, _workspaceId: string) {
   await grant(accountId);
 }
 
+/** 고객들 가운데 이 문구에 가장 최근 동의한 사람. 시각은 상태를 만든 이벤트의 occurred_at 이다 */
+export async function latestGrant(contactIds: string[], itemId: string, textId: string): Promise<{ contact_id: string; at: string } | null> {
+  if (!contactIds.length) return null;
+  const k = await db().from("consents").select("contact_id,event_id").in("contact_id", contactIds).eq("item_id", itemId).eq("text_id", textId).eq("status", "granted");
+  const rows = (k.data ?? []) as { contact_id: string; event_id: number }[];
+  const at = await eventTimes(rows.map((r) => r.event_id));
+  return rows.map((r) => ({ contact_id: r.contact_id, at: at.get(r.event_id)! })).sort((a, b) => (a.at < b.at ? 1 : -1))[0] ?? null;
+}
+
 /** 이 워크스페이스 멤버 중 현재 버전 처리위탁 약관에 가장 최근 동의한 사람 */
 export async function latestAcceptance(workspaceId: string, ownerId: string | null): Promise<{ name: string; at: string } | null> {
   const dpa = (await legalNow()).dpa;
@@ -79,9 +89,8 @@ export async function latestAcceptance(workspaceId: string, ownerId: string | nu
   const s = await site();
   const cs = s ? await db().from("contacts").select("id,external_id").eq("workspace_id", s.workspace_id).in("external_id", ids) : null;
   const byId = new Map((cs?.data ?? []).map((c) => [c.id as string, c.external_id as string]));
-  const k = byId.size ? await db().from("consents").select("contact_id,updated_at").in("contact_id", [...byId.keys()]).eq("item_id", QUIRY_LEGAL_ITEMS.dpa).eq("text_id", dpa.text.id).eq("status", "granted").order("updated_at", { ascending: false }).limit(1) : null;
-  const n = k?.data?.[0] as { contact_id: string; updated_at: string } | undefined;
-  if (n && (!row || n.updated_at > row.accepted_at)) row = { account_id: byId.get(n.contact_id)!, accepted_at: n.updated_at };
+  const n = await latestGrant([...byId.keys()], QUIRY_LEGAL_ITEMS.dpa, dpa.text.id);
+  if (n && (!row || n.at > row.accepted_at)) row = { account_id: byId.get(n.contact_id)!, accepted_at: n.at };
   if (!row) return null;
   const a = await db().from("accounts").select("name,email").eq("id", row.account_id).maybeSingle();
   const acc = a.data as { name: string | null; email: string } | null;

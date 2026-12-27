@@ -13,6 +13,7 @@
 | `20261228010000_import_consent_ledger.sql` | 아래 표와 열 전부, `cmd_consent`, `consent_events_append_only`, `consent_follow_merge`, `consent_recompute`(새로), `credit_on_consent_event`, `credit_on_form_response`, `credits_unlock` |
 | `20261228020000_import_apply.sql` | `cmd_import_begin`, `cmd_import_chunk`, `cmd_import_finish`, `import_apply_extras`, `import_extras_events` |
 | `20261228030000_import_undo.sql` | `cmd_import_undo`, `cmd_import_undo_preview`(새로) |
+| `20261228040000_import_limit_notice.sql` | `contacts_plan_notify`: 가져온 고객으로 한도에 닿을 때는 운영자 메일 이벤트를 남기지 않는다(번호 30) |
 
 표와 열:
 
