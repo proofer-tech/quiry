@@ -60,6 +60,47 @@ To send a file, upload it first with `upload_attachment`, then add the returned 
 
 Always pass `ai` to `reply`: `true` if an AI wrote the reply, `false` if you are sending words a person wrote. When `true`, customers see an **AI reply** badge and the token name in place of a person's name.
 
+## Import customers and consent with MCP
+
+Pass the CSV text to `import_contacts_csv` as `csv`, up to 1,000,000 characters. `dry_run` is `true` unless you say otherwise, so the first call only tells you what would be saved. How to prepare the file and how it is saved are under **Import customers** in [Customers](/docs/contacts).
+
+| Argument | Values | Meaning |
+|---|---|---|
+| `site_id` | site id | The site for the whole file |
+| `enable_term` | `on`, `skip` | Whether to turn on Terms and consent if it is off |
+| `stibee_mail` | `on`, `off` | Whether a Stibee file without a subscription status column is subscribed or unsubscribed |
+| `ad_channel` | `mail`, `sms`, `both` | Whether the ad consent mark means email or SMS |
+| `no_date` | `join`, `drop` | For customers with no consent date, use the sign-up date (subscription date for Stibee) or leave out ad consent |
+| `terms` | `text`, `none` | Whether you pass terms of service text |
+| `terms_texts` | `[{ "body": "...", "effective_on": "2025-03-01" }]` | When `terms` is `text`, each text and the date you started using it |
+| `extra_columns` | `{ "column name": "field" }` | Columns with no place. `field` (new custom field), `memo` (add to the memo), `skip` (leave out) |
+| `columns` | `{ "column number": "place" }` | Change where a column goes. Column numbers and the places you can pick are in `columns` of the dry run |
+| `consented_only` | `true`, `false` | Import only customers who have consent to save |
+
+A dry run returns where each column goes, `questions` (what you need to answer, with options and counts), `numbers` (customers, consents, new terms items and so on), skipped rows, customers imported without consent, and the limit. Pass your answers as arguments and call again to get new numbers. If you call with `dry_run: false` while a required question is unanswered, nothing is written and you get this.
+
+```
+{ "error": "questions_left", "questions": [ ... ] }
+```
+
+Over the Free limit you get `{ "error": "over_limit", "after": 1001, "limit": 1000 }`, where `after` is the total number of customers after the import. To record consent the token needs `term.write` as well as `contact.edit`. Without it only customers are imported. If a text date does not fit, `errors` in the result holds `terms_date_not_before_current` or `terms_date_future`, and you can't import until you fix it.
+
+To undo, pass `import_id` to `undo_import`. With `dry_run: true` nothing is undone and you get the counts `remove_contacts` (to delete), `keep_contacts` (to keep), `revert_contacts` (to restore to earlier values) and `void_consents` (consents to undo). Without `dry_run`, it undoes right away.
+
+To see only the imported customers, pass `import_id` to `search_contacts`.
+
+## Record consent with MCP
+
+Each of the `entries` in `record_consent` can say how the consent was collected. All three are optional.
+
+| Value | Meaning | Length |
+|---|---|---|
+| `path` | Where you collected the consent | 200 characters |
+| `evidence` | A description of the evidence | 1,000 characters |
+| `ip` | The IP of the person who consented (v4 or v6) | |
+
+`ip` is stored separately from the IP of the computer making the call. A wrong format or a value that is too long rejects that entry only with `bad_request`. Setting `source` to `import` still uses credits. To record through the public API, see [Terms and consent](/docs/term-consent).
+
 ## Write and publish terms with MCP
 
 You can write and publish the text of a terms item through MCP. The reading tools need the `term.read` permission on the token, and the writing tools need `term.write`.

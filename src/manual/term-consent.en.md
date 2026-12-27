@@ -62,6 +62,32 @@ To record from code, call `Quiry.term.consent("marketing_email", true)`. A secon
 
 Customers who agreed to an earlier version are not moved to the new one. They stay as they agreed, and you can pick them with a customer list filter to ask again.
 
+## Record from your server with the API
+
+Record consent you collected on your own server with `POST https://quiry.me/api/v1/consents`. Send an API token with the `term.write` permission in an `Authorization: Bearer` header. The customer must already exist in quiry. Up to 100 entries at a time.
+
+```
+{ "entries": [ {
+  "external_id": "member-1024",
+  "item": "marketing_email",
+  "action": "grant",
+  "occurred_at": "2025-03-02T14:30:00+09:00",
+  "path": "sign-up screen",
+  "evidence": "optional consent checkbox on the sign-up form",
+  "ip": "203.0.113.7"
+} ] }
+```
+
+- Point to the customer with either `external_id` or `contact_id`. `item` and `action` (`grant`, `withdraw`) are required.
+- `occurred_at` is when they consented, and defaults to now. You can also pass `text_version` and `source` (`api`, `import`).
+- `path` (200 characters), `evidence` (1,000 characters) and `ip` (the IP of the person who consented) are optional. `ip` is kept apart from your server's IP. A wrong format or a value that is too long makes that entry alone `bad_request`.
+- Each record uses credits, also with `source` set to `import`. To move past consent without credits, use [Import customers](/docs/contacts).
+- When you read with `GET`, `at` is when the customer consented or withdrew, not when quiry recorded it.
+
+## Check imported consent
+
+Imported consent keeps the file name, where it was collected and the column used as the consent date in its evidence. Undoing an import does not delete it from history; it is marked as undone. The file to prepare and the saving rules are in [Customers](/docs/contacts).
+
 ## Tell customers about published terms
 
 If you published without notifying, you can still notify later, as long as the effective date hasn't passed. A version past its effective date and an unpublished draft can't take a notice.

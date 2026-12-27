@@ -17,7 +17,7 @@
 | `workspaces.send_sender` | 보내는 사람 정보 `{company, address, contact, from_name, reply_to}` |
 
 - 발송 켜짐은 `workspaces.settings.services.send`(연동 설정, 기본 꺼짐)다. DB 함수 `send_is_on` 이 같은 값을 읽고, 꺼져 있으면 예약과 발송 시작이 거절된다.
-- 쓰기는 모두 `cmd_send_*` 로 한다. 이벤트: `send.created`, `send.scheduled`, `send.canceled`, `send.sent`, `contact.send_pref_changed`.
+- 쓰기는 모두 `cmd_send_*` 로 한다. 이벤트: `send.created`, `send.scheduled`, `send.canceled`, `send.sent`, `contact.send_pref_changed`. 가져오기가 낸 `contact.send_pref_changed` 는 payload 에 `imported: true` 가 있고 웹훅이 나가지 않는다.
 - 연동에서 발송을 끄면 `cmd_send_cancel_all` 이 예약된 발송을 임시 저장으로 돌린다(받는 사람 목록은 지운다). 끄기 확인 창에 건수가 나온다. 보낸 기록과 받기 값은 지우지 않는다.
 
 ## 2. 흐름
@@ -46,7 +46,7 @@
 - Free 월 발송 한도: 정하지 않아 막지 않는다. 목록 머리에 이번 달 보낸 수만 보여 준다.
 - 본문 편집기 수준: 6절의 블록 편집기로 정했다(티켓 56020136, 시안 PR 117).
 - 보내는 도메인과 발송 정책: quiry 기본 보내는 주소를 같이 쓴다. 따로 인증한 도메인은 정하지 않았다.
-- 스티비에서 옮기기: 구독자 파일 가져오기로 옮긴다(2026-12-23 결정). 스티비에서 내려받은 구독자 CSV를 고객 가져오기에 올리면 스티비 파일로 알아보고 열을 맞춘다. 구독 상태 열이 없으면 파일 전체의 구독 중 또는 수신거부를 고르고, 수신거부는 발송 메일 받기를 끈다. 광고성 정보 수신 동의는 고른 사이트의 marketing_email 항목 동의 이관(source=import)으로 쌓는다. 수신동의일이 비면 구독일, 마지막 업데이트일, 가져온 시각 순으로 넣고 증빙에 "스티비에서 옮김, 수신동의일 없음"을 남긴다. 스티비 API 연동, 지난 뉴스레터 본문 옮기기, send.quiry.me/stibee 랜딩은 하지 않는다.
+- 스티비에서 옮기기: 구독자 파일 가져오기로 옮긴다(2026-12-23 결정). 스티비에서 내려받은 구독자 CSV를 고객 가져오기에 올리면 스티비 파일로 알아보고 열을 맞춘다. 구독 상태 열이 없으면 파일 전체의 구독 중 또는 수신거부를 고르고, 수신거부는 발송 메일 받기를 끈다. 광고성 정보 수신 동의는 고른 사이트의 marketing_email 항목(없으면 만든다)에 쌓는다. 동의한 날이 비면 사용자가 고른 대로 구독일을 쓰거나 그 동의를 뺀다. 가져온 시각이나 마지막 업데이트일로 채우지 않는다. 지금 화면은 이 질문을 못 하므로 뺀다. 철회한 날은 수신거부일, 마지막 업데이트일, 가져온 시각 순이다. 전에 거부한 고객은 파일의 동의를 이력에만 남긴다. 가져온 동의에는 크레딧과 처리 결과 통지가 없다. 규칙과 응답 모양은 `docs/import.md`. 스티비 API 연동, 지난 뉴스레터 본문 옮기기, send.quiry.me/stibee 랜딩은 하지 않는다.
 - 꺼진 서비스의 API 와 MCP 호출 차단: 읽기는 막지 않고, 보내기와 테스트 발송은 발송이 꺼져 있으면 거절한다.
 
 ## 6. 메일 작성 편집기(티켓 56020136, 시안 NewsCompose)
@@ -90,7 +90,7 @@
 ## 9. 처리 결과 자동 통지(티켓 ba7797f2, 요구 d946f88f)
 - 작업은 `/api/cron/consent-notice`(10분마다)가 `src/lib/consent-result-job.ts` 를 불러 돌린다. 규칙(보낼 시점, 게이트)은 `src/lib/consent-result-notice.ts` 에 있고 `scripts/test-consent-result-notice.ts` 가 고정한다.
 - 대상은 메일 광고 수신 동의 항목(marketing_email)의 granted, withdrawn 이벤트다. 문구가 메일 광고 수신 동의 기준이라 SMS 와 야간 광고 항목은 이 통지에 넣지 않았다.
-- 보낼 시점은 term-settings 의 result_when 이다. 바로(now)는 기록된 때고, 7일 안(d7)은 기록한 뒤 7일이 지난 때다. 자동 통지를 켠 시각보다 앞선 이벤트와 30일이 넘게 지난 이벤트는 보내지 않는다.
+- 보낼 시점은 term-settings 의 result_when 이다. 바로(now)는 기록된 때고, 7일 안(d7)은 기록한 뒤 7일이 지난 때다. 자동 통지를 켠 시각보다 앞선 이벤트와 30일이 넘게 지난 이벤트는 보내지 않는다. 가져온 이벤트(payload `imported: true`)와 되돌린 이벤트는 대상이 아니고, 다른 동의의 통지를 밀거나 빼지도 않는다.
 - Partner 이고 자동 통지가 켜져 있고 발송이 켜져 있을 때만 보낸다(needs_send 규칙).
 - 시스템 템플릿 consent_result 를 채워 그룹 발송(result, ISO 주)에 받는 사람으로 더하고, 안내 기록(consent_notices, kind result, cycle_key e<이벤트 id>)을 남긴다. 받는 사람 id 는 이벤트 id 를 서버 비밀로 HMAC 한 값이라 같은 이벤트를 다시 더해도 한 줄이고, 기록 고유 키가 두 번째 기록을 거절한다.
 - 메일 주소가 없는 고객은 건너뛴다. 수신 거부한 고객에게도 처리 결과는 알린다(법정 통지).

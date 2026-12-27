@@ -60,6 +60,47 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 
 `reply`에는 `ai`를 꼭 넣어요. AI가 쓴 글이면 `true`, 사람이 쓴 글을 대신 보내면 `false`예요. `true`면 고객에게 **AI 답변** 표시가 붙고, 이름 자리에는 토큰 이름이 들어가요.
 
+## MCP로 고객과 동의 가져오기
+
+`import_contacts_csv`에 CSV 내용을 `csv`로 넘겨요. 한 번에 1,000,000자까지예요. `dry_run`은 빼면 `true`라서 먼저 무엇이 저장되는지만 알려 줘요. 파일을 준비하는 방법과 저장 규칙은 [고객](/docs/contacts)의 **고객 가져오기**에 있어요.
+
+| 인자 | 값 | 뜻 |
+|---|---|---|
+| `site_id` | 사이트 id | 파일 전체의 사이트 |
+| `enable_term` | `on`, `skip` | 꺼져 있는 약관과 동의를 켤지 |
+| `stibee_mail` | `on`, `off` | 구독 상태 열이 없는 스티비 파일이 구독 중인지 수신 거부인지 |
+| `ad_channel` | `mail`, `sms`, `both` | 광고 수신 표시가 메일인지 문자인지 |
+| `no_date` | `join`, `drop` | 동의한 날이 빈 고객은 가입일(스티비는 구독일)을 쓸지, 광고 동의를 뺄지 |
+| `terms` | `text`, `none` | 이용약관 문구를 함께 넘길지 |
+| `terms_texts` | `[{ "body": "...", "effective_on": "2025-03-01" }]` | `terms`가 `text`일 때 문구와 쓰기 시작한 날 |
+| `extra_columns` | `{ "열 이름": "field" }` | 넣을 자리를 모르는 열. `field`(새 추가 필드), `memo`(메모에 붙이기), `skip`(가져오지 않기) |
+| `columns` | `{ "열 번호": "자리" }` | 알아본 열 자리 바꾸기. 열 번호와 고를 수 있는 자리는 dry_run 결과의 `columns`에 있어요 |
+| `consented_only` | `true`, `false` | 저장할 동의가 있는 고객만 가져오기 |
+
+`dry_run` 결과에는 열마다 들어가는 자리, `questions`(답해야 하는 질문과 선택지, 대상 수), `numbers`(고객 수, 동의 건수, 새로 만드는 약관 등), 건너뛰는 줄, 동의 없이 가져오는 고객, 한도가 담겨요. 답을 인자로 넣고 다시 부르면 숫자를 다시 계산해요. 답이 필요한 질문이 남은 채 `dry_run: false`로 부르면 아무것도 쓰지 않고 이렇게 돌려줘요.
+
+```
+{ "error": "questions_left", "questions": [ ... ] }
+```
+
+Free 한도를 넘으면 `{ "error": "over_limit", "after": 1001, "limit": 1000 }`이에요. `after`는 가져온 뒤의 전체 고객 수예요. 동의를 기록하려면 토큰에 `contact.edit`와 함께 `term.write`가 있어야 해요. 없으면 고객만 가져와요. 문구의 날짜가 맞지 않으면 결과의 `errors`에 `terms_date_not_before_current`나 `terms_date_future`가 담기고, 고치기 전에는 가져올 수 없어요.
+
+되돌릴 때는 `undo_import`에 `import_id`를 넘겨요. `dry_run: true`를 주면 되돌리지 않고 `remove_contacts`(지울 고객), `keep_contacts`(남길 고객), `revert_contacts`(이전 값으로 돌릴 고객), `void_consents`(되돌릴 동의) 수를 돌려줘요. `dry_run`을 빼면 바로 되돌려요.
+
+가져온 고객만 보려면 `search_contacts`에 `import_id`를 넘겨요.
+
+## MCP로 동의 기록하기
+
+`record_consent`의 `entries`마다 동의를 받은 상황을 함께 남길 수 있어요. 셋 다 빼도 돼요.
+
+| 값 | 뜻 | 길이 |
+|---|---|---|
+| `path` | 동의를 받은 경로 | 200자 |
+| `evidence` | 증빙 설명 | 1,000자 |
+| `ip` | 동의한 사람의 IP(v4, v6) | |
+
+`ip`는 호출한 컴퓨터의 IP와 따로 저장해요. 형식이 틀리거나 길이를 넘으면 그 항목만 `bad_request`로 거절해요. `source`를 `import`로 적어도 크레딧은 빠져요. 공개 API로 기록하는 방법은 [약관과 동의](/docs/term-consent)에 있어요.
+
 ## MCP로 약관 쓰고 배포하기
 
 읽는 도구는 토큰에 `term.read` 권한이 있어야 하고, 쓰는 도구는 `term.write` 권한이 있어야 해요.
