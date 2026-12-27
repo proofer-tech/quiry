@@ -217,7 +217,7 @@ type Numbers = {                          // null 은 답을 기다리는 숫자
 - `action=plan` 은 읽지 못한 파일에 422 `{error, message}` 를 준다(`empty`, `missingColumn`, `tooManyRows`, `tooLarge`). 고객 줄이 하나도 없는 파일(머리글과 예시 줄뿐)도 `empty` 다. 창의 파일 단계(`ImportFileStep`)는 이 `error` 값으로 문장을 고른다.
 - `plan` 과 `answer` 의 응답에는 `answers`(보관한 답에서 아는 모양만 남긴 `Answers`)도 있다. 다시 연 화면은 붙여넣은 문구, 고른 열 자리, `consented_only` 를 여기서 되살린다. MCP dry_run 에는 없다.
 - `limit.max` 가 null 이면 한도가 없다. `consented_only` 는 저장할 동의가 있는 고객만 가져오면 한도에 들어갈 때만 채운다.
-- `ad_mail`, `ad_sms` 는 가져온 뒤 그 항목이 동의 상태인 고객 수다. 거부를 그대로 둔 고객은 빼고 `opted_out` 에 센다.
+- `ad_mail`, `ad_sms` 는 가져온 뒤 그 항목이 동의 상태인 고객 수다. 거부를 그대로 둔 고객은 빼고 `opted_out` 에 센다. 이 파일로 발송 메일이 꺼지는 고객(`mail_off`)은 동의가 저장돼도 `ad_mail` 에서 뺀다.
 - 오류 코드: `terms_date_not_before_current`(지금 쓰는 문구보다 앞선 날짜가 아님), `terms_date_future`, `terms_text_incomplete`(문구나 날짜가 비었거나 날짜가 아님). 문장은 번호 20 을 그대로 쓴다. 이미 있는 같은 문구(시행일과 본문이 같음)는 날짜를 따지지 않고 그대로 쓴다.
 - 보관: `attachments` 버킷 `<ws>/imports/<token>.src`(올린 파일과 답), `<token>.json`(계획), `<import_id>.result.csv`(결과). 원본과 계획은 반영을 마치거나 취소하면 바로, 아니면 24시간 뒤에 지운다. 결과는 24시간 뒤에 지운다.
 - 약관과 동의 켜기: 연동 화면의 저장 동작을 공통 함수로 꺼내 쓴다(`workspaces.settings.services`, 이벤트 `workspace.services_updated`, 권한 `workspace.settings`). `cmd_import_begin` 이 통과한 뒤, 0번 조각 전에 켠다. 되돌려도 끄지 않는다.

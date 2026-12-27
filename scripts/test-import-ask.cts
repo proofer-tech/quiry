@@ -123,6 +123,10 @@ const STIBEE = csv([
   assert.equal(column(v, "구독 해지 사유").to_label, "고객 메모");
   v = (await ask(STIBEE, { site: A, stibee_mail: "off" })).view;
   assert.deepEqual([shape(v), v.ready, v.numbers.mail_off], [[["site", true], ["stibee_mail", true]], true, 2]);
+  assert.deepEqual([v.numbers.ad_mail, v.pending], [0, []], "수신 거부한 사람은 동의일이 있어도 광고 메일을 받지 않는다");
+  // 구독 상태 열로 섞여 있으면 거부한 사람만 뺀다
+  v = (await ask(csv([["이메일", "이메일 광고성 정보 수신 동의일", "수신거부"], ["on@x.co", "2026-03-01", "N"], ["off@x.co", "2026-03-01", "Y"]]), { site: A })).view;
+  assert.deepEqual([v.numbers.ad_mail, v.numbers.mail_off, v.numbers.consents_saved], [1, 1, 2]);
   v = (await ask(STIBEE, { site: A, stibee_mail: "on", no_date: "join" })).view;
   assert.deepEqual([v.numbers.ad_mail, v.numbers.items_new, v.numbers.mail_off], [2, ["이메일 광고성 정보 수신"], 0]);
 

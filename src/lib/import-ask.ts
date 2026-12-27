@@ -235,22 +235,25 @@ export async function askImport(a: {
   const over = max !== null && have + nNew > max;
   const fields = [...new Set(ops.flatMap((o) => ("fields" in o ? Object.keys(o.fields ?? {}) : [])).filter((k) => k.startsWith("n:")).map((k) => k.slice(2)))];
   const noConsent = people((row) => P.noConsent.has(row));
+  // 이 파일로 발송 메일이 꺼지는 고객은 동의가 저장돼도 광고 메일을 받지 않는다
+  const offPeople = new Set([...P.person].filter(([row]) => P.mailOff.has(row)).map(([, who]) => who));
+  const adMail = countOps((o) => !offPeople.has(o.t === "c_new" ? o.ref : (o as { id: string }).id) && granted(o, (i) => i.key === "marketing_email"));
   const summary = plan.summary.contact!;
   const numbers: Numbers = {
     contacts: ops.length, new: nNew, existing,
     consents_saved: w(saved), consents_existing: w(all.length - fresh.length),
-    ad_mail: w(countOps((o) => granted(o, (i) => i.key === "marketing_email"))), ad_sms: w(countOps((o) => granted(o, (i) => i.key === "marketing_sms"))),
+    ad_mail: w(adMail), ad_sms: w(countOps((o) => granted(o, (i) => i.key === "marketing_sms"))),
     opted_out: w(plan.consent!.opted_out), terms: waitTerm ? null : countOps((o) => granted(o, (i) => i.terms)),
     items_new: unanswered("site") ? [] : plan.consent!.items_new, texts_new: plan.consent!.texts_new,
     tags_new: summary.new_tags, tag_names: summary.new_tag_names, fields_new: fields,
-    mail_off: people((row) => P.mailOff.has(row)), old_consents: w(old),
+    mail_off: offPeople.size, old_consents: w(old),
     total_after: have + nNew, skipped: plan.skips.length, no_consent: noConsent,
   };
 
   // 답에 달린 숫자 중 가정한 답으로 셌을 때 0 이 아닌 것. 화면은 이 줄을 "-" 로 보인다
   const assumed = {
     consents_saved: saved, consents_existing: all.length - fresh.length,
-    ad_mail: countOps((o) => granted(o, (i) => i.key === "marketing_email")), ad_sms: countOps((o) => granted(o, (i) => i.key === "marketing_sms")),
+    ad_mail: adMail, ad_sms: countOps((o) => granted(o, (i) => i.key === "marketing_sms")),
     opted_out: plan.consent!.opted_out, terms: countOps((o) => granted(o, (i) => i.terms)), old_consents: old,
   };
   const pending = (Object.keys(assumed) as (keyof typeof assumed)[]).filter((k) => numbers[k] === null && assumed[k] > 0);

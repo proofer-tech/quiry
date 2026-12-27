@@ -444,6 +444,19 @@ try {
     await offNow("n14-st@example.com");
   });
 
+  await check("[수신 거부 파일] 콘솔과 MCP dry_run 모두 광고 메일 받는 고객은 0명이고 발송 메일 안 받는 고객은 그대로다", async () => {
+    const W = await mkSpace("stoff", A);
+    const file = csv(["이메일 주소", "이름", "회사", "그룹", "광고성 정보 수신 동의", "광고성 정보 수신동의일", "구독 해지 사유", "추가 경로", "구독일", "마지막 업데이트일"],
+      [1, 2, 3, 4].map((i) => [`stoff${i}@example.com`, `고객${i}`, "", "뉴스레터", i < 3 ? "동의함" : "", i < 3 ? "2026-03-01" : "", "", "", "2026-01-02", "2026-04-01"]));
+    const tk = await mcpToken(W, A, ALL);
+    for (const [stibee_mail, want] of [["on", [2, 0]], ["off", [0, 4]]] as const) {
+      const con = await answer(A, W, (await plan(A, W, file, "")).token, { ...ANS, stibee_mail });
+      const dry = await mcp(tk, "import_contacts_csv", { csv: file, ...ANS, stibee_mail, site_id: W.site });
+      assert.deepEqual([con.numbers.ad_mail, con.numbers.mail_off], want, stibee_mail);
+      assert.deepEqual(dry.body.numbers, con.numbers);
+    }
+  });
+
   await check("[철회 낱말] 수신거부 열의 거부함, 철회 같은 값은 발송 메일을 끄고, 동의안함, 미동의, 모름은 바꾸지 않는다", async () => {
     const W = await mkSpace("wd", A);
     const off = ["거부함", "철회", "철회함", "withdrawn", "withdraw", "revoked", "revoke"], keep = ["동의안함", "미동의", "모름"];
