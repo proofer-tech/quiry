@@ -2,10 +2,11 @@ import "server-only";
 import { z } from "zod";
 import { COL_ROLES, decodeCsv, questionTemplateCsv, readQuestionPlan, templateCsv, warningText, type ImportKind, type TableKind } from "../import-csv";
 import { emitFormPreviewed, formOp, formUndoRefusal } from "../form-ops";
-import { applyAll, belongsTo, buildFormPlan, buildPlan, emitPreviewed, formQuestions, formTemplateCsv, contactFieldNames, convSites, importLocale, IMPORT_PERM, IMPORT_UNDO_MS, isFail, tokenOk, undoImport, undoPreview, workspaceTz, type Plan } from "../import";
+import { applyAll, belongsTo, buildFormPlan, buildPlan, emitPreviewed, formQuestions, formTemplateCsv, contactFieldNames, convSites, applySends, emitSendsPreviewed, planSends, sendView, importLocale, IMPORT_PERM, IMPORT_UNDO_MS, isFail, tokenOk, undoImport, undoPreview, workspaceTz, type Plan } from "../import";
 import { askImport } from "../import-ask";
 import { dropPlan, fileHash } from "../import-store";
 import { db, must } from "../db";
+import { sendTemplateCsv } from "../import-send";
 import { canSiteMcp, Forbidden, denied, err, json, logProcessingMcp, mcpCtx, notFound, requireKey, T, tokOf, type Srv, type Tok } from "./guard";
 
 // 데이터 가져오기 MCP 짝. 고객은 콘솔 가져오기 창과 같은 질문과 숫자(askImport, from=lead), 대화와 응답은 같은 계획 함수를 쓰고 반영은 모두 applyAll 이다(계약 docs/import.md 4절).
@@ -90,6 +91,23 @@ async function run(t: Tok, kind: "conversations" | "form_responses", csv: string
   return json({ dry_run: false, import_id: w.counts.import_id, applied: w.counts, ...view });
 }
 
+// 지난 발송. 콘솔과 같은 planSends, applySends 를 쓴다
+async function sendsRun(t: Tok, csv: string, dry: boolean) {
+  const no = requireKey(t, IMPORT_PERM.sends);
+  if (no) return no;
+  const ctx = await mcpCtx(t);
+  if (ctx.workspace.deleted_at) return denied(IMPORT_PERM.sends);
+  const plan = await planSends(t.workspaceId, csv, ctx.locale, "mcp");
+  if ("error" in plan) return err(plan.message);
+  const view = { ...sendView(plan, SKIPS_SHOWN), skips_truncated: plan.skips.length > SKIPS_SHOWN };
+  if (dry) {
+    await emitSendsPreviewed(t.workspaceId, { type: "operator", id: t.accountId }, "mcp", plan);
+    return json({ dry_run: true, ...view });
+  }
+  const { import_id, ...applied } = await applySends(t.workspaceId, t.accountId, "mcp", { ...plan, sha256: fileHash(Buffer.from(csv, "utf8")), file_rows: plan.rows.length + plan.skips.length }, null);
+  return json({ dry_run: false, import_id, applied, ...view });
+}
+
 // 설문 질문 가져오기(설문 만들기). 콘솔 form-import 라우트와 같은 계획 함수(readQuestionPlan)와 같은 만들기 명령(formOp form-import)을 쓴다.
 // 권한은 그 사이트의 form.manage. 만들어진 설문은 비공개이고 24시간 안에 undo_import 로 되돌린다. 이벤트는 SQL 이 낸다.
 async function formImportRun(t: Tok, siteId: string, title: string, csv: string, dry: boolean) {
@@ -142,12 +160,13 @@ export function registerImport(server: Srv) {
   server.registerTool("get_import_template", {
     title: T("mcp.getImportTemplate.title"),
     description: T("mcp.getImportTemplate.description"),
-    inputSchema: z.object({ kind: z.enum(["contacts", "conversations"]).describe(T("mcp.getImportTemplate.param.kind")) }),
+    inputSchema: z.object({ kind: z.enum(["contacts", "conversations", "sends"]).describe(T("mcp.getImportTemplate.param.kind")) }),
   }, async (a, ctx) => {
     const t = tokOf(ctx);
     const no = requireKey(t, IMPORT_PERM[a.kind]);
     if (no) return no;
     const loc = await importLocale(t.workspaceId);
+    if (a.kind === "sends") return { content: [{ type: "text" as const, text: sendTemplateCsv(loc) }] };
     return { content: [{ type: "text" as const, text: templateCsv(a.kind, loc, a.kind === "contacts" ? await contactFieldNames(t.workspaceId) : []) }] };
   });
 
@@ -179,6 +198,12 @@ export function registerImport(server: Srv) {
       site_id: z.string().uuid().optional().describe(T("mcp.importConversationsCsv.param.siteId")),
     }),
   }, async (a, ctx) => run(tokOf(ctx), "conversations", a.csv, a.dry_run, undefined, a.site_id));
+
+  server.registerTool("import_sends_csv", {
+    title: T("mcp.importSendsCsv.title"),
+    description: T("mcp.importSendsCsv.description"),
+    inputSchema: z.object({ csv: z.string().max(CSV_MAX).describe(T("mcp.importSendsCsv.param.csv")), dry_run: z.boolean().default(true).describe(T("mcp.importSendsCsv.param.dryRun")) }),
+  }, async (a, ctx) => sendsRun(tokOf(ctx), a.csv, a.dry_run));
 
   server.registerTool("get_form_import_template", {
     title: T("mcp.getFormImportTemplate.title"),
@@ -224,10 +249,10 @@ export function registerImport(server: Srv) {
       if (pre.void_consents && !t.keys.has("term.write")) return denied("term.write");
       const until = new Date(Date.parse(imp.applied_at ?? imp.created_at) + IMPORT_UNDO_MS).toISOString();
       // 설문은 고객 수가 아니라 지울 설문과 질문 수를 준다(미리 보기의 판정은 같다)
-      if (a.dry_run) return json({ dry_run: true, import_id: imp.id, ...(imp.kind === "form" ? { removed_forms: 1, questions: imp.counts.questions } : pre), until });
+      if (a.dry_run) return json({ dry_run: true, import_id: imp.id, ...(imp.kind === "form" ? { removed_forms: 1, questions: imp.counts.questions } : imp.kind === "sends" ? { remove_sends: imp.counts.sends_created ?? 0 } : pre), until });
       const r = await undoImport(t.workspaceId, t.accountId, imp.id);
       if (imp.plan_token) await dropPlan(t.workspaceId, imp.plan_token); // 멈춘 가져오기를 되돌리면 이어서 할 것이 없다
-      if (imp.kind !== "form") await logProcessingMcp(t, "contact.edit", { type: "import", id: imp.id }, { undo: imp.kind, ...r }); // 설문 되돌리기는 개인정보를 다루지 않는다
+      if (imp.kind !== "form" && imp.kind !== "sends") await logProcessingMcp(t, "contact.edit", { type: "import", id: imp.id }, { undo: imp.kind, ...r }); // 설문과 발송 되돌리기는 개인정보를 다루지 않는다
       return json({ undone: true, import_id: imp.id, ...r });
     } catch (e) {
       const m = (e as Error).message;

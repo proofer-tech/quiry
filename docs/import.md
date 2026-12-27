@@ -352,6 +352,39 @@ DB 는 `20261228090000_import_sends.sql` 하나다. 앱 코드보다 먼저 적�
 `cmd_send_create` 의 `p_from` 과 `cmd_send_test_sent` 는 가져온 발송이면 `send_imported` 로 거절한다.
 
 
+### 콘솔 API
+
+`/api/console/[ws]/import`. 권한은 `send.write` 다. 권한이 없으면 403, 잠긴 워크스페이스는 콘솔의 다른 쓰기와 같이 POST 401(GET 은 리다이렉트)이다. 요금제와 고객 한도는 보지 않는다. 고객 가져오기와 달리 질문, 조각, 이어서 하기가 없다.
+
+| 요청 | 응답 |
+|---|---|
+| `GET ?template=sends` | 템플릿 CSV |
+| `GET ?kind=sends` | `{recent: [{import_id, sends, at, undo_until}]}`. 24시간 안의 반영한 가져오기, 새것부터. 되돌린 것은 없다. "가져온 발송 되돌리기"는 `recent[0]` 을 되돌린다 |
+| `POST ?action=preview&kind=sends&name=` (본문: 파일, `x-gzip: 1` 이면 gzip) | `SendsView` 와 `token`, `file_name`. 읽지 못하면 422 `{error: "empty" \| "missingColumn" \| "tooManyRows", message}`, 10MB 를 넘으면 413 `{error: "too_large", message}` |
+| `POST ?action=apply` `{token}` | `{import_id, n: 0, total: 1, done: true, counts: {sends_created, sends_existing, skipped}, saved}`. `saved` 는 `sends_created` 다. 새로 넣을 것이 없으면 `import_id` 는 null 이다. 올린 사람이 아니면 404, 계획이 없으면 410 `plan_gone` |
+| `POST ?action=cancel` `{token}` | `{ok: true}` |
+| `GET ?skips=<token>` | 건너뛰는 줄 CSV(원래 열과 이유). 반영하면 계획과 함께 지워진다 |
+| `POST ?action=undo_preview` `{import_id}` | `{remove_sends, until}` |
+| `POST ?action=undo` `{import_id}` | `{ok: true, removed_sends}`. 24시간이 지나면 409 `undo_expired`, 이미 되돌렸으면 409 `undo_done` |
+
+```ts
+type SendsView = {
+  count: number; existing: number;               // 가져오는 발송, 이미 있는 발송
+  from: string | null; to: string | null; period: string | null; // "2025. 3. - 2026. 11."
+  avg_open_rate: number | null;                  // 없으면 줄을 보이지 않는다
+  preview: { row: number; subject: string; date: string; recipients: number | null; open_rate: number | null; click_rate: number | null }[]; // 늦은 7개
+  skipped: number; skips: { row: number; reason: string }[];  // 앞 200줄(MCP 는 100줄)
+};
+```
+
+### MCP
+
+- `get_import_template` `{kind: "sends"}`: 템플릿 CSV.
+- `import_sends_csv` `{csv, dry_run}`(기본 true): `{dry_run: true, ...SendsView, skips_truncated}`. 반영하면 `{dry_run: false, import_id, applied: {sends_created, sends_existing, skipped}, ...SendsView, skips_truncated}`. 읽지 못한 파일은 도구 오류다.
+- `undo_import`: 발송 가져오기의 `dry_run` 은 `{dry_run: true, import_id, remove_sends, until}`, 되돌리면 `{undone: true, import_id, removed_sends}` 다.
+
+`import.previewed` 의 payload 는 `{kind: "sends", via, rows, sends_created, sends_existing, skipped}` 다. 미리 보기와 `dry_run` 마다 남긴다.
+
 ## 설문 가져오기의 기록과 되돌리기 (가져오기 3/4, 요구 f6ef7bb1 번호 12, 21, 23)
 
 `20261228120000_import_form.sql` 에 있다. `imports.kind` 는 `form`, 권한 키는 `form.manage` 이고 그 설문의 사이트 범위까지 확인한다. 일반 설문 지우기의 `form.delete` 는 그대로다.

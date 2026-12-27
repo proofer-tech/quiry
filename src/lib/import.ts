@@ -1,9 +1,10 @@
 import "server-only";
-import { IMPORT_UNDO_MS, importOf, writeResult, type StoredPlan } from "./import-store";
+import { IMPORT_UNDO_MS, importOf, writeResult, type StoredPlan, type StoredSend } from "./import-store";
 export { IMPORT_UNDO_MS, tokenOk } from "./import-store";
 import { db, must, readAll, rpc } from "./db";
 import { loadPlanTable } from "./plan-load";
 import { planLimit, type PlanRef } from "./plan-table";
+import { planSendImport, type SendPlan } from "./import-send";
 import { t, type Locale } from "./i18n";
 import { normEmail, normPhone } from "./identity";
 import { IMPORT_LIMITS, isParseError, parseCsv, parseLocalTime, readImport, readSendMail, toCsv, colLabel, type ImportKind, type ParsedFile, type ParsedRow, type TableKind } from "./import-csv";
@@ -17,7 +18,8 @@ import { loadConsentReader, type Answers, type Dropped, type ImportCan, type Set
 // 미리보기는 그 수를 보여 주고 반영은 같은 작업을 조각으로 나눠 cmd_import_chunk 에 넘긴다(한 트랜잭션 단위).
 // 올린 파일과 계획의 보관, 이어서 하기, 파기는 import-store.ts 가 한다.
 
-export const IMPORT_PERM: Record<ImportKind, string> = { contacts: "contact.edit", conversations: "workspace.settings", form_responses: "form.manage" };
+// 지난 발송(sends)은 계획의 모양이 달라 ImportKind 에 넣지 않는다. imports.kind 와 권한에서만 함께 다룬다
+export const IMPORT_PERM: Record<ImportKind | "sends", string> = { contacts: "contact.edit", conversations: "workspace.settings", form_responses: "form.manage", sends: "send.write" };
 const CHUNK = { contacts: 200, messages: 1000, responses: 500 };
 
 type Idents = { emails: string[]; phones: string[] };
@@ -647,7 +649,7 @@ export async function applyAll(ws: string, account: string, via: "console" | "mc
 
 export async function belongsTo(ws: string, importId: string) {
   return must(await db().from("imports").select("id,kind,form_id,status,counts,created_at,applied_at,plan_token").eq("id", importId).eq("workspace_id", ws).maybeSingle()) as
-    { id: string; kind: ImportKind | "form"; form_id: string | null; status: string; counts: Record<string, number>; created_at: string; applied_at: string | null; plan_token: string | null } | null;
+    { id: string; kind: ImportKind | "form" | "sends"; form_id: string | null; status: string; counts: Record<string, number>; created_at: string; applied_at: string | null; plan_token: string | null } | null;
 }
 
 export async function undoImport(ws: string, account: string, importId: string) {
@@ -668,4 +670,40 @@ export async function recentImport(ws: string): Promise<RecentImport | null> {
   if (!x) return null;
   const at = x.applied_at ?? x.created_at;
   return { id: x.id, kind: x.kind, counts: x.counts, at, undoable: Date.now() - Date.parse(at) < IMPORT_UNDO_MS };
+}
+
+// ---- 지난 발송(계약 docs/import.md 5절). 콘솔과 MCP 가 같이 쓴다 ----
+
+// 파일을 읽고 이미 가져온 발송과 맞춘 계획. 읽지 못하면 {error, message}
+export async function planSends(ws: string, text: string, L: Locale, fileName = "") {
+  const existing = await readAll<{ subject: string; sent_at: string }>(() => db().from("sends").select("subject,sent_at").eq("workspace_id", ws).not("import_id", "is", null).is("deleted_at", null), ["id"]);
+  return planSendImport(text, { L, existing, fileName });
+}
+
+// 화면과 MCP 가 받는 모양. skips 는 앞의 cap 줄만 담는다(전부는 ?skips 파일)
+export function sendView(p: SendPlan, cap: number) {
+  return {
+    count: p.count, existing: p.existing, from: p.from, to: p.to, period: p.period, avg_open_rate: p.avg_open_rate,
+    preview: p.preview.map(({ row, subject, date, recipients, open_rate, click_rate }) => ({ row, subject, date, recipients, open_rate, click_rate })),
+    skipped: p.skips.length, skips: p.skips.slice(0, cap).map((s) => ({ row: s.row, reason: s.reason })),
+  };
+}
+
+export async function emitSendsPreviewed(ws: string, actor: { type: string; id: string }, via: "console" | "mcp", p: SendPlan) {
+  await rpc("emit_event", { p_ws: ws, p_type: "import.previewed", p_agg_type: "workspace", p_agg_id: ws, p_actor: actor,
+    p_payload: { kind: "sends", via, rows: p.rows.length + p.skips.length, sends_created: p.count, sends_existing: p.existing, skipped: p.skips.length, visibility: "internal" } });
+}
+
+// 요청 하나로 끝난다. rows 는 읽은 줄 전부다(이미 있는 줄은 DB 가 뺀다). 새로 넣을 것이 없으면 import_id 는 null
+export function applySends(ws: string, account: string, via: "console" | "mcp", p: Pick<StoredSend, "file_name" | "rows" | "skips" | "sha256" | "file_rows">, token: string | null) {
+  return rpc<{ import_id: string | null; sends_created: number; sends_existing: number; skipped: number }>("cmd_import_sends", {
+    p_account: account, p_ws: ws, p_file: p.file_name, p_rows: p.rows, p_skipped: p.skips.length, p_via: via, p_token: token, p_sha256: p.sha256, p_file_rows: p.file_rows,
+  });
+}
+
+// 지금 되돌릴 수 있는 발송 가져오기(24시간 안), 새것부터
+export async function recentSends(ws: string) {
+  const rows = must(await db().from("imports").select("id,counts,applied_at").eq("workspace_id", ws).eq("kind", "sends").eq("status", "applied")
+    .gt("applied_at", new Date(Date.now() - IMPORT_UNDO_MS).toISOString()).order("applied_at", { ascending: false }).limit(100)) as { id: string; counts: { sends_created?: number }; applied_at: string }[];
+  return rows.map((r) => ({ import_id: r.id, sends: r.counts.sends_created ?? 0, at: r.applied_at, undo_until: new Date(Date.parse(r.applied_at) + IMPORT_UNDO_MS).toISOString() }));
 }

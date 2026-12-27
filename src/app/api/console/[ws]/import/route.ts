@@ -6,23 +6,25 @@ import { db, must } from "@/lib/db";
 import { logProcessing } from "@/lib/processing-log";
 import { consentTemplateCsv, decodeCsv, IMPORT_LIMITS, templateCsv, type ImportKind, type TableKind } from "@/lib/import-csv";
 import {
-  applyChunk, belongsTo, buildFormPlan, buildPlan, formQuestions, formTemplateCsv, contactFieldNames, convSites, emitPreviewed, importLocale, IMPORT_PERM, IMPORT_UNDO_MS, isFail, skipsCsv, undoImport, undoPreview, workspaceTz, type ExtraChoice, type PlanOpts,
+  applyChunk, belongsTo, buildFormPlan, buildPlan, formQuestions, formTemplateCsv, contactFieldNames, convSites, emitPreviewed, applySends, emitSendsPreviewed, planSends, recentSends, sendView, importLocale, IMPORT_PERM, IMPORT_UNDO_MS, isFail, skipsCsv, undoImport, undoPreview, workspaceTz, type ExtraChoice, type PlanOpts,
 } from "@/lib/import";
-import { dropDrafts, dropPlan, expiresAt, fileHash, hasConsents, importOf, loadPlan, loadResult, loadSource, openImports, recentImports, savedCount, savePlan, saveSource, tokenOk, type Source } from "@/lib/import-store";
+import { dropDrafts, dropPlan, expiresAt, fileHash, hasConsents, importOf, loadPlan, loadResult, loadSource, openImports, recentImports, savedCount, savePlan, saveSource, tokenOk, type Source, type StoredPlan, type StoredSend } from "@/lib/import-store";
 import { askImport, cleanAnswers, type ImportFrom } from "@/lib/import-ask";
 import { setService } from "@/lib/settings/services";
 import { isTermsName } from "@/lib/import-consent";
 import { t } from "@/lib/i18n";
+import { sendTemplateCsv } from "@/lib/import-send";
 import { logged } from "@/lib/access-log";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 // 가져온 설문(form)은 이 계약 밖이라 kind 가 없는 것으로 본다. 되돌리기는 form-import 라우트가 한다
-const notForm = (k: ImportKind | "form") => (k === "form" ? null : k);
+const notForm = (k: ImportKind | "form" | "sends") => (k === "form" ? null : k);
 const kindOf = (v: unknown): ImportKind | null => (v === "contacts" || v === "conversations" || v === "form_responses" ? v : null);
 const csvHeaders = (name: string) => ({ "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${name}"`, "cache-control": "no-store" });
 const SKIP_SHOWN = 50;
+const SEND_SKIP_SHOWN = 200;
 
 // 미리보기 선택: 파일 전체 사이트와 맞는 필드가 없는 열의 처리. 모르는 값은 무시한다(사이트 id 가 이 워크스페이스 것인지는 계획이 거른다)
 function planOpts(q: URLSearchParams): PlanOpts {
@@ -52,8 +54,10 @@ function planOpts(q: URLSearchParams): PlanOpts {
 //   GET ?open=1&kind= -> {open: 이어서 할 수 있는 것}, POST ?action=undo_preview {import_id} -> 되돌리면 생기는 일
 //   GET ?result=<import_id> -> 줄마다 무엇이 되었는지 CSV(고객). 24시간이 지났거나 되돌렸으면 410
 // 시작 전 계획은 올린 사람만, 시작한 가져오기는 같은 권한이 있는 멤버가 연다
+// 지난 발송(send.write, 계약 docs/import.md 5절): GET ?template=sends, GET ?kind=sends -> {recent}, GET ?skips=<토큰>
+//   POST ?action=preview&kind=sends&name= (본문: 파일), apply {token}, cancel {token}, undo_preview {import_id}, undo {import_id}
 // 설문 응답은 설문 하나(form_id)에 붙는다: 이 워크스페이스의 설문이어야 하고 그 사이트에서 form.manage 가 있어야 한다
-async function guard(params: Promise<{ ws: string }>, kind: ImportKind | null, formId?: string | null): Promise<ConsoleCtx | Response> {
+async function guard(params: Promise<{ ws: string }>, kind: ImportKind | "sends" | null, formId?: string | null): Promise<ConsoleCtx | Response> {
   const { ws } = await params;
   const ctx = await requireAccount(ws);
   if (!kind) return NextResponse.json({ error: "bad_request" }, { status: 400 });
@@ -104,6 +108,12 @@ async function ask(ctx: ConsoleCtx, token: string, src: Source, first: boolean) 
 
 async function GET_(req: Request, { params }: { params: Promise<{ ws: string }> }) {
   const q = new URL(req.url).searchParams;
+  if (q.get("template") === "sends" || q.get("kind") === "sends" && !q.get("open")) {
+    const ctx = await guard(params, "sends");
+    if (ctx instanceof Response) return ctx;
+    if (q.get("template")) return new NextResponse(sendTemplateCsv(await importLocale(ctx.workspace.id)), { headers: csvHeaders(`${ctx.workspace.slug}-import-sends.csv`) });
+    return NextResponse.json({ recent: await recentSends(ctx.workspace.id) }, { headers: { "cache-control": "no-store" } });
+  }
   const tpl = kindOf(q.get("template"));
   if (tpl) {
     const ctx = await guard(params, tpl, q.get("form_id"));
@@ -155,9 +165,9 @@ async function GET_(req: Request, { params }: { params: Promise<{ ws: string }> 
   if (!tokenOk(token)) return NextResponse.json({ error: "bad_request" }, { status: 400 });
   const { ws } = await params;
   const ctx0 = await requireAccount(ws);
-  const plan = await loadPlan(ctx0.workspace.id, token);
+  const plan = (await loadPlan(ctx0.workspace.id, token)) as StoredPlan | StoredSend | null;
   if (!plan) return NextResponse.json({ error: "plan_gone" }, { status: 410 });
-  const ctx = await guard(params, plan.kind, plan.form_id);
+  const ctx = await guard(params, plan.kind, "form_id" in plan ? plan.form_id : null);
   if (ctx instanceof Response) return ctx;
   if (plan.by && plan.by !== ctx.account.id && !(await importOf(ctx.workspace.id, token))) return err("not_found", 404);
   return new NextResponse(skipsCsv(plan, ctx.locale), { headers: csvHeaders(`${ctx.workspace.slug}-import-skipped.csv`) });
@@ -167,6 +177,22 @@ async function POST_(req: Request, { params }: { params: Promise<{ ws: string }>
   try {
     const q = new URL(req.url).searchParams;
     const action = q.get("action");
+    if (action === "preview" && q.get("kind") === "sends") {
+      const ctx = await guard(params, "sends");
+      if (ctx instanceof Response) return ctx;
+      const buf = await readFile(req);
+      if (!buf) return err("too_large", 413, { message: t(ctx.locale, "import.err.tooLarge") });
+      const wsId = ctx.workspace.id;
+      const plan = await planSends(wsId, decodeCsv(buf), ctx.locale, (q.get("name") ?? "").slice(0, 200));
+      if ("error" in plan) return err(plan.error, 422, { message: plan.message });
+      const token = crypto.randomUUID();
+      await savePlan(wsId, token, {
+        kind: "sends", file_name: plan.file_name, header: plan.header, skips: plan.skips, rows: plan.rows,
+        by: ctx.account.id, sha256: fileHash(buf), file_rows: plan.rows.length + plan.skips.length, expires_at: expiresAt(),
+      });
+      await emitSendsPreviewed(wsId, { type: "operator", id: ctx.account.id }, "console", plan);
+      return NextResponse.json({ token, file_name: plan.file_name, ...sendView(plan, SEND_SKIP_SHOWN) });
+    }
     if (action === "preview") {
       const kind = kindOf(q.get("kind"));
       const formId = q.get("form_id");
@@ -227,7 +253,7 @@ async function POST_(req: Request, { params }: { params: Promise<{ ws: string }>
       const { ws } = await params;
       const wsCtx = await requireAccount(ws);
       if (!tokenOk(b.token)) return NextResponse.json({ error: "bad_request" }, { status: 400 });
-      const plan = await loadPlan(wsCtx.workspace.id, b.token);
+      const plan = (await loadPlan(wsCtx.workspace.id, b.token)) as StoredPlan | StoredSend | null;
       if (!plan) {
         // 마지막 조각의 응답을 못 받고 다시 보낸 경우: 계획은 이미 지웠으니 끝난 가져오기의 결과를 준다
         const did = action === "apply" ? await importOf(wsCtx.workspace.id, b.token) : null;
@@ -235,7 +261,17 @@ async function POST_(req: Request, { params }: { params: Promise<{ ws: string }>
         if (imp?.status !== "applied") return NextResponse.json({ error: "plan_gone" }, { status: 410 });
         const ctx = await guard(params, notForm(imp.kind), imp.form_id);
         if (ctx instanceof Response) return ctx;
-        return NextResponse.json({ import_id: imp.id, n: Number(b.n) || 0, total: (imp.counts.chunk ?? 0) + 1, done: true, counts: imp.counts, saved: await savedCount(imp.id) });
+        const saved = imp.kind === "sends" ? imp.counts.sends_created : await savedCount(imp.id);
+        return NextResponse.json({ import_id: imp.id, n: Number(b.n) || 0, total: (imp.counts.chunk ?? 0) + 1, done: true, counts: imp.counts, saved });
+      }
+      if (plan.kind === "sends") {
+        const ctx = await guard(params, "sends");
+        if (ctx instanceof Response) return ctx;
+        if (plan.by !== ctx.account.id) return err("not_found", 404);
+        if (action === "cancel") { await dropPlan(ctx.workspace.id, b.token); return NextResponse.json({ ok: true }); }
+        const { import_id, ...counts } = await applySends(ctx.workspace.id, ctx.account.id, "console", plan, b.token);
+        await dropPlan(ctx.workspace.id, b.token);
+        return NextResponse.json({ import_id, n: 0, total: 1, done: true, counts, saved: counts.sends_created });
       }
       const ctx = await guard(params, plan.kind, plan.form_id);
       if (ctx instanceof Response) return ctx;
@@ -285,7 +321,7 @@ async function POST_(req: Request, { params }: { params: Promise<{ ws: string }>
       if (ctx instanceof Response) return ctx;
       const r = await undoImport(ctx.workspace.id, ctx.account.id, imp.id);
       if (imp.plan_token) await dropPlan(ctx.workspace.id, imp.plan_token); // 멈춘 가져오기를 되돌리면 이어서 할 것이 없다
-      await logProcessing(ctx, "contact.edit", { type: "import", id: imp.id }, { undo: imp.kind, ...r });
+      if (imp.kind !== "sends") await logProcessing(ctx, "contact.edit", { type: "import", id: imp.id }, { undo: imp.kind, ...r }); // 발송 기록에는 개인정보가 없다
       return NextResponse.json({ ok: true, ...r });
     }
     if (action === "undo_preview") {
@@ -296,8 +332,8 @@ async function POST_(req: Request, { params }: { params: Promise<{ ws: string }>
       if (!imp) return err("not_found", 404);
       const ctx = await guard(params, notForm(imp.kind), imp.form_id);
       if (ctx instanceof Response) return ctx;
-      const r = await undoPreview(ctx.account.id, imp.id);
-      return NextResponse.json({ ...r, until: new Date(Date.parse(imp.applied_at ?? imp.created_at) + IMPORT_UNDO_MS).toISOString() });
+      const r = await undoPreview(ctx.account.id, imp.id); // 24시간과 권한을 DB 가 확인한다
+      return NextResponse.json({ ...(imp.kind === "sends" ? { remove_sends: imp.counts.sends_created ?? 0 } : r), until: new Date(Date.parse(imp.applied_at ?? imp.created_at) + IMPORT_UNDO_MS).toISOString() });
     }
     return NextResponse.json({ error: "bad_request" }, { status: 400 });
   } catch (e) {

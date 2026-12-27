@@ -6,6 +6,7 @@ import { t } from "./i18n";
 import type { Plan } from "./import";
 import { batches } from "./import-match";
 import type { ImportFrom, PlanView } from "./import-ask";
+import type { SendRow } from "./import-send";
 
 // 올린 파일과 계획의 보관, 이어서 하기, 파기(계약 docs/import.md 3절). attachments 버킷 <ws>/imports/ 아래:
 //   <토큰>.src  올린 파일과 답(답을 바꿀 때 파일을 다시 올리지 않으려고 둔다)
@@ -21,6 +22,8 @@ export const fileHash = (buf: Buffer) => createHash("sha256").update(buf).digest
 // enable_term: 약관과 동의를 켜겠다고 답했다(시작이 통과한 뒤에 켠다)
 // view: 시작할 때 화면이 보던 질문과 숫자. 시작한 뒤에는 다시 계산하면 수가 달라져서 이것을 그대로 보인다
 export type StoredPlan = Plan & { by?: string; expires_at?: string; sha256?: string; not_ready?: true; enable_term?: true; view?: PlanView };
+// 지난 발송의 계획. 질문도 조각도 없어 모양이 다르다. 올린 사람(by)만 반영하고 취소한다
+export type StoredSend = { kind: "sends"; file_name: string; header: string[]; skips: Plan["skips"]; rows: SendRow[]; by: string; sha256: string; file_rows: number; expires_at: string };
 export type Source = {
   text: string; name: string; from: ImportFrom; site: string | null; answers: unknown;
   by: string; sha256: string; created_at: string; expires_at: string; total: number;
@@ -42,7 +45,7 @@ async function get<T extends { expires_at?: string }>(ws: string, token: string,
 }
 
 export const expiresAt = () => new Date(Date.now() + PLAN_TTL_MS).toISOString();
-export const savePlan = (ws: string, token: string, plan: StoredPlan) => put(`${dir(ws)}/${token}.json`, plan);
+export const savePlan = (ws: string, token: string, plan: StoredPlan | StoredSend) => put(`${dir(ws)}/${token}.json`, plan);
 export const loadPlan = (ws: string, token: string) => get<StoredPlan>(ws, token, "json");
 export const saveSource = (ws: string, token: string, src: Source) => put(`${dir(ws)}/${token}.src`, src);
 export const loadSource = (ws: string, token: string) => get<Source>(ws, token, "src");
