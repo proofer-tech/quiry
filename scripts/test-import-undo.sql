@@ -234,5 +234,9 @@ begin
   assert exists (select 1 from contact_tag_links l join contact_tags t on t.id = l.tag_id where l.contact_id = (ids->>'태그만')::uuid and t.name = 'B태그'), '태그만 채운 고객';
   assert (select name from contacts where id = (ids->>'임시')::uuid) = 'B 풀림', '임시 저장이 풀린 고객';
 
+  -- 1만 명 되돌리기(티켓 b1ac3034): 함수의 시간 제한과 외래 키 색인이 없으면 API 에서 statement timeout 이 난다
+  assert (select 'statement_timeout=55s' = any(proconfig) from pg_proc where oid = 'public.cmd_import_undo(uuid,uuid)'::regprocedure), '되돌리기의 시간 제한';
+  assert to_regclass('public.contacts_merged_into_idx') is not null and to_regclass('public.contact_identities_contact_idx') is not null, '고객 삭제 색인';
+
   raise notice 'import undo ok';
 end $$;

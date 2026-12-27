@@ -52,6 +52,7 @@
 되돌리기:
 
 - `cmd_import_undo(p_account, p_import)`: running 과 applied 모두 된다. 24시간은 `coalesce(applied_at, created_at)` 부터다. 새 고객을 남기는 조건과 이전 값으로 돌리는 규칙은 번호 27 이다. 되돌릴 동의가 있으면 `term.write` 도 확인한다(없으면 `forbidden:term.write`, 미리 보기도 같다).
+- 되돌리기는 요청 하나로 끝낸다. API 역할의 `statement_timeout`(8초)으로는 1만 명을 되돌리지 못해 함수에 `statement_timeout = 55s` 를 두고, 고객 삭제의 외래 키 색인 `contacts_merged_into_idx`, `contact_identities_contact_idx` 를 같은 마이그레이션에서 만든다.
   - 남기는 새 고객: 합쳐졌거나, 합쳐 받았거나, 기기가 붙었거나, 가져오기 밖의 대화나 응답(임시 저장 응답 제외)이 있거나, `send_recipients` 가 `queued`, `sending`, `sent` 이거나, 이 가져오기의 것이 아닌 유효한 동의 이력이 있거나, `imported` 가 아닌 `contact.updated`, `contact.tags_changed`, `contact.fields_changed`, `contact.send_pref_changed` 이벤트가 있거나, 되돌리지 않은 다른 가져오기가 값을 채운(`import_contacts.outcome` 이 `filled` 나 `undraft`, `same` 은 아님) 고객. 남는 고객의 태그, 사이트, 추가 필드 값은 그대로 둔다.
   - 지우는 새 고객의 동의 이력은 지금 고객을 지울 때처럼 `consent_events` 에 남는다.
   - 반환에는 지금 키에 `voided_consents` 가 더 있다. `revert_contacts` 와 `reverted_contacts` 는 `import_contacts` 가 `same` 인 고객을 세지 않는다.

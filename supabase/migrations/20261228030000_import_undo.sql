@@ -5,6 +5,11 @@
 --   20261223070000 의 cmd_import_undo 를 다시 적용하고,
 --   drop function public.cmd_import_undo_preview(uuid, uuid), public.import_undo_check(uuid, imports), public.import_undo_events(imports),
 --     public.import_undo_remove(imports), public.import_undo_revert(imports);
+--   drop index public.contacts_merged_into_idx, public.contact_identities_contact_idx;
+
+-- 고객을 지울 때 외래 키 확인이 두 표를 고객마다 통째로 훑는다. 색인이 없으면 1만 명 되돌리기가 1분을 넘는다(티켓 b1ac3034).
+create index if not exists contacts_merged_into_idx on public.contacts (merged_into) where merged_into is not null;
+create index if not exists contact_identities_contact_idx on public.contact_identities (contact_id);
 
 -- 되돌리기와 미리 보기가 함께 쓰는 판정. 모두 읽기만 한다.
 -- 이 가져오기가 넣고 아직 되돌리지 않은 동의 이력. import_id 열이 생기기 전에 가져온 것은 meta 로 찾는다.
@@ -69,10 +74,11 @@ begin
     'void_consents', (select count(*) from import_undo_events(i)));
 end $$;
 
+-- 요청 하나로 끝내는 함수라 API 역할의 기본 statement_timeout(8초)으로는 큰 가져오기를 되돌리지 못한다. PostgREST 가 함수의 설정을 호출 전에 적용한다
 create or replace function public.cmd_import_undo(p_account uuid, p_import uuid) returns jsonb
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public set statement_timeout = '55s' as $$
 declare
-  i imports; r record; c contacts; k text; v_remove uuid[]; v_revert uuid[]; v_ids bigint[]; v_status jsonb := '{}'; v_memo text; v_add text; p int;
+  i imports; r record; c contacts; k text; v_remove uuid[]; v_revert uuid[]; v_ids bigint[]; v_memo text; v_add text; p int;
   n_msg int; n_conv int := 0; n_con int := 0; k_conv int := 0; k_con int := 0; n_resp int := 0; n_links int := 0; n_vals int := 0; n_sites int := 0; n_tags int := 0; n_defs int := 0; n_off int := 0; n_void int := 0;
   v_actor jsonb := jsonb_build_object('type', 'operator', 'id', p_account);
 begin
@@ -91,14 +97,15 @@ begin
   get diagnostics n_void = row_count;
   perform set_config('quiry.import_undo', '', true);
   perform set_config('quiry.consent_cmd', '', true);
-  for r in select distinct contact_id, item_id from consent_events where id = any(v_ids) loop
-    v_status := v_status || jsonb_build_object(r.contact_id::text || r.item_id::text, coalesce(consent_recompute(i.workspace_id, r.contact_id, r.item_id), 'none'));
-  end loop;
-  for r in select id, contact_id, item_id from consent_events where id = any(v_ids) order by id loop
-    perform emit_event(i.workspace_id, 'consent.voided', 'contact', r.contact_id, v_actor,
-      jsonb_build_object('item_id', r.item_id, 'event_id', r.id, 'import_id', i.id, 'status', v_status->>(r.contact_id::text || r.item_id::text),
-        'imported', true, 'visibility', 'internal'));
-  end loop;
+  -- 고객과 항목마다 한 번 다시 계산하고, 되돌린 이력마다 이벤트를 낸다. 상태를 jsonb 에 쌓으면 건수의 제곱으로 느려진다
+  with s as materialized (
+    select x.contact_id, x.item_id, coalesce(consent_recompute(i.workspace_id, x.contact_id, x.item_id), 'none') as status
+    from (select distinct contact_id, item_id from consent_events where id = any(v_ids)) x
+  )
+  select count(emit_event(i.workspace_id, 'consent.voided', 'contact', q.contact_id, v_actor,
+      jsonb_build_object('item_id', q.item_id, 'event_id', q.id, 'import_id', i.id, 'status', q.status, 'imported', true, 'visibility', 'internal')))
+    into p
+    from (select e.id, e.contact_id, e.item_id, s.status from consent_events e join s using (contact_id, item_id) where e.id = any(v_ids) order by e.id) q;
 
   -- 이미 있던 고객: 가져오기가 바꾼 값만, 지금도 그 값일 때 이전 값으로 돌린다. 임시 저장은 값이 비면 트리거가 되돌린다.
   for r in select * from import_changes where import_id = i.id loop
