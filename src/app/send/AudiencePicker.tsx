@@ -72,8 +72,10 @@ export default function AudiencePicker({ ws, T, audience, onClose, onApply }: { 
   }, [ws, mode, ready, cond, pick, view, q, page]);
 
   // 팝오버의 값과 값마다 사람 수(고른 draft 기준). 칩의 이름도 여기서 얻는다
+  // 서버 액션은 부른 차례대로 처리되므로, 표가 처음 오기 전에 부르면 표가 이 조회 뒤로 밀린다
+  const tabled = data !== null || failed;
   useEffect(() => {
-    if (mode !== "contacts") return;
+    if (mode !== "contacts" || !tabled) return;
     let live = true;
     const h = setTimeout(async () => {
       const r = await condOptionsAction(ws, pop ? draft : cond);
@@ -82,7 +84,7 @@ export default function AudiencePicker({ ws, T, audience, onClose, onApply }: { 
       setNames((n) => ({ ...n, ...Object.fromEntries([...r.data.groups.site, ...r.data.groups.tag, ...r.data.groups.field].map((i) => [i.v, i.label ?? i.v])) }));
     }, pop ? 200 : 0);
     return () => { live = false; clearTimeout(h); };
-  }, [ws, mode, pop, draft, cond]);
+  }, [ws, mode, tabled, pop, draft, cond]);
 
   const rows = data?.rows ?? [];
   // 머리 체크박스의 기준은 쪽이 아니라 필터 전체(조건, 탭, 검색어)다
