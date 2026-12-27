@@ -168,7 +168,7 @@ const EN: Record<string, string> = {
   "동의가 없거나 수신을 거부한 사람, 반송된 주소는 보내기 전에 빠져요": "People without consent, unsubscribes, and bounced addresses are removed before sending",
   "누르면 바로 끝나는 수신 거부, 거부한 기록은 고객에 남아요": "One-click unsubscribe, recorded on the customer",
   "광고 메일은 제목 앞 (광고)와 메일 아래 보내는 쪽 회사 정보": "Ad emails get (광고), Korean for \"advertisement\", before the subject and your company details at the bottom",
-  "밤 9시부터 아침 8시까지는 야간 광고에 동의한 사람에게만": "From 9 PM to 8 AM Korea time, ads go only to people who agreed to night-time ads",
+  "밤 9시부터 아침 8시까지는 야간 광고에 동의한 사람에게만 (법이 아닌 quiry 정책)": "From 9 PM to 8 AM Korea time, ads go only to people who agreed to night-time ads (quiry policy, not law)",
   "처음 보내는 광고는 보내는 쪽 책임을 한 번 확인": "Before your first ad, you confirm the sender's responsibility once",
   "언제 어느 버전에 동의했는지 quiry 약관과 동의에 남아요": "quiry Terms and consent records when each person agreed, and to which version",
   "동의 처리 결과 통지와 2년 재확인 메일은 Business에서 자동으로": "Consent result notices and two-year reconfirmation emails are automatic on Business",
@@ -255,8 +255,8 @@ const EN: Record<string, string> = {
   "quiry 약관과 동의에서 동의 문구를 버전으로 관리하고, quiry 설문과 문의 위젯, 사이트 동의 체크로 받습니다. 고객마다 언제 어느 버전에 동의했는지 남습니다. 광고를 보내려면 약관과 동의를 함께 켭니다.":
     "quiry Terms and consent keeps versions of your consent text, and you collect consent through quiry surveys, the inquiry widget, or a checkbox on your site. Each customer's record shows when they agreed and to which version. Turn on Terms and consent to send ads.",
   "밤에도 광고를 보낼 수 있나요?": "Can I send ads at night?",
-  "밤 9시부터 아침 8시 사이에는 야간 광고에도 따로 동의한 사람에게만 갑니다. 예약 시각이 이 시간대라면 아침으로 미루거나 야간 동의가 없는 사람을 빼고 보낼 수 있습니다.":
-    "Between 9 PM and 8 AM Korea time, ads go only to people who also agreed to night-time ads. If your scheduled time falls in that window, you can move it to the morning or send without the people who haven't agreed.",
+  "밤 9시부터 아침 8시 사이에는 야간 광고에도 따로 동의한 사람에게만 갑니다. 예약 시각이 이 시간대라면 아침으로 미루거나 야간 동의가 없는 사람을 빼고 보낼 수 있습니다. 메일의 야간 제한은 법이 아니라 quiry 정책입니다.":
+    "Between 9 PM and 8 AM Korea time, ads go only to people who also agreed to night-time ads. If your scheduled time falls in that window, you can move it to the morning or send without the people who haven't agreed. The night limit for email is a quiry policy, not a legal rule.",
   "우리 도메인이 꼭 있어야 하나요?": "Do I need my own domain?",
   "네. 고객에게 가는 메일은 인증한 우리 도메인 주소로만 나갑니다. 인증 전에도 작성 중인 메일을 워크스페이스 멤버에게 시험 발송할 수 있고, 크레딧은 빠지지 않습니다.":
     "Yes. Email to customers goes out only from an address on a domain you've verified. Before verifying, you can still send a test of your draft to workspace members, and it uses no credits.",
