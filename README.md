@@ -144,7 +144,7 @@ pnpm dev                     # http://localhost:3030 (quiry 설문: http://form.
 |---|---|
 | `pnpm typecheck` | 타입 검사 |
 | `pnpm build` | 로더를 줄이고 앱을 빌드합니다 |
-| `pnpm i18n:check` | 사전 밖 한글 문구 줄이 기준값보다 늘면 실패합니다(랜딩 본문은 제외) |
+| `pnpm i18n:check` | 사전 밖 한글 리터럴 줄이 기준값보다 늘거나 제외 파일의 허용 줄 수를 넘으면 실패합니다(주석과 랜딩 본문은 세지 않음) |
 | `pnpm test:locale` | 언어 고르기 규칙 시험 |
 
 구현은 dira 티켓으로 하고, 화면은 `design/snapshot/` 의 보드와 같아야 합니다. main 에 합치면 운영으로 배포됩니다.
