@@ -4,7 +4,7 @@ import { t, type Locale } from "./i18n";
 
 export type TableKind = "contacts" | "conversations"; // 열이 고정인 가져오기. 설문 응답(form_responses)은 설문 질문이 열이라 import.ts 가 따로 읽는다
 export type ImportKind = TableKind | "form_responses";
-export const IMPORT_LIMITS = { bytes: 10 * 1024 * 1024, contacts: 10_000, messages: 50_000, responses: 5_000, questions: 200 };
+export const IMPORT_LIMITS = { bytes: 10 * 1024 * 1024, contacts: 10_000, messages: 50_000, responses: 5_000, sends: 5_000, questions: 200 };
 
 // 열 키. 머리글 문구는 사전의 import.col.<종류>.<키> (ko, en 모두 받는다)
 export const IMPORT_COLS = {
@@ -38,6 +38,7 @@ const ALIASES: Record<string, string[]> = {
 const OLD_HEADERS: Record<string, string[]> = { "contacts.external_id": ["외부 ID", "External ID"], "conversations.external_id": ["고객 외부 ID", "Customer external ID"] };
 
 export const colLabel = (kind: TableKind, col: string, locale: Locale) => t(locale, `import.col.${kind}.${col}`);
+export const normHeader = (s: string) => norm(s);
 const norm = (s: string) => s.replace(/^﻿/, "").normalize("NFC").toLowerCase().replace(/[\s_\-()（）]/g, "");
 
 // ---- 고객 파일의 열 자리 ----
@@ -148,7 +149,7 @@ export const csvCell = (v: unknown) => {
   return ['"', ",", "\n", "\r"].some((ch) => s.includes(ch)) ? `"${s.replaceAll('"', '""')}"` : s;
 };
 // csvCell 이 수식 막기로 붙인 ' 를 뗀다. 내려받은 파일을 다시 올려도 값이 그대로다
-const unguard = (s: string) => (/^'[=+\-@\t\r]/.test(s) ? s.slice(1) : s);
+export const unguard = (s: string) => (/^'[=+\-@\t\r]/.test(s) ? s.slice(1) : s);
 export const toCsv = (rows: unknown[][]) => "﻿" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 
 // 템플릿: UTF-8 BOM, 워크스페이스 언어 머리글, "(예시)" 로 시작하는 예시 두 줄
@@ -186,7 +187,7 @@ export type Stibee = { at: number | null; memo: Set<number>; ad: number; adAt: n
 export type ParsedFile = { header: string[]; cols: Record<string, number>; rows: ParsedRow[]; cells: Map<number, string[]>; extras: { h: string; i: number }[]; columns: ColInfo[]; stibee?: Stibee };
 export type ParseError = { error: "empty" | "missingColumn" | "tooManyRows" | "tooLarge"; columns?: string; limit?: number };
 
-const isSample = (cells: string[]) => {
+export const isSample = (cells: string[]) => {
   const first = (cells.find((c) => c.trim()) ?? "").trim();
   return ["ko", "en"].some((l) => first.startsWith(t(l as Locale, "import.sample.prefix")));
 };

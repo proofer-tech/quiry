@@ -48,6 +48,7 @@ const EXCLUDE = {
   "loader/term.js": [2, BOTH],
   "src/lib/import-csv.ts": [34, DATA],
   "src/lib/import-consent.ts": [3, DATA],
+  "src/lib/import-send.ts": [8, DATA],
   "src/lib/contact-consent.ts": [2, DATA],
   "src/lib/send-blocks.ts": [5, LAW],
   "src/app/send/Composer.tsx": [1, LAW],
