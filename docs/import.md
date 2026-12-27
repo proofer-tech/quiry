@@ -121,6 +121,22 @@ type ConsentPlan = {
 - 거부한 날을 읽을 수 없거나 오늘보다 뒤여도 거부는 빼지 않는다. 날이 없는 거부처럼 가져온 시각을 쓰고 `at_missing: true` 다. 스티비는 그 전에 마지막 업데이트일을 본다.
 - 동의를 뺄 때(권한, 서비스, 사이트, 채널을 모름) 메일의 거부와 채널을 모르는 거부는 `mail_off` 로 남긴다. 문자의 거부는 메일을 끄지 않는다.
 
+질문과 숫자(`src/lib/import-ask.ts`). 콘솔과 MCP 가 이 함수 하나를 쓴다.
+
+```ts
+askImport({ ws, text, name?, L, tz?, answers?, can, from?, site? }): Promise<{ plan: Plan; view: Omit<PlanView, "token" | "expires_at"> } | PlanFail>
+```
+
+- `answers` 는 받은 값 그대로 넘긴다. 함수가 `cleanAnswers` 로 아는 모양만 남긴다. `site` 는 from=term 일 때만 쓴다.
+- 반영할 계획은 `plan` 이고 `cmd_import_begin` 의 `p_new` 는 `plan.summary.contacts_created` 다. 임시 저장(draft) 고객은 이름, 회원 번호, 이메일, 휴대폰이 모두 없어 파일의 고객과 맞을 수 없으므로 새 고객 수에 따로 더할 것이 없다.
+- 답하지 않은 질문은 그럴듯한 값을 가정해 대상 수를 센다. 그 답에 달린 숫자(`consents_saved`, `consents_existing`, `ad_mail`, `ad_sms`, `opted_out`, `old_consents`)는 null 이다. `terms` 는 `enable_term` 을 답하기 전에만 null 이다. 따라서 `ready` 가 거짓인 계획은 반영하지 않는다.
+- `consents_saved` 는 새로 저장하는 동의(granted)이고 이력으로만 남는 것도 센다. 철회는 세지 않는다.
+- 이용약관 동의는 동의한 날이 비면 가입일을 쓴다. 동의한 날 질문은 광고 수신 등 나머지 동의만 묻는다(지금 화면의 방식은 그대로 뺀다).
+- 스티비 파일을 수신 거부한 사람의 것으로 답하면 동의한 날을 묻지 않고, 날이 빈 광고 동의는 뺀다.
+- `consented_only` 는 저장할 동의가 있는 고객을 남긴다. 이미 있는 고객의 거부(철회, 발송 메일 끄기)는 한도에 세지 않고 빠지면 광고가 계속 나가므로 함께 남긴다.
+- `ready` 는 남은 필수 질문과 오류가 없고, 한도 안이고, 저장할 것이 있을 때 참이다.
+- `columns[].to` 는 `answers.columns` 에 넣는 자리 값이다. 어디에 넣을지 모르는 열과 추가 필드로 가는 열은 `extra` 이고 `to_label` 이 지금 갈 곳이다.
+
 질문 순서: `site`, `enable_term`, `stibee_mail`, `ad_channel`, `no_date`, `terms`, `extra:<열 이름>`. 조건은 번호 15, 23 이고, `enable_term` 이 `skip` 이면 동의 질문(`ad_channel`, `no_date`, `terms`)은 나오지 않는다. 답하지 않은 필수 질문은 `ready: false` 로 막는다.
 
 지금 화면(다음 장까지)과의 호환: 지금의 `preview` 는 질문을 하지 않는 방식(`legacy`)으로 부른다. 이때 `no_date` 는 `drop`, `enable_term` 은 `skip`, `terms` 는 `none`, `extra` 는 지금 기본값(건너뛰기)이고 `ready` 로 막지 않는다. 사이트를 모르면 동의를 빼고 고객만 가져온다. 스티비 파일에서 사이트를 고르지 않으면 지금처럼 `import_blocked`(site_missing)이고, 항목이 없는 것은 더는 막지 않고 만든다. 동의를 뺀 줄은 이유와 함께 `skips` 목록에도 넣고(`imported: true`), 가져오기 기록의 건너뛴 수에는 세지 않는다. 약관과 동의가 꺼져 있거나 권한이 없어 뺀 줄도 이 목록에 있다. 동의를 뺄 때의 동의 열과 가입일 열은 지금처럼 새 필드나 메모로 고를 수 있다.
@@ -172,7 +188,7 @@ type Numbers = {                          // null 은 답을 기다리는 숫자
 
 - `limit.max` 가 null 이면 한도가 없다. `consented_only` 는 저장할 동의가 있는 고객만 가져오면 한도에 들어갈 때만 채운다.
 - `ad_mail`, `ad_sms` 는 가져온 뒤 그 항목이 동의 상태인 고객 수다. 거부를 그대로 둔 고객은 빼고 `opted_out` 에 센다.
-- 오류 코드: `terms_date_not_before_current`(지금 쓰는 문구보다 앞선 날짜가 아님), `terms_date_future`. 문장은 번호 20 을 그대로 쓴다. 이미 있는 같은 문구(시행일과 본문이 같음)는 날짜를 따지지 않고 그대로 쓴다.
+- 오류 코드: `terms_date_not_before_current`(지금 쓰는 문구보다 앞선 날짜가 아님), `terms_date_future`, `terms_text_incomplete`(문구나 날짜가 비었거나 날짜가 아님). 문장은 번호 20 을 그대로 쓴다. 이미 있는 같은 문구(시행일과 본문이 같음)는 날짜를 따지지 않고 그대로 쓴다.
 - 보관: `attachments` 버킷 `<ws>/imports/<token>.src`(올린 파일과 답), `<token>.json`(계획), `<import_id>.result.csv`(결과). 원본과 계획은 반영을 마치거나 취소하면 바로, 아니면 24시간 뒤에 지운다. 결과는 24시간 뒤에 지운다.
 - 약관과 동의 켜기: 연동 화면의 저장 동작을 공통 함수로 꺼내 쓴다(`workspaces.settings.services`, 이벤트 `workspace.services_updated`, 권한 `workspace.settings`). `cmd_import_begin` 이 통과한 뒤, 0번 조각 전에 켠다. 되돌려도 끄지 않는다.
 

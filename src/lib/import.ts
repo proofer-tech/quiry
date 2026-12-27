@@ -42,7 +42,17 @@ export type ContactColTo = "name" | "email" | "phone" | "external_id" | "memo" |
 export type ContactPreview = { stibee?: { mail: "on" | "off" | null; ask: boolean; consent: number; no_date: number; blocked: "site" | null; ad: string[] }; cols: { header: string; to: ContactColTo; field?: string }[]; consents?: number; items_new?: string[]; opted_out?: number; mail_off?: number; new_tags: number; new_tag_names: string[]; unmatched_cols: string[]; site_missing: { row: number; value: string }[]; site_missing_total: number; site: string | null };
 export type ExtraChoice = "field" | "memo" | "skip";
 // answers: 질문의 답(계약 docs/import.md 2절). 주지 않으면 질문하지 않는 지금 화면의 방식이다. can: 올린 사람의 권한
-export type PlanOpts = { answers?: Answers; can?: ImportCan; mail?: "on" | "off" | null; site?: string | null; extra?: Record<string, ExtraChoice>; extraDefault?: ExtraChoice }; // site: 파일 전체 사이트 id, extra: 맞는 필드가 없는 열 이름 -> 처리(기본 건너뛰기)
+// probe: 질문과 숫자(import-ask.ts)가 계획을 만들며 알게 된 것을 받는다. 계획에는 담지 않는다
+export type PlanOpts = { answers?: Answers; can?: ImportCan; mail?: "on" | "off" | null; site?: string | null; extra?: Record<string, ExtraChoice>; extraDefault?: ExtraChoice; probe?: (p: PlanProbe) => void }; // site: 파일 전체 사이트 id, extra: 맞는 필드가 없는 열 이름 -> 처리(기본 건너뛰기)
+export type ContactXCol = { h: string; i: number; def?: FieldDef; to: "field" | "new_field" | "memo_append" | "skip" };
+export type PlanProbe = {
+  file: ParsedFile; xcols: ContactXCol[];
+  person: Map<number, string>; // 가져오는 줄 -> 사람(기존 고객 id 나 새 고객 ref)
+  existing: Set<ConsentOp>;    // DB 가 이미 있다고 넣지 않을 동의
+  noDate: Set<number>;         // 동의했지만 동의한 날이 빈 광고 수신 줄
+  noConsent: Set<number>; mailOff: Set<number>; // 동의를 뺀 줄, 발송 메일 안 받음으로 적힌 줄
+  itemInfo: (ref: string) => { key: string | null; terms: boolean };
+};
 export type Summary = { contact?: ContactPreview; first?: FirstConv; locked_conversations?: number; kind: ImportKind; rows: number; new: number; updated: number; skipped: number; locked: number; conversations: number; messages: number; contacts_created: number; responses?: number; form_cols?: { mapped: string[]; unmapped: string[]; time: boolean }; first_resp?: { at: string; name: string | null; answers: { label: string; value: string }[] } };
 // no_consent: 동의 없이 가져오는 고객. dropped: 동의를 통째로 뺀 이유. no_date: 동의했지만 날짜가 빈 고객 줄 수. opted_out: 전에 거부해 이력으로만 남는 고객 수
 export type ConsentPlan = { no_consent: { row: number; reason: string }[]; items_new: string[]; texts_new: number; dropped: Dropped | null; ad_unknown: boolean; no_date: number; opted_out: number };
@@ -102,21 +112,20 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
   // 추가 필드 이름과 같은 열은 그 필드가 먼저다
   const known0 = new Set(Object.values(file.cols));
   const consentCols = file.columns.filter((c) => known0.has(c.i) || !defBy.has(lc(c.header)));
-  const cr = await loadConsentReader({ ws, file, columns: consentCols, L, tz, answers: ans, can: opts.can ?? { term: false, settings: false }, fileSite: consentSite });
+  const cr = await loadConsentReader({ ws, file, columns: consentCols, L, tz, answers: ans, can: opts.can ?? { term: false, settings: false }, fileSite: consentSite, joinTerms: !legacy });
   // 동의로 읽는 열은 처리를 묻지 않는다. 지금 화면에서는 동의를 뺄 때와, 쓰지 않는 가입일을 지금처럼 고를 수 있게 둔다
   const roleOf = new Map(consentCols.map((c) => [c.i, c.role]));
   const askable = (i: number) => { const role = roleOf.get(i) ?? "extra"; return role === "extra" || (legacy && (cr.dropped !== null || role === "joined_at")); };
   const isConsentCol = (i: number) => /^(ad|ad_at|ad_off_at|terms|terms_at|consent_.+)$/.test(roleOf.get(i) ?? "");
   // 이름을 모르는 열: 추가 필드 이름과 맞으면 그 필드, 아니면 고른 처리(새 필드, 메모에 붙이기, 건너뛰기. 기본은 건너뛰기)
-  type XCol = { h: string; i: number; def?: FieldDef; to: "field" | "new_field" | "memo_append" | "skip" };
-  const xcols: XCol[] = file.extras.filter((e) => defBy.has(lc(e.h)) || askable(e.i)).map((e) => {
+  const xcols: ContactXCol[] = file.extras.filter((e) => defBy.has(lc(e.h)) || askable(e.i)).map((e) => {
     const def = defBy.get(lc(e.h));
     if (def) return { ...e, def, to: "field" as const };
     const pick = ans.extra?.[e.h] ?? opts.extra?.[e.h] ?? opts.extraDefault ?? "skip";
     if (file.stibee?.memo.has(e.i)) return { ...e, to: "memo_append" as const };
     return { ...e, to: pick === "field" && e.h.length <= 40 ? "new_field" as const : pick === "skip" ? "skip" as const : "memo_append" as const };
   });
-  const noConsent = new Map<number, string>(), noDateRows = new Set<number>();
+  const noConsent = new Map<number, string>(), noDateRows = new Set<number>(), offRows = new Set<number>(), person = new Map<number, string>();
   const siteMissing: { row: number; value: string }[] = [];
   for (const p of file.rows) {
     const w = whoOf(p.v, L);
@@ -170,6 +179,7 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
     if (cs.reasons.length) noConsent.set(p.row, cs.reasons.join(" / "));
     else if (legacy && cs.dropped) noConsent.set(p.row, t(L, cr.dropped === "term_off" ? "import.noConsent.termOff" : "import.noConsent.noPermission"));
     if (cs.no_date) noDateRows.add(p.row);
+    if (x.mail_off) offRows.add(p.row);
     ok.push({ p, w, memo, x });
   }
   const idx = await loadIndex(ws, { emails: ok.flatMap((x) => x.w.emails), phones: ok.flatMap((x) => x.w.phones), ext: ok.flatMap((x) => x.w.ext ? [x.w.ext] : []) });
@@ -179,16 +189,24 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
     const name = p.v.name || null, memo = memo0 || null;
     const r = idx.match(w, name, L);
     if (isBad(r)) { skips.push(skipOf(file, p, r.bad)); continue; }
-    if (!r) { const c = createContact(idx, w, name, memo); order.add(c); addExtras(c, x, undefined); continue; }
+    if (!r) { const c = createContact(idx, w, name, memo); order.add(c); person.set(p.row, c.id); addExtras(c, x, undefined); continue; }
     const m = mergeInto(idx, r, w, name, memo, L);
     if (isBad(m)) { skips.push(skipOf(file, p, m.bad)); continue; }
     addExtras(r, x, r.op ? undefined : known.get(r.id));
     order.add(r);
+    person.set(p.row, r.id);
   }
-  const ops: Op[] = [...order].map((r) => r.op ?? (r.upd ? { ...r.upd, fill: true } : { t: "c_same", id: r.id }));
-  const optedOut = await cr.markPast(ops, (id) => !!known.get(id)?.mailOff);
+  let ops: Op[] = [...order].map((r) => r.op ?? (r.upd ? { ...r.upd, fill: true } : { t: "c_same", id: r.id }));
+  let { optedOut, existing } = await cr.markPast(ops, (id) => !!known.get(id)?.mailOff);
+  if (ans.consented_only) { // 동의한 고객만. 계획과 숫자가 모두 남은 고객의 것이 된다
+    const kept = new Set<string>();
+    ops = ops.filter((o) => isConsented(o) && !!kept.add(o.t === "c_new" ? o.ref : (o as { id: string }).id));
+    for (const [row, who] of person) if (!kept.has(who)) { person.delete(row); noConsent.delete(row); noDateRows.delete(row); offRows.delete(row); }
+    optedOut = ops.filter((o) => "consents" in o && o.consents?.some((c) => c.history_only)).length;
+  }
   // 고객까지 건너뛴 줄은 동의를 뺀 줄로 다시 세지 않는다
   for (const k of skips) { noConsent.delete(k.row); noDateRows.delete(k.row); }
+  opts.probe?.({ file, xcols, person, existing, noDate: noDateRows, noConsent: new Set(noConsent.keys()), mailOff: offRows, itemInfo: cr.itemInfo });
   const no_consent = [...noConsent].map(([row, reason]) => ({ row, reason })).sort((a, b) => a.row - b.row);
   if (legacy) for (const n of no_consent) skips.push({ row: n.row, reason: t(L, "import.noConsent.kept", { reason: n.reason }), cells: file.cells.get(n.row) ?? [], imported: true });
   skips.sort((a, b) => a.row - b.row);
@@ -214,6 +232,12 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
   if (setup) { if (chunks[0]) chunks[0].unshift(setup); else chunks.push([setup]); }
   const consent: ConsentPlan = { no_consent, items_new, texts_new: setup?.texts.length ?? 0, dropped: cr.dropped, ad_unknown: cr.adUnknown, no_date: noDateRows.size, opted_out: optedOut };
   return { v: 1, kind: "contacts", consent, file_name: fileName, header: file.header, skips, chunks, summary };
+}
+
+// 동의한 고객만 가져오기(consented_only)에 남는 고객. 이미 있는 고객의 거부는 버리면 광고가 계속 나가서 함께 남긴다(기존 고객은 한도에 세지 않는다)
+export function isConsented(o: Op): boolean {
+  if (o.t !== "c_new" && o.t !== "c_upd") return false;
+  return !!o.consents?.some((c) => c.kind === "granted") || (o.t === "c_upd" && (!!o.mail_off || !!o.consents?.length));
 }
 
 // 고객별 잠금은 없어졌다(fd7e3f5c): 1,000명을 넘으면 워크스페이스가 잠길 뿐 새 고객은 그대로 들어간다. 미리보기와 결과의 locked 는 항상 0 이다

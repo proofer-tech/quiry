@@ -16,6 +16,7 @@ import { linkSiteKo, linkSiteEn } from "./i18n-link-site";
 import { sendKo, sendEn } from "./i18n-send";
 import { termKo, termEn } from "./i18n-term";
 import { formResKo, formResEn } from "./i18n-form-res";
+import { importKo, importEn } from "./i18n-import";
 import { familyKo, familyEn } from "./i18n-family";
 import { flbKo, flbEn } from "./i18n-family-landing-b";
 import { formListKo, formListEn } from "./i18n-form";
@@ -9671,8 +9672,8 @@ export const en: Record<string, string> = {
 };
 
 // quiry link 문구는 따로 둔 파일에서 합친다
-Object.assign(ko, linkKo, linkConsoleKo, linkSiteKo, sendKo, termKo, familyKo, flbKo, formListKo, formResKo);
-Object.assign(en, linkEn, linkConsoleEn, linkSiteEn, sendEn, termEn, familyEn, flbEn, formListEn, formResEn);
+Object.assign(ko, linkKo, linkConsoleKo, linkSiteKo, sendKo, termKo, familyKo, flbKo, formListKo, formResKo, importKo);
+Object.assign(en, linkEn, linkConsoleEn, linkSiteEn, sendEn, termEn, familyEn, flbEn, formListEn, formResEn, importEn);
 
 const DICTS: Record<Locale, Record<string, string>> = { ko, en };
 

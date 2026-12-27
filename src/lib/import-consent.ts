@@ -39,6 +39,8 @@ const AD_KEY = { mail: "marketing_email", sms: "marketing_sms" } as const;
 const TERMS = "이용약관";
 const ROLES = new Set(["ad", "ad_at", "ad_off_at", "terms", "terms_at", "consent_at_for", "consent_item", "consent_status", "consent_at", "consent_version"]);
 const nrm = (s: string) => s.normalize("NFC").toLowerCase().replace(/\s+/g, "");
+export const isConsentRole = (role: string) => ROLES.has(role);
+export const isTermsName = (name: string) => nrm(name) === nrm(TERMS);
 
 type Item = { id: string; name: string; template_key: string | null; widget_id: string };
 type Text = { id?: string; ref?: string; version: string; effective_on: string; seq: number; body: string };
@@ -48,7 +50,27 @@ type Want = { key?: AdKey; name: string; ad?: Channel | null };
 type Cell = { v: string; h: string };
 type Read = { kind: "granted" | "withdrawn"; at: string; at_missing?: true; col?: string };
 
-export async function loadConsentReader(a: { ws: string; file: ParsedFile; columns: ColInfo[]; L: Locale; tz: string; answers: Answers; can: ImportCan; fileSite: string | null }) {
+// 광고 열을 채널로 나눈다. 채널을 모르는 열은 답(ad_channel)을 따르고, 채널이 적힌 짝(동의일과 표시)이 있으면 그 채널로 읽는다
+type AdPlan = { want: Want; st?: ColInfo; on?: ColInfo; off?: ColInfo };
+export function adPlans(cols: ColInfo[], channel: Channel | undefined): { ads: AdPlan[]; unknown: boolean } {
+  const of = (role: ColInfo["role"], ch: Channel | null) => cols.find((c) => c.role === role && (c.channel ?? null) === ch);
+  const ads: AdPlan[] = [];
+  const covers = (ch: "mail" | "sms") => channel === ch || channel === "both";
+  for (const ch of ["mail", "sms"] as const) {
+    const own = (r: "ad" | "ad_at" | "ad_off_at") => of(r, ch) ?? of(r, "both");
+    const st = own("ad") ?? (covers(ch) || own("ad_at") || own("ad_off_at") ? of("ad", null) : undefined);
+    const date = (r: "ad_at" | "ad_off_at") => own(r) ?? (st || covers(ch) ? of(r, null) : undefined);
+    const on = date("ad_at"), off = date("ad_off_at");
+    if (st || on || off) ads.push({ want: { key: AD_KEY[ch], name: AD_NAME[AD_KEY[ch]], ad: ch }, st, on, off });
+  }
+  const used = new Set(ads.flatMap((x) => [x.st?.i, x.on?.i, x.off?.i]));
+  const loose = (r: "ad" | "ad_at" | "ad_off_at") => { const c = of(r, null); return c && !used.has(c.i) ? c : undefined; };
+  const unknown = !!(loose("ad") || loose("ad_at") || loose("ad_off_at"));
+  if (unknown) ads.push({ want: { name: "", ad: null }, st: loose("ad"), on: loose("ad_at"), off: loose("ad_off_at") });
+  return { ads, unknown };
+}
+
+export async function loadConsentReader(a: { ws: string; file: ParsedFile; columns: ColInfo[]; L: Locale; tz: string; answers: Answers; can: ImportCan; fileSite: string | null; joinTerms?: boolean }) {
   const { ws, file, L, tz, answers } = a;
   const cols = a.columns.filter((c) => ROLES.has(c.role));
   const pasted = answers.terms === "text" ? answers.terms_texts ?? [] : [];
@@ -98,21 +120,7 @@ export async function loadConsentReader(a: { ws: string; file: ParsedFile; colum
 
   const of = (role: ColInfo["role"], ch?: Channel | null) => cols.find((c) => c.role === role && (ch === undefined || (c.channel ?? null) === ch));
   const joined = a.columns.find((c) => c.role === "joined_at"), ipCol = a.columns.find((c) => c.role === "consent_ip"), pathCol = a.columns.find((c) => c.role === "consent_path");
-  // 광고 열을 채널로 나눈다. 채널을 모르는 열은 답(ad_channel)을 따르고, 채널이 적힌 짝(동의일과 표시)이 있으면 그 채널로 읽는다
-  type AdPlan = { want: Want; st?: ColInfo; on?: ColInfo; off?: ColInfo };
-  const ads: AdPlan[] = [];
-  const covers = (ch: "mail" | "sms") => answers.ad_channel === ch || answers.ad_channel === "both";
-  for (const ch of ["mail", "sms"] as const) {
-    const own = (r: "ad" | "ad_at" | "ad_off_at") => of(r, ch) ?? of(r, "both");
-    const st = own("ad") ?? (covers(ch) || own("ad_at") || own("ad_off_at") ? of("ad", null) : undefined);
-    const date = (r: "ad_at" | "ad_off_at") => own(r) ?? (st || covers(ch) ? of(r, null) : undefined);
-    const on = date("ad_at"), off = date("ad_off_at");
-    if (st || on || off) ads.push({ want: { key: AD_KEY[ch], name: AD_NAME[AD_KEY[ch]], ad: ch }, st, on, off });
-  }
-  const usedAd = new Set(ads.flatMap((x) => [x.st?.i, x.on?.i, x.off?.i]));
-  const loose = (r: "ad" | "ad_at" | "ad_off_at") => { const c = of(r, null); return c && !usedAd.has(c.i) ? c : undefined; };
-  const adUnknown = !!(loose("ad") || loose("ad_at") || loose("ad_off_at"));
-  if (adUnknown) ads.push({ want: { name: "", ad: null }, st: loose("ad"), on: loose("ad_at"), off: loose("ad_off_at") });
+  const { ads, unknown: adUnknown } = adPlans(cols, answers.ad_channel);
 
   function read(p: ParsedRow, site: { id: string | null; missing: string | null }): RowConsent {
     const out: RowConsent = { consents: [], reasons: [], dropped: false, no_date: false };
@@ -127,7 +135,7 @@ export async function loadConsentReader(a: { ws: string; file: ParsedFile; colum
     const ok = (c: Cell | undefined): { iso: string; h: string } | null => { const w = c?.v ? when(c.v) : null; return w && "iso" in w ? { iso: w.iso, h: c!.h } : null; };
 
     // 표시(st), 동의한 날(on), 거부한 날(off)로 동의 하나를 읽는다. 표시 열이 없으면 날짜가 있는 것이 동의다
-    function one(st: Cell | undefined, on: Cell | undefined, off: Cell | undefined): Read | null {
+    function one(st: Cell | undefined, on: Cell | undefined, off: Cell | undefined, terms = false): Read | null {
       let word: Agree | null = null; // 날짜 칸에 날짜 대신 적힌 말
       if (on?.v && !ok(on)) { const w = readAgree(on.v); if (w !== "unknown") { word = w; on = undefined; } }
       const s: Agree = word === "withdrawn" ? "withdrawn" : st ? readAgree(st.v) : word ?? (on?.v ? "yes" : "no");
@@ -141,10 +149,14 @@ export async function loadConsentReader(a: { ws: string; file: ParsedFile; colum
       if (s === "unknown") { why("import.skip.consentStatus", st!.v); return null; }
       if (onAt) return { kind: "granted", at: onAt.iso, col: onAt.h };
       if (on?.v) { why((when(on.v) as { bad: string }).bad, on.v); return null; }
-      out.no_date = true;
-      if (answers.no_date === "drop") return null; // 사람이 빼기를 골랐다: 이유를 남기지 않는다
+      // 이용약관은 가입할 때 동의한 것이라 날짜가 비면 가입일이다. 동의한 날 질문은 광고 수신만 묻는다
+      const auto = terms && !!a.joinTerms;
+      if (!auto) {
+        out.no_date = true;
+        if (answers.no_date === "drop") return null; // 사람이 빼기를 골랐다: 이유를 남기지 않는다
+      }
       const j = cell(joined);
-      if (answers.no_date !== "join" || !j?.v) { why("import.noConsent.noDate"); return null; }
+      if ((!auto && answers.no_date !== "join") || !j?.v) { why("import.noConsent.noDate"); return null; }
       const ja = ok(j);
       if (!ja) { why((when(j.v) as { bad: string }).bad, j.v); return null; }
       return { kind: "granted", at: ja.iso, col: ja.h };
@@ -154,12 +166,12 @@ export async function loadConsentReader(a: { ws: string; file: ParsedFile; colum
     const add = (want: Want, r: Read | null, version = "") => { if (r) found.push({ want, r, version }); };
     for (const x of ads) add(x.want, one(cell(x.st), cell(x.on), cell(x.off)));
     const [ts, ta] = [of("terms"), of("terms_at")];
-    if (ts || ta) add({ name: TERMS }, one(cell(ts), cell(ta), undefined));
+    if (ts || ta) add({ name: TERMS }, one(cell(ts), cell(ta), undefined, true));
     for (const c of cols) if (c.role === "consent_at_for" && c.item) add(named(c.item), one(undefined, cell(c), undefined));
     const [ci, cs, ca, cv] = [cell(of("consent_item")), cell(of("consent_status")), cell(of("consent_at")), cell(of("consent_version"))];
     if (ci || cs || ca) {
       const off = cs && readAgree(cs.v) === "withdrawn"; // 한 줄에 동의 하나인 파일은 시각 열 하나가 철회한 날도 된다
-      const r = one(cs, off ? undefined : ca, off ? ca : undefined);
+      const r = one(cs, off ? undefined : ca, off ? ca : undefined, !!ci && isTermsName(ci.v));
       if (r && !ci?.v) why("import.noConsent.noItem");
       else if (r && ci!.v.length > 80) why("import.skip.consentItem", ci!.v);
       else if (r) add(named(ci!.v), r, cv?.v ?? "");
@@ -207,23 +219,35 @@ export async function loadConsentReader(a: { ws: string; file: ParsedFile; colum
   }
 
   // 전에 거부한 고객의 동의에 history_only 를 표시하고 그 고객 수를 돌려준다. 규칙은 DB 의 cmd_consent 와 같다:
-  // 지금 상태가 그 항목의 철회이거나, 광고 메일 항목인데 발송 메일을 끈 고객. DB 는 이 표시를 읽지 않고 스스로 다시 정한다
-  async function markPast(ops: Op[], mailOff: (id: string) => boolean): Promise<number> {
-    const upd = ops.filter((o): o is Extract<Op, { t: "c_upd" }> => o.t === "c_upd" && !!o.consents?.some((c) => c.kind === "granted"));
-    const off = new Set<string>();
+  // 지금 상태가 그 항목의 철회이거나, 광고 메일 항목인데 발송 메일을 끈 고객. DB 는 이 표시를 읽지 않고 스스로 다시 정한다.
+  // existing 은 DB 가 넣지 않을 동의(같은 고객, 항목, 종류, 시각이 있거나, 시각 없는 철회인데 이미 철회)다
+  async function markPast(ops: Op[], mailOff: (id: string) => boolean): Promise<{ optedOut: number; existing: Set<ConsentOp> }> {
+    const upd = ops.filter((o): o is Extract<Op, { t: "c_upd" }> => o.t === "c_upd" && !!o.consents?.length);
+    const off = new Set<string>(), seen = new Set<string>(), existing = new Set<ConsentOp>();
+    const at = (c: { kind: string }, id: string, item: string, when: string) => `${id}|${item}|${c.kind}|${Date.parse(when)}`;
     for (const b of batches(upd.map((o) => o.id), 100)) {
       const r = must(await db().from("consents").select("contact_id,item_id").eq("workspace_id", ws).eq("status", "withdrawn").in("contact_id", b)) as { contact_id: string; item_id: string }[];
       for (const x of r) off.add(`${x.contact_id}|${x.item_id}`);
+      for (let from = 0; ; from += 1000) {
+        const e = must(await db().from("consent_events").select("contact_id,item_id,kind,occurred_at").eq("workspace_id", ws).in("contact_id", b).is("undone_at", null).order("id").range(from, from + 999)) as { contact_id: string; item_id: string; kind: string; occurred_at: string }[];
+        for (const x of e) seen.add(at(x, x.contact_id, x.item_id, x.occurred_at));
+        if (e.length < 1000) break;
+      }
     }
     const mail = new Set([...slots.values()].filter((s) => s.key === "marketing_email").map((s) => s.id ?? s.ref!));
     let n = 0;
     for (const o of upd) {
       let hit = false;
-      for (const c of o.consents!) if (c.kind === "granted" && (off.has(`${o.id}|${c.item_id}`) || (mail.has(c.item_id ?? c.item_ref!) && mailOff(o.id)))) { c.history_only = true; hit = true; }
+      for (const c of o.consents!) {
+        if (c.item_id && ((c.kind === "withdrawn" && c.at_missing && off.has(`${o.id}|${c.item_id}`)) || seen.has(at(c, o.id, c.item_id, c.at)))) existing.add(c);
+        if (c.kind === "granted" && (off.has(`${o.id}|${c.item_id}`) || (mail.has(c.item_id ?? c.item_ref!) && mailOff(o.id)))) { c.history_only = true; hit = true; }
+      }
       if (hit) n++;
     }
-    return n;
+    return { optedOut: n, existing };
   }
+  // 동의의 항목이 어느 것인지(템플릿 키, 이용약관)
+  const itemInfo = (ref: string) => { const s = [...slots.values()].find((x) => (x.id ?? x.ref) === ref); return { key: s?.key ?? null, terms: !!s && isTermsName(s.name) }; };
 
-  return { has, dropped, adUnknown, read, setup, markPast };
+  return { has, dropped, adUnknown, read, setup, markPast, itemInfo };
 }
