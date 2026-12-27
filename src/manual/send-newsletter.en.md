@@ -108,7 +108,7 @@ Tell the AI tool to go in this order.
 1. Check for a verified domain with `list_send_domains`. If there is none, put the ownership TXT that `add_send_domain` returns into your DNS host and confirm with `check_send_domain`. Then add the DKIM records that appear and check again with `check_send_domain`.
 2. Check with `get_send_settings` that company, address and contact are filled in. If not, fill them with `update_send_settings`.
 3. Give `create_send` the `subject`, `blocks` and `audience`. Block types are `p` `h1` `h2` `quote` `ul` `ol` `img` `btn` `hr` `sp`. `img` needs `alt`, and `btn` needs a `label` and an https `url`. For recipients, give conditions in `cond` of `audience`, or give addresses directly in `emails`.
-4. Ask it to send a test to you or other members with `send_test` first. `send_test` sends only to addresses of members of this workspace. If even one address is not a member's, nothing is sent to anyone and it returns `send_not_member`. There is no limit on the number of members, and no credits are used.
+4. Ask it to send a test to you or other members with `send_test` first. `send_test` sends only to addresses of members of this workspace. If even one address is not a member's, nothing is sent to anyone and it returns `send_not_member`. An invitation that has not been accepted yet counts as not a member. There is no limit on the number of members, and no credits are used.
 5. `schedule_send` without `at` sends right away, and with an ISO 8601 time it schedules. It really sends to customers, so have a person confirm before you ask for it.
 6. After sending, read `delivered`, `opened`, `clicked`, `replied`, `unsubscribed` and clicks by link with `get_send_report`.
 

@@ -108,7 +108,7 @@ AI 도구에는 이 순서로 시켜요.
 1. `list_send_domains`로 인증된 도메인이 있는지 봐요. 없으면 `add_send_domain`이 돌려주는 소유 확인 TXT를 도메인 관리 화면에 넣고 `check_send_domain`으로 확인해요. 그 뒤 나오는 DKIM 값을 넣고 `check_send_domain`으로 다시 확인해요.
 2. `get_send_settings`로 상호, 주소, 연락처가 채워져 있는지 봐요. 비어 있으면 `update_send_settings`로 채워요.
 3. `create_send`에 `subject`, `blocks`, `audience`를 줘요. 블록 종류는 `p` `h1` `h2` `quote` `ul` `ol` `img` `btn` `hr` `sp`예요. `img`는 `alt`가 필수이고 `btn`은 `label`과 https `url`이 필요해요. 받는 사람은 `audience`의 `cond`로 조건을 주거나 `emails`로 주소를 직접 줘요.
-4. `send_test`로 본인이나 다른 멤버에게 먼저 보내 보여 달라고 해요. `send_test`는 이 워크스페이스 멤버의 주소로만 보내요. 멤버가 아닌 주소가 하나라도 섞이면 아무에게도 보내지 않고 `send_not_member`를 돌려줘요. 사람 수 제한은 없고, 크레딧은 빠지지 않아요.
+4. `send_test`로 본인이나 다른 멤버에게 먼저 보내 보여 달라고 해요. `send_test`는 이 워크스페이스 멤버의 주소로만 보내요. 멤버가 아닌 주소가 하나라도 섞이면 아무에게도 보내지 않고 `send_not_member`를 돌려줘요. 초대를 아직 받아들이지 않은 사람의 주소도 멤버가 아닌 주소로 봐요. 사람 수 제한은 없고, 크레딧은 빠지지 않아요.
 5. `schedule_send`는 `at` 없이 부르면 바로 보내고, ISO 8601 시각을 주면 예약해요. 고객에게 실제로 나가는 호출이라서 사람이 확인한 뒤에 시키세요.
 6. 보낸 뒤 `get_send_report`로 `delivered`, `opened`, `clicked`, `replied`, `unsubscribed`와 링크별 클릭을 읽어요.
 

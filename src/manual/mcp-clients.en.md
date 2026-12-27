@@ -44,7 +44,7 @@ Anything you can do in the console, you can also do through MCP. Permissions are
 
 A Send button block (`btn`) can take `color` (for example `#3A79E3`). Invalid values are dropped, and without it the default button color from Send settings is used. Read and change the default with `btn_color` in `get_send_settings` and `update_send_settings`. Button text turns white or black to match the button color.
 
-`send_test` sends a test email only to addresses of members of this workspace. Check the addresses with `list_members`. If even one address is not a member's, nothing goes to anyone and you get a `send_not_member` error. There is no limit on the number of members, and no credits are used.
+`send_test` sends a test email only to addresses of members of this workspace. Check the addresses with `list_members`. If even one address is not a member's, nothing goes to anyone and you get a `send_not_member` error. Someone who has not accepted their invitation yet counts as not a member, even though `list_members` shows them. There is no limit on the number of members, and no credits are used.
 
 `list_send_domains` and `check_send_domain` return a `status` for each DNS record (`success`, `failed`, `pending`). The ownership TXT (`_quiry.<domain>`, `purpose` `ownership`) comes first. Add it and check first; the three DKIM records then appear, and the domain is verified once DKIM passes too. Each domain has `txt_state` and `dkim_state`, and until it is verified `reason` is `txt_unverified` or `dkim_unverified`. MAIL FROM is optional. `check_send_domain` also restarts the MAIL FROM check.
 

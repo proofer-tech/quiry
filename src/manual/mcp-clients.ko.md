@@ -44,7 +44,7 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 
 발송 메일의 버튼 블록(`btn`)에는 `color`(예: `#3A79E3`)를 넣을 수 있어요. 형식이 틀린 값은 버려지고, 비우면 발송 설정의 기본 버튼 색을 써요. 기본 버튼 색은 `get_send_settings`, `update_send_settings`의 `btn_color`로 읽고 바꿔요. 버튼 글자는 버튼 색에 맞춰 흰색이나 검정으로 정해져요.
 
-`send_test`는 이 워크스페이스 멤버의 주소로만 시험 메일을 보내요. 주소는 `list_members`로 확인해요. 멤버가 아닌 주소가 하나라도 섞이면 아무에게도 가지 않고 `send_not_member` 오류가 나요. 사람 수 제한은 없고 크레딧은 빠지지 않아요.
+`send_test`는 이 워크스페이스 멤버의 주소로만 시험 메일을 보내요. 주소는 `list_members`로 확인해요. 멤버가 아닌 주소가 하나라도 섞이면 아무에게도 가지 않고 `send_not_member` 오류가 나요. 초대를 아직 받아들이지 않은 사람은 `list_members`에 나와도 멤버가 아닌 주소로 봐요. 사람 수 제한은 없고 크레딧은 빠지지 않아요.
 
 발송 도메인은 `list_send_domains`, `check_send_domain`이 레코드마다 `status`(`success`, `failed`, `pending`)를 돌려줘요. 소유 확인 TXT(`_quiry.<도메인>`, `purpose`가 `ownership`)가 맨 앞에 와요. 이 TXT를 먼저 넣고 확인하면 DKIM 값 세 줄이 나오고, DKIM까지 통과하면 도메인이 verified예요. 도메인마다 `txt_state`, `dkim_state`가 따로 오고, 인증 전에는 `reason`이 `txt_unverified`나 `dkim_unverified`예요. MAIL FROM은 선택이에요. `check_send_domain`은 MAIL FROM 확인도 다시 시작해요.
 
