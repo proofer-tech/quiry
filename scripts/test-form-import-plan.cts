@@ -117,7 +117,7 @@ const srv = createServer((req, res) => {
 
   // 2-2) 첫 응답의 열마다 파일의 열, 답변, 들어가는 곳
   assert.deepEqual(plan.summary.first_row.map((c: { header: string; value: string; to: string; to_label: string }) => `${c.header}=${c.value}>${c.to}:${c.to_label}`),
-    ["제출 시각=2026-11-20 10:00>submitted:제출", "이름=철수>question:이름", "이메일=a@example.com>question:이메일", "휴대폰=010-1111-2222>question:휴대폰", "만족도=좋음>question:만족도", "관심사=x|y>question:관심사", "메모=안녕>question:메모", "foo=무시>skip:가져오지 않음"]);
+    ["제출 시각=2026. 11. 20. 10:00>submitted:제출", "이름=철수>question:이름", "이메일=a@example.com>question:이메일", "휴대폰=010-1111-2222>question:휴대폰", "만족도=좋음>question:만족도", "관심사=x|y>question:관심사", "메모=안녕>question:메모", "foo=무시>skip:가져오지 않음"]);
 
   // 2-3) 이미 가져온 응답: 시각과 답이 모두 같으면 줄 수만큼만 거른다. 시각이 빈 줄은 시각 없이 저장한 응답과 답만 견준다
   const two = "제출 시각,이름,이메일\r\n2026-11-20 10:00,A,a@example.com\r\n2026-11-20 10:00,A,a@example.com\r\n,B,b@example.com\r\n";

@@ -60,6 +60,9 @@ export type PlanProbe = {
   itemInfo: (ref: string) => { key: string | null; terms: boolean };
 };
 export type Summary = { contact?: ContactPreview; first?: FirstConv; locked_conversations?: number; conversations_existing?: number; limit?: ContactLimit; kind: ImportKind; rows: number; new: number; updated: number; skipped: number; locked: number; conversations: number; messages: number; contacts_created: number; responses?: number; form_cols?: { mapped: string[]; unmapped: string[]; time: boolean }; first_resp?: { at: string; name: string | null; answers: { label: string; value: string }[] }; contacts_existing?: number; existing_responses?: number; first_row?: FirstRowCol[] };
+// 미리 보기 표의 시각. 문의와 응답이 같은 꼴로 보인다(ko: 2025. 11. 3. 10:12)
+const previewAt = (L: Locale, tz: string) => (iso: string) => new Intl.DateTimeFormat(L === "en" ? "en-US" : "ko-KR", { timeZone: tz, year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
+
 // 설문 응답 미리 보기의 첫 응답: 파일의 열 하나. 제출 시각 열은 submitted, 맞는 질문이 없는 열은 skip
 export type FirstRowCol = { header: string; value: string; to: "submitted" | "question" | "skip"; to_label: string };
 // no_consent: 동의 없이 가져오는 고객. dropped: 동의를 통째로 뺀 이유. no_date: 동의했지만 날짜가 빈 고객 줄 수. opted_out: 전에 거부해 이력으로만 남는 고객 수
@@ -370,7 +373,7 @@ async function planConversations(ws: string, file: ParsedFile, L: Locale, fileNa
     nConv++; nMsg += msgs.length;
   }
   // 첫 대화 미리 보기(열이 제대로 읽혔는지 확인용), 잠기는 새 고객의 대화 수
-  const fmtAt = (iso: string) => new Intl.DateTimeFormat(L === "en" ? "en-US" : "ko-KR", { timeZone: tz, year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
+  const fmtAt = previewAt(L, tz);
   const [fk, fls] = [...groups.entries()][0] ?? [];
   let first: FirstConv | undefined;
   if (fk !== undefined) {
@@ -567,7 +570,7 @@ export async function buildFormPlan(ws: string, formId: string, text: string, L:
   const first_row: FirstRowCol[] | undefined = f0 && all[hi].flatMap((h, i): FirstRowCol[] => {
     const header = h.replace(/^\uFEFF/, "").trim(), value = (f0.c[i] ?? "").trim().slice(0, 200), q = colQ.get(i);
     if (!header) return [];
-    if (i === timeCol) return [{ header, value, to: "submitted", to_label: t(L, "import.form.toSubmitted") }];
+    if (i === timeCol) return [{ header, value: value && previewAt(L, tz)(f0.at), to: "submitted", to_label: t(L, "import.form.toSubmitted") }];
     return [q ? { header, value, to: "question", to_label: qName(q) } : { header, value, to: "skip", to_label: t(L, "import.ask.to.skip") }];
   });
   const limit = await contactLimit(ws, created);

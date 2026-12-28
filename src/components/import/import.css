@@ -181,7 +181,7 @@ dialog.ig-win::backdrop{background:rgba(11,16,32,.42)}
 .ig h3.ig-lt{margin:16px 0 12px;font-size:15px;font-weight:700}
 .ig h3.ig-lt:focus{outline:0}
 /* 보드는 .ig-win button{font:inherit} 가 앞서서 [보기]가 14px 로 그려진다 */
-.ig[data-app="send"] .ig-dl dd:not(.ig-skip)>.ig-lk{font-size:14px}
+.ig .ig-dl dd:not(.ig-skip)>.ig-lk{font-size:14px}
 
 /* 콘솔의 아래 탭 막대(56px)를 토스트가 덮지 않게 올린다. 되돌리기 확인은 두 버튼이 한 줄에 남게 문구를 윗줄에 둔다 */
 @media (max-width:767px){

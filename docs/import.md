@@ -68,7 +68,7 @@
 - 한 파일의 똑같은 줄은 모두 넣는다. 다시 올리면 저장된 수만큼만 이미 있는 것으로 본다. 되돌린 응답은 지워지므로 다시 가져올 수 있다.
 - 판정은 미리 보기 때 한다. 같은 파일의 계획 둘을 미리 만들어 차례로 반영하면 겹친다.
 - `summary` 의 응답 값: `responses`(가져오는 응답), `contacts_created`(새 고객), `contacts_existing`(이미 있는 고객), `skipped`(건너뛰는 줄), `existing_responses`(이미 있는 응답), `rows`(앞의 `responses`, `skipped`, `existing_responses` 의 합), `first_row`, `limit`(`{over, after, max}`, Free 고객 한도. `over` 면 창이 가져오기 버튼을 끈다).
-- `first_row`: 가져오는 첫 응답(없으면 읽은 첫 줄)의 열마다 `{header, value, to, to_label}`. `to` 는 `submitted`(제출 시각, `to_label` 은 "제출"), `question`(`to_label` 은 질문 이름), `skip`("가져오지 않음")이다. 머리글이 빈 열은 뺀다.
+- `first_row`: 가져오는 첫 응답(없으면 읽은 첫 줄)의 열마다 `{header, value, to, to_label}`. `to` 는 `submitted`(제출 시각, `to_label` 은 "제출". `value` 는 파일 원문이 아니라 읽은 시각을 `2025. 11. 3. 10:12` 꼴로 적은 것이고 칸이 비면 빈 값), `question`(`to_label` 은 질문 이름), `skip`("가져오지 않음")이다. 머리글이 빈 열은 뺀다.
 - MCP `import_form_responses_csv` 는 같은 값을 돌려준다. 모두 이미 있는 응답이면 가져오기 기록을 만들지 않고 `{import_id: null, applied: {responses: 0}}` 다.
 
 되돌리기:
