@@ -1,8 +1,9 @@
 // 데이터 가져오기 시험: CSV 읽기(UTF-8 BOM 유무, CP949, 영어 머리글, 열 순서), 계획(미리보기)과 반영의 수가 같은지, 이벤트, 되돌리기, Free 한도, 왕복.
 // 준비: 로컬 QA DB(scripts/qa-local.sh up)에 supabase/migrations/20261201070000_data_import.sql 까지 적용되어 있어야 한다.
-// 실행: SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_SECRET_KEY=<service_role> npx -y tsx --conditions=react-server scripts/test-import.ts
-// 운영 DB 에는 절대 돌리지 않는다(URL 이 로컬이 아니면 중단). 만든 워크스페이스는 끝에 지운다.
+// 실행: NODE_OPTIONS=--conditions=react-server npx -y tsx scripts/test-import.ts
+// DB 는 SUPABASE_URL 이 로컬이면 그 값을, 아니면 quiry-qa 컨테이너(54421)를 쓴다. 둘 다 없으면 건너뛴다(운영 DB 에는 붙지 않는다). 만든 워크스페이스는 끝에 지운다.
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { db, must, rpc } from "../src/lib/db";
 import { consentTemplateCsv, decodeCsv, isParseError, parseLocalTime, readImport, templateCsv, toCsv } from "../src/lib/import-csv";
@@ -11,7 +12,13 @@ import { contactsCsv, exportContacts } from "../src/lib/privacy";
 import { onOperatorEvent } from "../src/lib/notify/operator";
 import { onContactEvent } from "../src/lib/notify/contact";
 
-if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(process.env.SUPABASE_URL ?? "")) throw new Error("로컬 DB 에서만 돌린다");
+if (!/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(process.env.SUPABASE_URL ?? "")) {
+  try {
+    const env = execFileSync("docker", ["inspect", "supabase_storage_quiry-qa", "--format", "{{range .Config.Env}}{{println .}}{{end}}"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    process.env.SUPABASE_URL = "http://127.0.0.1:54421";
+    process.env.SUPABASE_SECRET_KEY = /^SERVICE_KEY=(.+)$/m.exec(env)![1];
+  } catch { console.log("SKIP test-import: 로컬 QA DB(quiry-qa)가 떠 있지 않다"); process.exit(0); }
+}
 const fx = (n: string) => new Uint8Array(readFileSync(new URL(`./fixtures/${n}`, import.meta.url)));
 let fail = 0;
 const check = (name: string, f: () => void | Promise<void>) => Promise.resolve().then(f).then(() => console.log("PASS", name), (e) => { fail++; console.log("FAIL", name, e instanceof Error ? e.message : e); });
