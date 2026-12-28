@@ -169,6 +169,10 @@ dialog.ig-win::backdrop{background:rgba(11,16,32,.42)}
 .ig-tb td{height:60px;padding:0 12px;border-bottom:1px solid var(--line)}
 .ig-tb small{display:block;color:var(--sub);font-size:12.5px}
 .ig-tb th:first-child,.ig-tb td:first-child{padding-left:24px}
+.ig h3.ig-lt{margin:16px 0 12px;font-size:15px;font-weight:700}
+.ig h3.ig-lt:focus{outline:0}
+/* 보드는 .ig-win button{font:inherit} 가 앞서서 [보기]가 14px 로 그려진다 */
+.ig[data-app="send"] .ig-dl dd>.ig-lk{font-size:14px}
 
 /* 지난 대화의 사이트 고르기와 문의 빈 화면의 여는 줄(ImportPlace). 표와 소제목은 위의 .ig-tb, .ig-h */
 .ig-fd.ig-site{width:220px;padding:16px 0 4px}
@@ -185,6 +189,9 @@ dialog.ig-win::backdrop{background:rgba(11,16,32,.42)}
 @media (max-width:720px){
   .ig-fds{grid-template-columns:minmax(0,1fr)}
   .ig-tb th:first-child,.ig-tb td:first-child{padding-left:12px}
+  .ig-send th,.ig-send td{padding:6px}
+  .ig-send td{font-size:12.5px}
+  .ig-send th,.ig-send td:nth-child(n+3){white-space:nowrap}
   .ig-imp>div{flex-wrap:wrap}
   .ig-imp>div>span:first-child{flex-basis:100%}
   .ig-imp .ig-undo small{flex-basis:100%}

@@ -7,6 +7,7 @@ import type { DialogLabels } from "@/components/import/ImportDialog";
 import type { UndoLabels } from "@/components/import/ImportUndo";
 import type { ResponsesLabels } from "@/components/import/ImportResponses";
 import type { ConversationImportLabels } from "@/components/import/ConversationImport";
+import type { SendImportLabels } from "@/components/import/SendImportDialog";
 import { recentImport } from "@/lib/import";
 import { recentImports, type RecentImport } from "@/lib/import-store";
 import type { ConsoleCtx } from "@/lib/console-auth";
@@ -67,6 +68,19 @@ export function importResponsesText(L: Locale): ResponsesLabels {
     run: pick("run", ["after", "bar", "resume", "stopAsk", "stop", "go", "stopping", "failed", "forbidden"]) as ResponsesLabels["run"],
     other: T("q.otherAria"), planGone: T("err.planGone"),
   };
+}
+
+// 지난 발송 가져오기 창(SendImportDialog)의 문구 전부
+export function importSendText(L: Locale): SendImportLabels {
+  const own = ["title", "after", "look", "subject", "date", "recipients", "openRate", "clickRate", "people", "cap", "count", "period", "avg", "existing", "existingValue", "quiet", "nothing", "go", "going", "retry", "otherFile"] as const;
+  const base = importWindowText(L, "lead"), num = importNumbersText(L);
+  return {
+    locale: num.locale, close: base.close,
+    file: { ...base.file, drop: tr(L, "import.send.drop"), hint: tr(L, "import.send.hint"), errors: { ...base.file.errors, missingColumn: tr(L, "import.send.missingColumn"), tooManyRows: tr(L, "import.send.tooManyRows"), empty: tr(L, "import.send.empty") } },
+    ...Object.fromEntries(own.map((k) => [k, tr(L, `import.send.${k}`)])),
+    skipped: num.skipped, lines: num.lines, line: num.line, more: num.more, open: num.open, closeSkips: num.close, download: num.download,
+    planGone: tr(L, "import.err.planGone"), forbidden: tr(L, "import.run.forbidden"), failed: tr(L, "import.run.failed"),
+  } as SendImportLabels;
 }
 
 // 가져오기 창의 질문 칸 문구. {name}, {n}, {title} 은 화면이 채운다
