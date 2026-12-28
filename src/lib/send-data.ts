@@ -8,6 +8,8 @@ import { sendBaseUrl, shortUrl } from "./base-url";
 import { featureAvailable, servicesOn } from "./services-on";
 import { hideBrandOf } from "./brand";
 import { t, type Locale } from "./i18n";
+import { noticeSchedule } from "./term-notice-rule";
+import { versionName } from "./term-version";
 import { cleanBlocks, fillVarsText, hasConsentAsk, linkUrls, promoWord, preflight, renderMail, withPurpose, type Block, type Sender, type SendCheck } from "./send-blocks";
 import { PICK_MAX, cleanCond, cleanIds, consentFilter, finalIds, isNight, systemCtx, type AudCond, type ConsentExcluded } from "./send-audience";
 import { cleanSendSettings } from "./app-settings";
@@ -348,7 +350,7 @@ export function renderNotice(ws0: SendWs, f: NoticeFrom, m: { subject: string; b
   const ws = withNoticeFrom(ws0, f);
   const { html, text } = renderFor(ws, { subject: m.subject, preheader: "", blocks: m.blocks } as never, { name: null, unsubUrl: `${sendBaseUrl()}/u/preview` }, undefined, L);
   let from: string | null = null;
-  try { from = fromHeader(ws); } catch { /* 보내는 도메인이 아직 없으면 From 을 만들 수 없다 */ }
+  try { from = `${fromName(ws)} <${fromAddr(ws)}>`.trim(); } catch { /* 보내는 도메인이 아직 없으면 From 을 만들 수 없다 */ }
   return { from, replyTo: replyTo(ws, null) ?? null, html, text };
 }
 export const fromAddress = () => FROM_ADDR();
@@ -361,8 +363,9 @@ export const fromAddr = (ws: SendWs, test = false) => {
   return `${ws.send_from_local || "noreply"}@${ws.send_domain}`;
 };
 // 표시 이름은 공백과 한글이 들어갈 수 있어 SES 가 주소로 오해하지 않게 ASCII 는 따옴표로 감싸고 그 밖은 RFC 2047 로 인코딩한다
+const fromName = (ws: SendWs) => (ws.sender.from_name || ws.name).replace(/[<>"\\\r\n]/g, "").trim();
 const fromHeader = (ws: SendWs, test = false) => {
-  const n = (ws.sender.from_name || ws.name).replace(/[<>"\\\r\n]/g, "").trim();
+  const n = fromName(ws);
   const d = !n ? "" : /^[\x20-\x7e]+$/.test(n) ? `"${n}" ` : `=?UTF-8?B?${Buffer.from(n, "utf8").toString("base64")}?= `;
   return `${d}<${fromAddr(ws, test)}>`;
 };
@@ -646,7 +649,11 @@ export async function confirmSend(wsId: string, actor: SendActor, id: string, at
 async function stage<T>(name: string, f: () => Promise<T>): Promise<T> {
   try { return await f(); } catch (e) { if (e instanceof SendError) throw e; throw new Error(`confirm.${name}: ${(e as Error).message}`, { cause: e }); }
 }
+// 예약 취소. 일반 발송은 임시 저장으로 돌아가고, 약관 변경 고지(change)는 지워지면서 그 판이 고지 없음으로 돌아간다.
+// 재확인과 처리 결과 통지는 받는 사람이 계속 쌓이는 묶음이라 손으로 취소하지 않는다
 export async function cancelSend(wsId: string, actor: SendActor, id: string) {
+  const s = await getSend(wsId, id);
+  if (s?.group_kind && s.group_kind !== "change") throw new SendError("invalid");
   const r = await db().rpc("cmd_send_cancel", { p_ws: wsId, p_actor: actorJson(actor), p_id: id, p_reason: "operator" });
   if (r.error) throw mapRpc(r.error);
 }
@@ -656,6 +663,28 @@ const BUDGET_MS = 40_000;
 type RecRow = { id: string; contact_id: string | null; email: string; name: string | null; attempts: number; subject: string | null; blocks: Block[] | null };
 // 그룹 발송은 받는 사람마다 제목과 본문이 다를 수 있다. 개별 값이 없으면 발송 한 건의 값을 쓴다
 const mailOf = (s: SendRow, r: RecRow): SendRow => ({ ...s, subject: r.subject ?? s.subject, blocks: r.blocks ?? s.blocks });
+// 그룹 발송은 그 사이트에 연결한 보내는 사람으로 나간다
+async function wsOfSend(s: SendRow): Promise<SendWs> {
+  const ws = await loadSendWs(s.workspace_id);
+  return s.group_kind && s.widget_id ? withNoticeFrom(ws, await noticeFromSite(s.workspace_id, s.widget_id)) : ws;
+}
+// 받는 사람 한 명에게 가는 메일 그대로(콘솔의 내용 보기). recipientId 를 비우면 첫 사람이다. 수신 거부 주소만 미리보기용으로 바꾼다
+export type RecipientMail = { to: string; name: string | null; from: string | null; subject: string; html: string };
+export async function recipientMail(wsId: string, sendId: string, recipientId?: string): Promise<RecipientMail | null> {
+  const s = await getSend(wsId, sendId);
+  if (!s || s.import_id) return null;
+  let q = db().from("send_recipients").select("id,contact_id,email,name,attempts,subject,blocks").eq("send_id", sendId);
+  if (recipientId) q = q.eq("id", recipientId);
+  const r = (must(await q.order("email").limit(1)) as RecRow[])[0];
+  if (!r) return null;
+  const m = mailOf(s, r), ws = await wsOfSend(s), L: Locale = "ko";
+  const [vars] = await varsFor(wsId, [r], mailTexts(m));
+  const map = Object.fromEntries(Object.entries(s.links ?? {}).map(([u, l]) => [u, shortUrl(l.hash)]));
+  const { html } = renderFor(ws, m, { name: r.name, unsubUrl: `${sendBaseUrl()}/u/preview`, vars }, map, L);
+  let from: string | null = null;
+  try { from = `${fromName(ws)} <${fromAddr(ws)}>`.trim(); } catch { /* 보내는 도메인이 아직 없으면 From 을 만들 수 없다 */ }
+  return { to: r.email, name: r.name, from, subject: fillSubject(withPurpose(m.subject, s.purpose), vars, L), html };
+}
 export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enqueue = enqueueDispatch, now: () => number = Date.now): Promise<"idle" | "waiting" | "more" | "done"> {
   const started = now();
   // 발송 일시중지 워크스페이스: 발송 행을 건드리지 않고 큐에 남겨 둔다
@@ -680,8 +709,7 @@ export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enque
     }
     return "idle";
   }
-  let ws = await loadSendWs(sr.workspace_id);
-  if ((sr.group_kind === "change" || sr.group_kind === "result" || sr.group_kind === "reconfirm") && sr.widget_id) ws = withNoticeFrom(ws, await noticeFromSite(sr.workspace_id, sr.widget_id));
+  const ws = await wsOfSend(sr);
   deliver ??= await wsDeliver(sr.workspace_id);
   const L: Locale = "ko";
   const map = Object.fromEntries(Object.entries(sr.links ?? {}).map(([u, l]) => [u, shortUrl(l.hash)]));
@@ -926,6 +954,17 @@ export async function consenterItems(wsId: string, itemId: string): Promise<Grou
 export const recordChangeNotices = (wsId: string, actor: SendActor, sendId: string, textId: string, itemId: string) =>
   rpc<{ recorded: number }>("cmd_consent_notice_change", { p_ws: wsId, p_actor: actorJson(actor), p_send: sendId, p_cycle: textId, p_item: itemId });
 // 목록의 묶음 줄을 펼칠 때 보이는 받는 사람별 결과(앞쪽 몇 명)와 합계. 전체는 받는 사람별 기록 화면(/s/<id>/archive)이 보인다
+// 변경 알림 묶음이 어느 약관의 어느 판인지(group_key 는 판의 id 다). lastDay: 고지를 다시 걸 수 있는 마지막 날
+export type NoticeOf = { item: string; version: string; lastDay: string };
+export async function noticesOf(wsId: string, sends: Pick<SendRow, "group_kind" | "group_key">[]): Promise<Map<string, NoticeOf>> {
+  const ids = sends.filter((s) => s.group_kind === "change" && /^[0-9a-f-]{36}$/i.test(s.group_key ?? "")).map((s) => s.group_key!);
+  if (!ids.length) return new Map();
+  const tx = must(await db().from("consent_texts").select("id,item_id,effective_on,seq,notify_unfavorable").eq("workspace_id", wsId).in("id", ids)) as { id: string; item_id: string; effective_on: string; seq: number; notify_unfavorable: boolean | null }[];
+  if (!tx.length) return new Map();
+  const items = must(await db().from("consent_items").select("id,name").eq("workspace_id", wsId).in("id", [...new Set(tx.map((x) => x.item_id))])) as { id: string; name: string }[];
+  const name = new Map(items.map((i) => [i.id, i.name]));
+  return new Map(tx.map((x) => [x.id, { item: name.get(x.item_id) ?? "", version: versionName(x.effective_on, x.seq), lastDay: noticeSchedule(x.effective_on, !!x.notify_unfavorable, new Date()).notifyOn }]));
+}
 export type GroupPreview = { rows: { id: string; name: string | null; email: string; status: string; sent_at: string | null; opened_at: string | null; bounced_at: string | null }[]; total: number; bounced: number; failed: number };
 export async function groupPreview(sendId: string, n = 4): Promise<GroupPreview> {
   const base = () => db().from("send_recipients").select("id", { count: "exact", head: true }).eq("send_id", sendId);

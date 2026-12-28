@@ -9,7 +9,7 @@ import { baseUrl } from "@/lib/base-url";
 import LkIcon from "@/app/link/LkIcon";
 import Icon from "@/components/console/Icon";
 import { sendCtx } from "../../../../title";
-import { stamp } from "../../../../fmt";
+import { dayTime, stamp } from "../../../../fmt";
 import { SendOff } from "../../../../SendOff";
 
 export const dynamic = "force-dynamic";
@@ -49,7 +49,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <span className="sd-prod"><Icon name="send" /><span>{t(L, "send.console.product")}</span></span><span className="sd-vsep" /><span className="sd-muted">{s.subject}</span>
       </header>
       <main className="sd-content"><div className="sd-wrap">
-        <header className="sd-head"><div><h1>{t(L, "send.archive.title")}</h1><p className="sd-sub">{t(L, "send.archive.sub", { n: s.recipient_count })}</p></div></header>
+        <header className="sd-head"><div><h1>{t(L, "send.archive.title")}</h1><p className="sd-sub">{s.status === "scheduled" && s.scheduled_at ? t(L, "send.archive.subWait", { time: dayTime(s.scheduled_at, L), n: s.recipient_count }) : t(L, "send.archive.sub", { n: s.recipient_count })}</p></div></header>
         <form className="sd-tools" action={`/console/${slug}/s/${id}/archive`} method="get">
           <label className="sd-srch"><LkIcon name="search" /><input name="q" defaultValue={q} placeholder={t(L, "send.archive.search")} aria-label={t(L, "send.archive.search")} maxLength={100} /></label>
           <span className="sd-sel"><select className="sd-input sm" name="state" defaultValue={state} aria-label={t(L, "send.archive.state")}>
