@@ -25,9 +25,10 @@ const n: any = { id: "n1", workspace_id: "w", audience: "contact", conversation_
   ok(sent[2].source === "notify" && sent[2].subject === sent[1].subject, "읽기 실패도 기존 본문으로 대체");
   tplFail = false; await emailAdapter.send({ ...n, payload: { ...n.payload, locale: "en" } }, { email: "a@x.co" }, {});
   ok(sent[3].source === "notify", "한국어가 아니면 템플릿을 쓰지 않음");
-  const { listSystemDeliveries } = require("../src/lib/send-data");
-  const q2: any = { select: () => q2, eq: () => q2, not: () => q2, order: () => q2, limit: () => Promise.resolve({ data: [{ id: "1", channel: "mail", subject: "s", sent_at: "t", opened_at: null, clicked_at: null, source: "system_template" }, { id: "2", channel: "mail", subject: "s", sent_at: "t", opened_at: null, clicked_at: null, source: "notify" }], error: null }) };
+  const { listSends } = require("../src/lib/send-data");
+  const q2: any = { select: () => q2, eq: () => q2, in: () => Promise.resolve({ data: [{ id: "1", channel: "mail", subject: "s", sent_at: "t", opened_at: null, clicked_at: null, source: "system_template" }, { id: "2", channel: "mail", subject: "s", sent_at: "t", opened_at: null, clicked_at: null, source: "notify" }], error: null }) };
   require.cache[dbPath]!.exports.db = () => ({ from: () => q2 });
-  const l = await listSystemDeliveries("w");
-  ok(l[0].system_template === true && l[1].system_template === false, "발송 기록에 시스템 템플릿 구분이 담김");
+  require.cache[dbPath]!.exports.rpc = async (name: string) => (name === "send_list_page" ? [{ id: "1", sys: true, at: "t" }, { id: "2", sys: true, at: "t" }] : null);
+  const { lines } = await listSends("w", { sys: true, limit: 10 });
+  ok(lines[0].sys.system_template === true && lines[1].sys.system_template === false, "발송 기록에 시스템 템플릿 구분이 담김");
 })();
