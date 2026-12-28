@@ -113,7 +113,7 @@ Advertising needs **Terms & Consent** to be on, and asks you to confirm once the
 
 An email costs 10 credits each. If credits fall short, it never sends to only some people, so everyone waits. Top up with **Top up** and it sends right away. There is no monthly cap on the number of emails, so you can send as many as your credits cover. Pricing and top-ups are in [Plans and credits](/docs/plan-credits).
 
-Cancel a scheduled email with **Cancel schedule** on the result screen. It goes back to a draft and you choose recipients again.
+Cancel a scheduled email with **Cancel schedule** on the result screen. It goes back to a draft and you choose recipients again. For a terms change notice, expand its row in the send list, check the email with **View email**, and cancel it with **Cancel schedule**. That version goes back to having no notice, and you set the notice again in Terms & Consent.
 
 ## Check the results
 

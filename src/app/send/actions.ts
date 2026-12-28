@@ -7,8 +7,8 @@ import { assertCan, currentUser, requireAccount, type ConsoleCtx } from "@/lib/c
 import { rpc } from "@/lib/db";
 import { esc, sendMail } from "@/lib/mail";
 import {
-  cancelSend, cleanAudience, confirmSend, createSend, deleteSend, dispatchSend, resolveAudience, getSend, isFirstAd, loadSendWs, monthLimit, monthUsed, planSend, saveSender, emitSettingsUpdated, sendTest, updateSend,
-  SendError, sendStatus, type Audience, type SendActor,
+  cancelSend, cleanAudience, confirmSend, createSend, deleteSend, dispatchSend, resolveAudience, getSend, isFirstAd, loadSendWs, monthLimit, monthUsed, planSend, recipientMail, saveSender, emitSettingsUpdated, sendTest, updateSend,
+  SendError, sendStatus, type Audience, type RecipientMail, type SendActor,
 } from "@/lib/send-data";
 import type { Sender } from "@/lib/send-blocks";
 import { cleanCond, cleanIds, condOptions, finalIds, pickAllIds, pickPage, PICK_MAX, type CondOptions, type PickPage } from "@/lib/send-audience";
@@ -168,7 +168,16 @@ export async function confirmSendAction(ws: string, id: string, at: string | nul
 export async function cancelSendAction(ws: string, id: string): Promise<{ ok: boolean }> {
   const ctx = await guard(ws, "send.deliver");
   if (!ctx) return { ok: false };
+  // 약관 고지를 거두는 일이라 고지를 거는 것과 같은 권한(term.write)도 있어야 한다
+  if ((await getSend(ctx.workspace.id, id))?.group_kind && !ctx.can("term.write")) return { ok: false };
   try { await cancelSend(ctx.workspace.id, actorOf(ctx), id); revalidatePath(`/send/${ctx.workspace.slug}`, "layout"); return { ok: true }; } catch { return { ok: false }; }
+}
+
+// 내용 보기: 받는 사람 한 명에게 가는 메일을 그대로 그린다. 쓰거나 보내지 않는다
+export async function recipientMailAction(ws: string, id: string, recipientId: string): Promise<RecipientMail | null> {
+  const ctx = await guard(ws, "send.read");
+  if (!ctx || typeof id !== "string" || typeof recipientId !== "string" || !recipientId) return null;
+  try { return await recipientMail(ctx.workspace.id, id, recipientId); } catch (e) { console.error("send recipient mail", (e as Error).message); return null; }
 }
 
 export async function saveSenderAction(ws: string, sender: Sender): Promise<{ ok: boolean; sender?: Sender }> {

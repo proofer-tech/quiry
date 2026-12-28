@@ -108,7 +108,10 @@ export function registerSend(server: Srv) {
     const t = tokOf(ctx);
     const no = requireKey(t, "send.deliver");
     if (no) return no;
-    if (!(await getSend(t.workspaceId, a.send_id))) return notFound(T("mcp.send.notFound"));
+    const s = await getSend(t.workspaceId, a.send_id);
+    if (!s) return notFound(T("mcp.send.notFound"));
+    const noTerm = s.group_kind ? requireKey(t, "term.write") : null; // 약관 고지는 거는 권한도 있어야 거둔다
+    if (noTerm) return noTerm;
     try { await cancelSend(t.workspaceId, actor(t), a.send_id); return json({ ok: true }); } catch (e) { return fail(e); }
   });
 
