@@ -1,7 +1,7 @@
 "use client";
 // 가져오기 되돌리기 확인과 실행(원문 24). 끝 화면, 고객과 약관 목록의 토스트, 설정의 줄이 같이 쓴다.
 // [되돌리기]를 누른 자리에서 이 컴포넌트를 그린다. 뜨면 남는 고객 수를 받아 함께 보인다.
-// kept: 남는 수로 보일 값(대화는 keep_conversations). contacts 는 묻는 문구의 {n} 이다(대화는 대화 수).
+// kept: 남는 수로 보일 값(대화는 keep_conversations). contacts 는 가져온 수다(대화는 대화 수). 묻는 문구의 {n} 이고, row 의 버튼은 여기서 남는 수를 뺀다.
 // 고객이 아닌 가져오기(설문)는 request 로 자기 API 를 부른다.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ImportApp } from "./ImportWindow";
@@ -46,11 +46,12 @@ export function ImportUndo({ ws, importId, contacts, labels: L, layout, app = "l
   }
   const fill = (s: string, n: number) => s.replace("{n}", n.toLocaleString(L.locale));
   const note: ReactNode = error ? <small className="bad" role="alert">{error}</small> : busy ? <small role="status">{L.busy}</small> : keep ? <small>{fill(L.keep, keep)}</small> : null;
+  const undone = keep === null ? 0 : contacts - keep; // 실제로 되돌리는 수. 남는 수를 받기 전이나 0이면 수 없이 적는다
   const button = (kind: "undo" | "cancel", cls: string, text: string) => (
     <button key={kind} ref={kind === "cancel" ? cancel : undefined} type="button" className={cls} aria-disabled={(kind === "undo" ? off : busy) || undefined}
       onClick={kind === "undo" ? run : () => { if (!busy) onCancel(); }}>{text}</button>
   );
-  if (layout === "row") return <span className="ig ig-undo ig-acts" data-app={app}>{note}{button("cancel", "ig-btn plain", L.cancel)}{button("undo", "ig-btn", fill(L.undoN, contacts))}</span>;
+  if (layout === "row") return <span className="ig ig-undo ig-acts" data-app={app}>{note}{button("cancel", "ig-btn plain", L.cancel)}{button("undo", "ig-btn", undone > 0 ? fill(L.undoN, undone) : L.undo)}</span>;
   const cls = layout === "toast" ? "ig-lk" : "ig-btn line";
   return (
     <div className={layout === "toast" ? "ig ig-toast" : "ig-undo ig-acts"} data-app={layout === "toast" ? app : undefined} role="group" aria-label={fill(L.ask, contacts)}>
