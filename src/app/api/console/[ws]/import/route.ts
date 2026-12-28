@@ -207,10 +207,11 @@ async function POST_(req: Request, { params }: { params: Promise<{ ws: string }>
       const conv = kind === "conversations" ? await convSites(wsId, ctx.account.id, ctx.isOwner) : null;
       if (conv && want && !conv.sites.some((s) => s.id === want)) return err("forbidden", 403);
       const site = conv ? want || conv.site : null;
+      const expires = expiresAt(); // DB 를 읽기 전에 잡는다(같은 파일 판정의 기준 시각)
       const plan = kind === "form_responses" ? await buildFormPlan(wsId, formId!, text, ctx.locale, fname, tz) : await buildPlan(wsId, kind as TableKind, text, ctx.locale, fname, tz, { ...planOpts(q), ...(conv ? { site } : {}), can: { term: ctx.can("term.write"), settings: ctx.can("workspace.settings") } });
       if (isFail(plan)) return NextResponse.json({ error: plan.error, message: plan.message }, { status: 422 });
       const token = crypto.randomUUID();
-      await savePlan(wsId, token, { ...plan, by: ctx.account.id, sha256: fileHash(buf), expires_at: expiresAt() });
+      await savePlan(wsId, token, { ...plan, by: ctx.account.id, sha256: fileHash(buf), expires_at: expires });
       await emitPreviewed(wsId, { type: "operator", id: ctx.account.id }, "console", plan);
       return NextResponse.json({
         token, file_name: plan.file_name, summary: plan.summary, chunks: plan.chunks.length, ...(conv ? { sites: conv.sites, site } : {}),
@@ -300,6 +301,8 @@ async function POST_(req: Request, { params }: { params: Promise<{ ws: string }>
           begun: enable ? () => setService(ctx, "term", true) : undefined,
         });
       } catch (e) {
+        // 계획을 만든 뒤 같은 파일이 가져와졌다. 창은 계획을 버리고 파일을 다시 받는다
+        if ((e as Error).message === "import_same_file") return err("same_file", 409, { message: t(ctx.locale, "import.err.sameFile") });
         const over = /^over_limit:(\d+):(\d+)$/.exec((e as Error).message ?? "");
         if (!over) throw e;
         const [after, limit] = [Number(over[1]), Number(over[2])];

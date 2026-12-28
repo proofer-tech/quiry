@@ -118,6 +118,11 @@ export function ConversationImport({ ws, labels: L, returnFocus, onClose }: {
       if (!shown.current) return;
       setConfirm(false);
       if (stop.current) return onClose();
+      if (!importId && j.error === "same_file") { // 시작하지 않았다. 계획을 버리고 파일 단계에서 알린다
+        void post("cancel", { token: pv!.token });
+        setRun(null); setPv(null); setError(j.message ?? T.failed);
+        return;
+      }
       if (!importId && j.error === "over_limit") { // 시작하지 않았다. 숫자를 다시 받는다
         setRun(null); setError(j.message ?? null);
         const r = await preview(pv!.site).catch(() => null);
@@ -146,7 +151,7 @@ export function ConversationImport({ ws, labels: L, returnFocus, onClose }: {
   return (
     <ImportWindow app="inbox" title={L.win.title} closeLabel={L.win.close} onClose={requestClose} returnFocus={returnFocus}>
       {!pv || !s ? (
-        <ImportFileStep labels={L.win.file} templateHref={`${base}?template=conversations`} onFile={upload} />
+        <ImportFileStep labels={L.win.file} templateHref={`${base}?template=conversations`} notice={error} onFile={upload} />
       ) : (
         <ImportColumns
           rightLabel={T.after}

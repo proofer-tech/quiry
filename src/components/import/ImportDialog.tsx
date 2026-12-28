@@ -80,6 +80,12 @@ export function ImportDialog({ ws, from, site, labels: L, resume, returnFocus, o
       live.current = false; setConfirm(false);
       if (!shown.current) return;
       if (stop.current) return close.current();
+      // 시작하지 않았다. 그 사이에 같은 파일이 가져와졌으니 계획을 버리고 파일 단계에서 알린다
+      if (!p.import_id && j.error === "same_file") {
+        void post("cancel", { token: p.token });
+        pos.current = null; setRun(null); load(null); setStep("file");
+        return setError(j.message ?? L.run.failed);
+      }
       if (!p.import_id && (j.error === "over_limit" || j.error === "not_ready")) { // 시작하지 않았다. 숫자를 다시 받아 답을 고치게 한다
         setRun(null); setError(j.message ?? null);
         return void send((a) => a);
@@ -176,7 +182,7 @@ export function ImportDialog({ ws, from, site, labels: L, resume, returnFocus, o
           )}
         </div>
       ) : step === "file" ? (
-        <ImportFileStep labels={L.win.file} templateHref={template} onFile={upload} />
+        <ImportFileStep labels={L.win.file} templateHref={template} notice={error} onFile={upload} />
       ) : step === "opening" || !view ? (
         <div className="ig-wait" role="status">{L.run.opening}</div>
       ) : (

@@ -21,7 +21,7 @@ export const fileHash = (buf: Buffer) => createHash("sha256").update(buf).digest
 // by: 올린 사람(시작 전에는 이 사람만 연다). gate: 남은 질문이나 오류가 있거나 저장할 것이 없어 반영하지 않는다.
 // enable_term: 약관과 동의를 켜겠다고 답했다(시작이 통과한 뒤에 켠다)
 // view: 시작할 때 화면이 보던 질문과 숫자. 시작한 뒤에는 다시 계산하면 수가 달라져서 이것을 그대로 보인다
-export type StoredPlan = Plan & { by?: string; expires_at?: string; sha256?: string; not_ready?: true; enable_term?: true; view?: PlanView };
+export type StoredPlan = Plan & { by?: string; expires_at?: string; sha256?: string; not_ready?: true; enable_term?: true; view?: PlanView; planned_at?: string };
 // 지난 발송의 계획. 질문도 조각도 없어 모양이 다르다. 올린 사람(by)만 반영하고 취소한다
 export type StoredSend = { kind: "sends"; file_name: string; header: string[]; skips: Plan["skips"]; rows: SendRow[]; by: string; sha256: string; file_rows: number; expires_at: string };
 export type Source = {

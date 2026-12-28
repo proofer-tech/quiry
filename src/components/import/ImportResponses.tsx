@@ -86,6 +86,8 @@ export function ImportResponses({ ws, formId, planHref, labels: L, returnFocus, 
       live.current = false; setConfirm(false);
       if (!shown.current) return;
       if (stop.current) return onClose(!!pos.current.import_id);
+      // 그 사이에 같은 파일이 가져와졌으면 계획을 버리고 파일 단계에서 알린다
+      if (!pos.current.import_id && j.error === "same_file") { otherFile(); return setError(j.message ?? L.run.failed); }
       // 시작하지 않았으면 확인 단계에 이유를 적고 남는다
       if (!pos.current.import_id && j.error === "over_limit") { setRun(null); return setError(j.message ?? L.run.failed); }
       const gone = j.error === "plan_gone" || j.error === "not_found";
@@ -121,7 +123,7 @@ export function ImportResponses({ ws, formId, planHref, labels: L, returnFocus, 
   return (
     <ImportWindow app="form" title={L.win.title} closeLabel={L.win.close} onClose={requestClose} returnFocus={returnFocus}>
       {!pv || !s ? (
-        <ImportFileStep labels={L.win.file} templateHref={`${base}?template=form_responses&form_id=${formId}`} onFile={upload} />
+        <ImportFileStep labels={L.win.file} templateHref={`${base}?template=form_responses&form_id=${formId}`} notice={error} onFile={upload} />
       ) : (
         <ImportColumns
           rightLabel={L.run.after}

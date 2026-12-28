@@ -67,6 +67,8 @@ create table terms_acceptances (id uuid primary key default gen_random_uuid());
 \i supabase/migrations/20261228020000_import_apply.sql
 \i supabase/migrations/20261228070000_import_mail_off_history.sql
 \i supabase/migrations/20261228070000_import_mail_off_history.sql
+\i supabase/migrations/20261228140000_import_same_file.sql
+\i supabase/migrations/20261228140000_import_same_file.sql
 
 do $$
 declare
@@ -194,4 +196,48 @@ begin
   assert (select name from contacts where id = c2) = '덮음', 'fill 없으면 덮어쓴다';
   assert (select count(*) from import_contacts where import_id = imp2) = 2, '대화 고객';
   raise notice 'import apply ok';
+end $$;
+
+-- 5) 같은 파일(20261228140000): 계획을 만든 뒤 시작했거나 끝난 같은 파일의 가져오기가 있으면 거절한다
+do $$
+declare w uuid; w2 uuid; a uuid; f1 uuid; f2 uuid; imp uuid; imp2 uuid; tok uuid := gen_random_uuid(); n int; bad text;
+  before timestamptz := now() - interval '1 minute'; after timestamptz := now() + interval '1 second';
+begin
+  insert into accounts default values returning id into a;
+  insert into workspaces default values returning id into w;
+  insert into workspaces default values returning id into w2;
+  insert into forms (workspace_id, title) values (w, '하나') returning id into f1;
+  insert into forms (workspace_id, title) values (w, '둘') returning id into f2;
+  imp := cmd_import_begin(a, w, 'contacts', 'a.csv', p_token => tok, p_sha256 => 'h', p_planned => before);
+  -- A 가 첫 조각만 반영한 상태(running)와 끝난 상태(applied) 모두
+  for n in 1..2 loop
+    begin perform cmd_import_begin(a, w, 'contacts', 'b.csv', p_token => gen_random_uuid(), p_sha256 => 'h', p_planned => before); bad := 'no'; exception when others then bad := sqlerrm; end;
+    assert bad = 'import_same_file', n || ' ' || bad;
+    update imports set status = 'applied', applied_at = now() where id = imp;
+  end loop;
+  assert (select count(*) from imports where workspace_id = w) = 1, '거절은 기록을 만들지 않는다';
+  -- 같은 토큰의 0번이 겹쳐 오면 같은 가져오기
+  assert cmd_import_begin(a, w, 'contacts', 'a.csv', p_token => tok, p_sha256 => 'h', p_planned => before) = imp, '같은 계획';
+  -- A 를 planned 앞에서 시작했고 planned 뒤에 끝났으면 거절(미리 보기가 반쯤 반영된 것을 봤다)
+  update imports set created_at = now() - interval '2 minutes' where id = imp;
+  begin perform cmd_import_begin(a, w, 'contacts', 'b.csv', p_sha256 => 'h', p_planned => before); bad := 'no'; exception when others then bad := sqlerrm; end;
+  assert bad = 'import_same_file', '끝난 시각 ' || bad;
+  -- 거절하지 않는 것: A 뒤에 만든 계획, 다른 파일, 다른 워크스페이스, 다른 종류, 예전 호출
+  perform cmd_import_begin(a, w, 'contacts', 'b.csv', p_sha256 => 'h', p_planned => after);
+  delete from imports where workspace_id = w and id <> imp;
+  perform cmd_import_begin(a, w, 'contacts', 'b.csv', p_sha256 => 'other', p_planned => before);
+  perform cmd_import_begin(a, w2, 'contacts', 'b.csv', p_sha256 => 'h', p_planned => before);
+  perform cmd_import_begin(a, w, 'conversations', 'b.csv', p_sha256 => 'h', p_planned => before);
+  perform cmd_import_begin(a, w, 'contacts', 'b.csv', p_sha256 => 'h');
+  -- 설문 응답은 설문까지 본다
+  delete from imports where workspace_id = w;
+  perform cmd_import_begin(a, w, 'form_responses', 'r.csv', p_form => f1, p_sha256 => 'h', p_planned => before);
+  perform cmd_import_begin(a, w, 'form_responses', 'r.csv', p_form => f2, p_sha256 => 'h', p_planned => before);
+  begin perform cmd_import_begin(a, w, 'form_responses', 'r.csv', p_form => f1, p_sha256 => 'h', p_planned => before); bad := 'no'; exception when others then bad := sqlerrm; end;
+  assert bad = 'import_same_file', '설문 ' || bad;
+  -- A 를 되돌렸으면 거절하지 않는다
+  update imports set status = 'undone' where workspace_id = w and form_id = f1;
+  perform cmd_import_begin(a, w, 'form_responses', 'r.csv', p_form => f1, p_sha256 => 'h', p_planned => before);
+  assert (select count(*) from pg_proc where proname = 'cmd_import_begin') = 1, '옛 시그니처가 남지 않는다';
+  raise notice 'import same file ok';
 end $$;

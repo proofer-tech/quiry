@@ -1,5 +1,5 @@
 import "server-only";
-import { IMPORT_UNDO_MS, importOf, writeResult, type StoredPlan, type StoredSend } from "./import-store";
+import { IMPORT_UNDO_MS, PLAN_TTL_MS, importOf, writeResult, type StoredPlan, type StoredSend } from "./import-store";
 export { IMPORT_UNDO_MS, tokenOk } from "./import-store";
 import { db, must, readAll, rpc } from "./db";
 import { loadPlanTable } from "./plan-load";
@@ -623,11 +623,12 @@ export async function applyChunk(a: { ws: string; account: string; via: "console
   if (blocked) throw new Error("import_blocked:site_missing");
   const total = Math.max(a.plan.chunks.length, 1);
   let id = a.importId;
-  // ponytail: 같은 토큰의 0번이 동시에 둘 오면 두 번 시작할 수 있다. 화면은 차례로 보낸다. 막으려면 plan_token 에 unique 색인을 더한다
   if (a.n === 0 && !id && a.token) id = (await importOf(a.ws, a.token))?.id ?? null;
   if (a.n === 0 && !id) id = await rpc<string>("cmd_import_begin", {
     p_account: a.account, p_ws: a.ws, p_kind: a.plan.kind, p_file: a.plan.file_name, p_via: a.via, p_form: a.plan.form_id ?? null,
     p_token: a.token ?? null, p_expires: a.plan.expires_at ?? null, p_sha256: a.plan.sha256 ?? null, p_rows: a.plan.summary.rows, p_new: a.plan.summary.contacts_created,
+    // 계획을 만든 시각. 그 뒤에 같은 파일이 가져와졌으면 DB 가 import_same_file 로 거절한다. 콘솔 계획은 만료 시각에서 되짚는다
+    p_planned: a.plan.planned_at ?? (a.plan.expires_at ? new Date(Date.parse(a.plan.expires_at) - PLAN_TTL_MS).toISOString() : null),
   });
   if (!id) throw new Error("import_not_found");
   if (a.n === 0) await a.begun?.();

@@ -58,7 +58,8 @@ export function ImportWindow({ app, title, closeLabel, onClose, returnFocus, chi
 // 파일 단계. onFile 은 파일을 올리고, 읽지 못하면 서버의 오류 코드(empty, missingColumn, tooManyRows, too_large 등)를 돌려준다.
 // {message} 를 돌려주면 그 문장을 그대로 적는다. 그동안 labels.reading 이 보이고, 오류는 창을 닫지 않고 놓는 자리 아래에 적는다
 export type FileStepLabels = { drop: string; hint: string; template: string; pick: string; reading: string; errors: Record<FileProblem | "tooManyRows" | "missingColumn" | "failed", string> };
-export function ImportFileStep({ labels: L, templateHref, onFile }: { labels: FileStepLabels; templateHref?: string; onFile: (file: File) => Promise<string | { message: string } | null | void> }) {
+// notice: 파일을 다시 올려야 하는 이유(파일 단계로 돌려보낸 쪽이 준다)
+export function ImportFileStep({ labels: L, templateHref, notice, onFile }: { labels: FileStepLabels; templateHref?: string; notice?: string | null; onFile: (file: File) => Promise<string | { message: string } | null | void> }) {
   const input = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState(false);
   const [over, setOver] = useState(false);
@@ -93,7 +94,7 @@ export function ImportFileStep({ labels: L, templateHref, onFile }: { labels: Fi
         </div>
         <div className="ig-read" role="status">{reading ? L.reading : ""}</div>
       </div>
-      {error && <p className="ig-err" role="alert">{error}</p>}
+      {(error || (!reading && notice)) && <p className="ig-err" role="alert">{error || notice}</p>}
       <input ref={input} type="file" accept=".csv,text/csv" hidden onChange={(e) => take(e.target.files?.[0])} />
     </div>
   );

@@ -7,6 +7,7 @@ import { askImport } from "../import-ask";
 import { dropPlan, fileHash } from "../import-store";
 import { db, must } from "../db";
 import { sendTemplateCsv } from "../import-send";
+import { t as tr } from "../i18n";
 import { canSiteMcp, Forbidden, denied, err, json, logProcessingMcp, mcpCtx, notFound, requireKey, T, tokOf, type Srv, type Tok } from "./guard";
 
 // 데이터 가져오기 MCP 짝. 고객은 콘솔 가져오기 창과 같은 질문과 숫자(askImport, from=lead), 대화와 응답은 같은 계획 함수를 쓰고 반영은 모두 applyAll 이다(계약 docs/import.md 4절).
@@ -28,11 +29,13 @@ async function formGuard(t: Tok, formId: string, siteId?: string) {
 // 기계가 읽을 거절(계약 docs/import.md 4절). 본문과 structuredContent 에 같은 값을 둔다
 const refuse = (body: { error: string } & Record<string, unknown>) => ({ ...err(JSON.stringify(body)), structuredContent: body });
 
-// 반영. 한도를 넘어 DB 가 시작을 거절하면 over_limit 응답을 돌려준다(고객, 대화, 설문 응답이 같다)
-async function write(t: Tok, kind: ImportKind, plan: Plan & { sha256?: string }, csv: string, begun?: () => Promise<unknown>) {
+// 반영. DB 가 시작을 거절하면 over_limit 이나 same_file 응답을 돌려준다(고객, 대화, 설문 응답이 같다)
+// planned: 계획을 만들기 시작한 시각
+async function write(t: Tok, kind: ImportKind, plan: Plan & { sha256?: string }, csv: string, planned: string, begun?: () => Promise<unknown>) {
   let counts: Record<string, number>;
-  try { counts = await applyAll(t.workspaceId, t.accountId, "mcp", { ...plan, sha256: fileHash(Buffer.from(csv, "utf8")) }, begun); }
+  try { counts = await applyAll(t.workspaceId, t.accountId, "mcp", { ...plan, sha256: fileHash(Buffer.from(csv, "utf8")), planned_at: planned }, begun); }
   catch (e) {
+    if ((e as Error).message === "import_same_file") return { refused: refuse({ error: "same_file", message: tr((await mcpCtx(t)).locale, "import.err.sameFile") }) };
     const over = /^over_limit:(\d+):(\d+)$/.exec((e as Error).message ?? "");
     if (!over) throw e;
     return { refused: refuse({ error: "over_limit", after: Number(over[1]), limit: Number(over[2]) }) };
@@ -46,6 +49,7 @@ async function contactsRun(t: Tok, csv: string, dry: boolean, answers: Record<st
   if (no) return no;
   const ctx = await mcpCtx(t);
   if (ctx.workspace.deleted_at) return denied(IMPORT_PERM.contacts);
+  const planned = new Date().toISOString();
   const r = await askImport({
     ws: t.workspaceId, text: csv, L: ctx.locale, tz: await workspaceTz(t.workspaceId), answers,
     can: { term: t.keys.has("term.write"), settings: t.keys.has("workspace.settings") },
@@ -62,7 +66,7 @@ async function contactsRun(t: Tok, csv: string, dry: boolean, answers: Record<st
   if (over) return refuse({ error: "over_limit", after, limit: max, ...(consented_only ? { consented_only } : {}) });
   // 약관과 동의를 켜겠다고 답했으면 시작이 통과한 뒤에 켠다(콘솔과 같다)
   const enable = view.questions.some((q) => q.id === "enable_term" && q.answer === "on");
-  const w = await write(t, "contacts", plan, csv, enable ? async () => (await import("../settings/services")).setService(ctx, "term", true) : undefined);
+  const w = await write(t, "contacts", plan, csv, planned, enable ? async () => (await import("../settings/services")).setService(ctx, "term", true) : undefined);
   if (w.refused) return w.refused;
   return json({ dry_run: false, import_id: w.counts.import_id, applied: w.counts, ...view });
 }
@@ -77,6 +81,7 @@ async function run(t: Tok, kind: "conversations" | "form_responses", csv: string
   const conv = kind === "conversations" ? await convSites(t.workspaceId, t.accountId, ctx.isOwner) : null;
   if (conv && siteId && !conv.sites.some((s) => s.id === siteId)) return denied("conversation.read.all"); // 볼 수 없는 사이트(콘솔과 같다)
   const site = conv ? siteId ?? conv.site : null;
+  const planned = new Date().toISOString();
   const plan = kind === "form_responses" ? await buildFormPlan(t.workspaceId, formId!, csv, ctx.locale, "mcp", tz) : await buildPlan(t.workspaceId, kind, csv, ctx.locale, "mcp", tz, { site });
   if (isFail(plan)) return err(plan.message);
   const view = { ...plan.summary, ...(conv ? { sites: conv.sites, site } : {}), skipped_rows: plan.skips.slice(0, SKIPS_SHOWN).map((s) => ({ row: s.row, reason: s.reason })), skipped_rows_truncated: plan.skips.length > SKIPS_SHOWN };
@@ -86,7 +91,7 @@ async function run(t: Tok, kind: "conversations" | "form_responses", csv: string
   }
   // 모두 이미 있는 응답이면 빈 가져오기 기록을 만들지 않는다(최근 가져오기의 되돌리기를 가리지 않게)
   if (kind === "form_responses" && !plan.summary.responses && plan.summary.existing_responses) return json({ dry_run: false, import_id: null, applied: { responses: 0 }, ...view });
-  const w = await write(t, kind, plan, csv);
+  const w = await write(t, kind, plan, csv, planned);
   if (w.refused) return w.refused;
   return json({ dry_run: false, import_id: w.counts.import_id, applied: w.counts, ...view });
 }

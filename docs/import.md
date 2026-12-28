@@ -40,6 +40,8 @@
 
 가져오기 함수:
 
+- **같은 파일**(`20261228140000_import_same_file.sql`): `cmd_import_begin` 의 `p_planned`(계획을 만든 시각) 뒤에 시작했거나 끝난 가져오기 가운데 워크스페이스, 종류, `file_sha256` 이 같고(설문 응답은 `form_id` 까지) 되돌리지 않은 것이 있으면 `import_same_file` 로 거절한다. 뒤의 계획을 고쳐 합치지 않는다. 파일 해시로 잠그고 판정해 동시에 온 시작은 하나만 통과한다. 같은 `p_token` 의 시작이 겹쳐 오면 앞의 가져오기를 돌려준다. 이어서 하기와 조각 재전송은 시작 함수를 부르지 않는다. 콘솔은 만료 시각에서 24시간을 뺀 값(처음 올린 때)을, MCP 는 계획을 만들기 직전 시각을 넘긴다. 콘솔은 409 `same_file` 로 답하고 창은 계획을 버린 뒤 파일 단계에서 알린다. MCP 는 `{error: "same_file", message}` 를 돌려준다.
+- 판정하지 않는 것: 내용이 같아도 바이트가 다른 파일, A 가 시작한 뒤 끝나기 전에 만든 계획 B(A 가 아직 반영 중일 때 B 를 시작하는 경우), B 가 반영된 뒤에 멈춰 있던 A 를 이어서 하는 경우.
 - `cmd_import_begin(... p_token, p_expires, p_sha256, p_rows, p_new)`: 뒤 인자는 모두 기본값 null. `p_new` 는 새로 세게 되는 고객 수(new + undraft)다. `contacts_unlock` 과 같은 잠금과 같은 조건(`merged_into is null and not draft and deleted_at is null`)으로 세어 `지금 수 + p_new > plan_value(ws, 'contact_limit')` 이면 `over_limit:<가져온 뒤 수>:<한도>` 로 거절한다. 한도가 null 이면 막지 않는다(번호 25).
 - `cmd_import_chunk` 의 작업(op):
   - `{t:"setup", items:[{ref, widget_id, template_key, name}], texts:[{ref, item, effective_on, body}]}`: 0번 조각의 첫 작업. 같은 사이트에 같은 template_key 나 이름의 항목이 있으면 그것을 쓴다. 문구는 시행일과 본문이 같은 배포본이 있으면 그것을 쓴다. 만든 것은 `imports.setup` 에 둔다(뒤 조각이 ref 로 찾는다).
@@ -66,7 +68,7 @@
 - 중복은 `buildFormPlan` 이 거른다. 콘솔과 MCP 가 같이 쓴다. 같은 설문의 가져온 응답(`import_id` 가 있고 임시 저장이 아닌 것) 가운데 제출 시각과 답이 모두 같은 것이 있으면 넣지 않는다. 이메일과 휴대폰 답은 정규화해서 견주고 여러 선택은 순서를 보지 않는다.
 - 제출 시각이 빈 줄은 `resp` 작업에 `no_time: true` 를 넣고 `form_responses.import_no_time` 에 저장한다. 이렇게 저장한 응답과 시각이 빈 줄은 답만 견준다. 마이그레이션은 기존의 가져온 응답 가운데 제출 시각에 초 아래 자리가 있는 것을 채운다.
 - 한 파일의 똑같은 줄은 모두 넣는다. 다시 올리면 저장된 수만큼만 이미 있는 것으로 본다. 되돌린 응답은 지워지므로 다시 가져올 수 있다.
-- 판정은 미리 보기 때 한다. 같은 파일의 계획 둘을 미리 만들어 차례로 반영하면 겹친다.
+- 중복 판정은 미리 보기 때 한다. 그래서 같은 파일의 계획 둘을 미리 만들면 뒤의 것은 `cmd_import_begin` 이 거절한다(아래 "같은 파일").
 - `summary` 의 응답 값: `responses`(가져오는 응답), `contacts_created`(새 고객), `contacts_existing`(이미 있는 고객), `skipped`(건너뛰는 줄), `existing_responses`(이미 있는 응답), `rows`(앞의 `responses`, `skipped`, `existing_responses` 의 합), `first_row`, `limit`(`{over, after, max}`, Free 고객 한도. `over` 면 창이 가져오기 버튼을 끈다).
 - `first_row`: 가져오는 첫 응답(없으면 읽은 첫 줄)의 열마다 `{header, value, to, to_label}`. `to` 는 `submitted`(제출 시각, `to_label` 은 "제출". `value` 는 파일 원문이 아니라 읽은 시각을 `2025. 11. 3. 10:12` 꼴로 적은 것이고 칸이 비면 빈 값), `question`(`to_label` 은 질문 이름), `skip`("가져오지 않음")이다. 머리글이 빈 열은 뺀다.
 - MCP `import_form_responses_csv` 는 같은 값을 돌려준다. 모두 이미 있는 응답이면 가져오기 기록을 만들지 않고 `{import_id: null, applied: {responses: 0}}` 다.
