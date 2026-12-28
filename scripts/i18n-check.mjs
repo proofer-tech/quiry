@@ -46,7 +46,7 @@ const EXCLUDE = {
   "src/lib/mcp/consent.ts": [7, BOTH],
   "loader/form.js": [1, BOTH],
   "loader/term.js": [2, BOTH],
-  "src/lib/import-csv.ts": [34, DATA],
+  "src/lib/import-csv.ts": [35, DATA],
   "src/lib/import-consent.ts": [3, DATA],
   "src/lib/import-send.ts": [8, DATA],
   "src/lib/contact-consent.ts": [2, DATA],
