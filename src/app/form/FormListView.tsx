@@ -7,13 +7,14 @@ import ModuleNudge from "./ModuleNudge";
 import { notFound, redirect } from "next/navigation";
 import { currentUser, requireAccount } from "@/lib/console-auth";
 import { canSite } from "@/lib/site-scope";
-import { applyQuery, defaultQuestions, formImports, formSites, loadSiteForms, parseQuery, PER_OPTIONS, whenKo, type FormItem } from "@/lib/forms-data";
+import { applyQuery, defaultQuestions, formImports, formQuota, formSites, loadSiteForms, parseQuery, PER_OPTIONS, whenKo, type FormItem } from "@/lib/forms-data";
 import Pager from "@/components/console/Pager";
 import SitePick from "@/components/console/SitePick";
 import Icon from "@/components/console/Icon";
 import { archiveForm, createForm, unarchiveForm } from "./actions";
 import FormTools from "./FormTools";
-import FormImport from "./FormImport";
+import { FormImportButton, FormImportHost, FormImportMenu } from "./FormImport";
+import { ImportEmpty } from "@/components/import/ImportWindow";
 import NewButton from "./NewButton";
 import PerPage from "./PerPage";
 import RowMenu from "./RowMenu";
@@ -42,12 +43,16 @@ export default async function FormListView({ params, searchParams, kind }: { par
   const L = ctx.locale, T = (k: string, v?: Record<string, string | number>) => t(L, `form.fl.${k}`, v);
 
   const all = await loadSiteForms(ctx, site);
-  const fresh = new Set(kind === "list" ? (await formImports(ctx, all)).fresh : []);
+  const imports = kind === "list" ? await formImports(ctx, all) : null;
+  const fresh = new Set(imports?.fresh);
+  // 잠긴 워크스페이스와 form.manage 가 없는 멤버에게는 가져오기를 보이지 않는다
+  const canImport = kind === "list" && manage && !ctx.workspace.locked_at;
   // 가져오기 창에서 고를 수 있는 사이트
-  const importSites = kind === "list" && manage ? (await Promise.all(sites.map(async (s) => ((await canSite(ctx, "form.manage", s.id)) ? { id: s.id, key: s.key, name: s.name } : null)))).filter((s) => s !== null) : [];
+  const importSites = canImport ? (await Promise.all(sites.map(async (s) => ((await canSite(ctx, "form.manage", s.id)) ? { id: s.id, key: s.key, name: s.name } : null)))).filter((s) => s !== null) : [];
   const formLimit = planLimit(ctx.workspace, "form_limit"), free = formLimit !== null;
   const inList = all.filter((f) => f.status !== "archived"), archived = all.filter((f) => f.status === "archived");
-  const blocked = formLimit !== null && all.length >= formLimit; // 보관한 설문도 센다
+  const blocked = (await formQuota(ctx.workspace.id)).blocked; // DB 와 같은 수: 모든 사이트의 설문을 보관한 것까지 센다
+  const empty = kind === "list" && !all.length; // 만든 설문이 없는 사이트(기본 설문만)
   const q = parseQuery(sp, kind);
   const page = applyQuery(kind === "list" ? inList : archived, q);
   const link = (over: Record<string, string | number>) => {
@@ -55,14 +60,23 @@ export default async function FormListView({ params, searchParams, kind }: { par
     for (const [k, v] of Object.entries(cur)) if (v !== "" && v !== undefined) n.set(k, String(v));
     return `${here}?${n}`;
   };
-  const showBase = kind === "list" && !q.q && !q.status && page.page === 1; // 기본 설문은 맨 위에 고정한다(검색, 필터 중에는 숨긴다)
+  const showBase = empty || (kind === "list" && !q.q && !q.status && page.page === 1); // 기본 설문은 맨 위에 고정한다(검색, 필터 중에는 숨긴다)
   const dq = defaultQuestions(site);
   const err = sp.error;
   // 설문 모듈을 아직 못 봤고 닫지 않은 사이트에만 넛지를 보인다
   const inst = await formInstall(ctx, site.id);
   const nudge = kind === "list" && !inst.form && !(await cookies()).get(`qf-nudge-${site.key}`);
 
+  // 설문 모듈 권유와 Free 안내. 빈 화면에서는 표 아래에 둔다
+  const notes = (<>
+    {nudge && <ModuleNudge siteKey={site.key} href={`${base}/${site.key}/install`} title={t(ctx.locale, "form.list.nudge", { site: site.domain || site.name })} body={t(ctx.locale, "form.list.nudgeBody")} go={t(ctx.locale, "form.list.nudgeGo")} close={t(ctx.locale, "form.list.nudgeClose")} />}
+    {free && kind === "list" && (
+      <div className="qf-note"><Icon name="info" /><span>{T("freeNote")} <a className="qf-link" href="https://quiry.me/#pricing">{T("learnPartner")}</a></span></div>
+    )}
+  </>);
+
   return (
+    <FormImportHost ws={ctx.workspace.slug} siteId={site.id} sites={importSites} locale={L}>
     <div className="qf-shell">
       <header className="qf-top">
         <SitePick locale={L} current={pickItem(site, `${base}/${site.key}`)} items={sites.map((s) => pickItem(s, `${base}/${s.key}`))} footHref={`/console/${ctx.workspace.slug}/settings/sites/new`} />
@@ -75,21 +89,25 @@ export default async function FormListView({ params, searchParams, kind }: { par
           ) : (
             <div><Link className="qf-back" href={`${base}/${site.key}`}><Icon name="left" />{T("title")}</Link><h1>{T("archive")}</h1><p className="qf-sub">{T("archiveSub")}</p></div>
           )}
-          {kind === "list" && manage && <div className="qf-actions"><FormImport ws={ctx.workspace.slug} siteId={site.id} sites={importSites} blocked={blocked} tip={T("freeTip")} locale={L} /><NewButton action={createForm.bind(null, ctx.workspace.slug, site.key)} blocked={blocked} tip={T("freeTip")} locale={L} /></div>}
+          {kind === "list" && manage && (
+            <div className="qf-actions">
+              <NewButton action={createForm.bind(null, ctx.workspace.slug, site.key)} blocked={blocked} tip={T("freeTip")} locale={L} />
+              {canImport && !empty && <FormImportMenu text={{ more: t(L, "import.place.more"), import: T("imp.title"), undo: T("imp.undoMenu") }} blocked={blocked} tip={T("freeTip")} undo={imports?.undo?.import_id} />}
+            </div>
+          )}
         </header>
-        {nudge && <ModuleNudge siteKey={site.key} href={`${base}/${site.key}/install`} title={t(ctx.locale, "form.list.nudge", { site: site.domain || site.name })} body={t(ctx.locale, "form.list.nudgeBody")} go={t(ctx.locale, "form.list.nudgeGo")} close={t(ctx.locale, "form.list.nudgeClose")} />}
+        {!empty && notes}
         {err === "limit" && <div className="qf-note warn" role="alert"><Icon name="info" /><span>{T("errLimit")}</span></div>}
         {err === "fail" && <div className="qf-note warn" role="alert"><Icon name="info" /><span>{T("errFail")}</span></div>}
-        {free && kind === "list" && (
-          <div className="qf-note"><Icon name="info" /><span>{T("freeNote")} <a className="qf-link" href="https://quiry.me/#pricing">{T("learnPartner")}</a></span></div>
-        )}
         {free && kind === "archive" && archived.length > 0 && (
           <div className="qf-note warn"><Icon name="warning" /><span>{T("freeArchiveNote")} <a className="qf-link" href="https://quiry.me/#pricing">{T("learnPartner")}</a></span></div>
         )}
-        <FormTools q={q.q} status={q.status} sort={q.sort} per={q.per} kind={kind} locale={L}
-          sorts={(kind === "list" ? ["recent", "created", "name", "count"] : ["archived", "name", "count"]).map((k) => [k, T(`sort.${k}`)] as [string, string])}>
-          {kind === "list" && <Link className="qf-btn ghost" href={`${here}/archive`}><Icon name="archive" />{T("archive")}{archived.length > 0 && <span className="qf-num qf-sub"> {archived.length}</span>}</Link>}
-        </FormTools>
+        {!empty && (
+          <FormTools q={q.q} status={q.status} sort={q.sort} per={q.per} kind={kind} locale={L}
+            sorts={(kind === "list" ? ["recent", "created", "name", "count"] : ["archived", "name", "count"]).map((k) => [k, T(`sort.${k}`)] as [string, string])}>
+            {kind === "list" && <Link className="qf-btn ghost" href={`${here}/archive`}><Icon name="archive" />{T("archive")}{archived.length > 0 && <span className="qf-num qf-sub"> {archived.length}</span>}</Link>}
+          </FormTools>
+        )}
         <div className="qf-list" role="list">
           {showBase && (
             <Link className="qf-row" role="listitem" href={`${base}/f/default?site=${site.key}`}>
@@ -102,13 +120,23 @@ export default async function FormListView({ params, searchParams, kind }: { par
           {page.rows.map((f) => <Row key={f.id} L={L} f={f} kind={kind} ws={ctx.workspace.slug} siteKey={site.key} manage={manage} free={free} fresh={fresh.has(f.id)} />)}
           {!page.rows.length && !showBase && <p className="qf-empty">{T(q.q || q.status ? "empty.filtered" : kind === "archive" ? "empty.archive" : "empty.list")}</p>}
         </div>
-        <nav className="qf-foot" aria-label={T("pagesAria")}>
-          <span className="qf-num">{kind === "archive" ? T("count", { n: page.total }) : (() => { const unf = !q.q && !q.status, s0 = (page.page - 1) * q.per + 1 + (unf && page.page > 1 ? 1 : 0); return T("range", { total: page.total + (unf ? 1 : 0), from: s0, to: s0 - 1 + page.rows.length + (showBase ? 1 : 0) }); })()}</span>
-          <Pager cls="qf" page={page.page} pages={page.pages} href={(n) => link({ page: n })} prev={T("prev")} next={T("next")} />
-          <PerPage per={q.per} options={PER_OPTIONS} locale={L} />
-        </nav>
+        {empty ? (<>
+          <div className="qf-empty-import">
+            <ImportEmpty app="form" title={T("imp.emptyTitle")} sub={T("imp.emptySub")}>
+              {canImport && <FormImportButton label={T("imp.title")} blocked={blocked} tip={T("freeTip")} />}
+            </ImportEmpty>
+          </div>
+          {notes}
+        </>) : (
+          <nav className="qf-foot" aria-label={T("pagesAria")}>
+            <span className="qf-num">{kind === "archive" ? T("count", { n: page.total }) : (() => { const unf = !q.q && !q.status, s0 = (page.page - 1) * q.per + 1 + (unf && page.page > 1 ? 1 : 0); return T("range", { total: page.total + (unf ? 1 : 0), from: s0, to: s0 - 1 + page.rows.length + (showBase ? 1 : 0) }); })()}</span>
+            <Pager cls="qf" page={page.page} pages={page.pages} href={(n) => link({ page: n })} prev={T("prev")} next={T("next")} />
+            <PerPage per={q.per} options={PER_OPTIONS} locale={L} />
+          </nav>
+        )}
       </div></main>
     </div>
+    </FormImportHost>
   );
 }
 

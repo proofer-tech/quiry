@@ -1,11 +1,11 @@
 "use client";
-// 설문 가져오기(시안 ImportPlace 의 form). 여는 버튼, 가져오기 공용 창(파일, 이름과 사이트와 질문 확인), 만든 뒤의 토스트와 되돌리기.
-// 만들면 고른 사이트의 목록으로 돌아온다
-import { useEffect, useRef, useState } from "react";
+// 설문 가져오기(시안 ImportPlace 의 form). 빈 화면의 버튼, 더 보기, 가져오기 공용 창(파일, 이름과 사이트와 질문 확인), 토스트와 되돌리기.
+// Host 는 빈 화면이 목록으로 바뀌어도 창과 토스트가 남아야 해서 화면의 맨 바깥에 둔다. 만들면 고른 사이트의 목록으로 돌아온다
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useRouter } from "next/navigation";
 import { t, type Locale } from "@/lib/i18n";
 import Icon from "@/components/console/Icon";
-import { ImportColumns, ImportFileStep, ImportFoot, ImportNumbers, ImportSkipped, ImportToast, ImportWindow, type FileStepLabels } from "@/components/import/ImportWindow";
+import { ImportColumns, ImportFileStep, ImportFoot, ImportMore, ImportNumbers, ImportSkipped, ImportToast, ImportWindow, type FileStepLabels } from "@/components/import/ImportWindow";
 import { ImportUndo, type UndoAnswer, type UndoLabels } from "@/components/import/ImportUndo";
 import { gzip } from "@/components/import/file";
 
@@ -17,11 +17,14 @@ type Toast = { kind: "done" | "ask"; id: string } | { kind: "undone" };
 // 다른 사이트의 목록으로 가면 화면이 새로 그려진다. 만든 뒤의 토스트를 건네 둔다
 let carried: Toast | null = null;
 
-export default function FormImport({ ws, siteId, sites, blocked, tip, locale }: {
-  ws: string; siteId: string; sites: { id: string; key: string; name: string }[]; blocked: boolean; tip: string; locale: Locale;
+// from 은 창이나 토스트가 닫힌 뒤 초점을 돌려받을 자리다
+const Ctx = createContext<{ open: (from: HTMLElement | null) => void; ask: (id: string, from: HTMLElement | null) => void } | null>(null);
+
+export function FormImportHost({ ws, siteId, sites, locale, children }: {
+  ws: string; siteId: string; sites: { id: string; key: string; name: string }[]; locale: Locale; children: ReactNode;
 }) {
   const router = useRouter();
-  const button = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File_ | null>(null), [pv, setPv] = useState<Preview | null>(null);
   const [title, setTitle] = useState(""), [site, setSite] = useState(siteId);
@@ -81,14 +84,17 @@ export default function FormImport({ ws, siteId, sites, blocked, tip, locale }: 
   };
   const dismiss = { label: T("import.run.close"), onClick: () => setToast(null) };
 
+  const value = {
+    open: (from: HTMLElement | null) => { opener.current = from; setToast(null); setSite(siteId); setOpen(true); },
+    ask: (id: string, from: HTMLElement | null) => { opener.current = from; setToast({ kind: "ask", id }); },
+  };
+
   return (
-    <div className="qf-newwrap">
-      {blocked && <span className="qf-tip" role="tooltip" id="qf-imp-tip">{tip}</span>}
-      <button ref={button} type="button" className="qf-btn outline" aria-disabled={blocked} aria-describedby={blocked ? "qf-imp-tip" : undefined}
-        onClick={() => { if (!blocked) { setToast(null); setSite(siteId); setOpen(true); } }}><Icon name="upload" />{F("button")}</button>
+    <Ctx.Provider value={value}>
+      {children}
       {open && (
         // 만들기는 요청 하나라 중간에 멈출 수 없다. 끝날 때까지 닫지 않는다
-        <ImportWindow app="form" title={F("title")} closeLabel={T("import.win.close")} onClose={() => { if (!busy) close(); }} returnFocus={button}>
+        <ImportWindow app="form" title={F("title")} closeLabel={T("import.win.close")} onClose={() => { if (!busy) close(); }} returnFocus={opener as RefObject<HTMLElement | null>}>
           {!pv ? (
             <ImportFileStep labels={fileLabels} templateHref={`/api/console/${ws}/form-import`} onFile={upload} />
           ) : (
@@ -133,10 +139,37 @@ export default function FormImport({ ws, siteId, sites, blocked, tip, locale }: 
       )}
       {toast?.kind === "ask" && (
         <ImportUndo key={toast.id} ws={ws} importId={toast.id} contacts={0} labels={undoLabels} layout="toast" app="form" request={undo(toast.id)}
-          onUndone={() => { setToast({ kind: "undone" }); router.refresh(); }} onCancel={() => { setToast(null); button.current?.focus(); }} />
+          onUndone={() => { setToast({ kind: "undone" }); router.refresh(); }} onCancel={() => { setToast(null); opener.current?.focus(); }} />
       )}
       {toast?.kind === "done" && <ImportToast app="form" text={F("done")} actions={[{ label: T("import.back.undo"), line: true, onClick: () => setToast({ kind: "ask", id: toast.id }) }, dismiss]} />}
       {toast?.kind === "undone" && <ImportToast app="form" text={T("import.back.undone")} actions={[dismiss]} />}
+    </Ctx.Provider>
+  );
+}
+
+// 빈 화면의 [설문 가져오기]. 설문 한도면 새 설문처럼 눌러도 아무 일이 없고 이유 툴팁이 뜬다
+export function FormImportButton({ label, blocked, tip }: { label: string; blocked: boolean; tip: string }) {
+  const host = useContext(Ctx)!;
+  return (
+    <div className="qf-newwrap">
+      {blocked && <span className="qf-tip" role="tooltip" id="qf-imp-tip">{tip}</span>}
+      <button type="button" className="ig-btn line" aria-disabled={blocked} aria-describedby={blocked ? "qf-imp-tip" : undefined}
+        onClick={(e) => { if (!blocked) host.open(e.currentTarget); }}>{label}</button>
     </div>
+  );
+}
+
+// 새 설문 옆 더 보기. 꺼진 항목은 누를 버튼이 아니라서 메뉴가 닫히지 않고 이유가 함께 보인다.
+// undo 는 24시간 안에 되돌릴 수 있는 가장 최근 가져오기의 id
+export function FormImportMenu({ text, blocked, tip, undo }: { text: Record<"more" | "import" | "undo", string>; blocked: boolean; tip: string; undo?: string }) {
+  const host = useContext(Ctx)!;
+  const summary = useRef<HTMLElement>(null);
+  return (
+    <ImportMore app="form" label={text.more} button={summary}>
+      {blocked
+        ? <span role="menuitem" aria-disabled="true" tabIndex={0}>{text.import}<small>{tip}</small></span>
+        : <button type="button" onClick={() => host.open(summary.current)}>{text.import}</button>}
+      {undo && <button type="button" onClick={() => host.ask(undo, summary.current)}>{text.undo}</button>}
+    </ImportMore>
   );
 }
