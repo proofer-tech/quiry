@@ -3,7 +3,7 @@
 // 파일 -> 질문과 숫자 -> 진행 -> 끝을 차례로 보인다. 무엇을 묻고 몇 명인지는 서버가 정한다(docs/import.md)
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { ImportAsk, useImportAsk, type AskLabels, type AskView } from "./ImportAsk";
-import { ImportColumns, ImportFileStep, ImportFoot, ImportWindow, type FileStepLabels } from "./ImportWindow";
+import { ImportColumns, ImportFileStep, ImportFoot, ImportStop, ImportWindow, type FileStepLabels } from "./ImportWindow";
 import { ImportPlanFoot, ImportPlanNumbers, numberRows, type NumbersLabels } from "./ImportPlanPane";
 import { ImportUndo, type UndoLabels } from "./ImportUndo";
 import { gzip } from "./file";
@@ -200,13 +200,8 @@ export function ImportDialog({ ws, from, site, labels: L, resume, returnFocus, o
               ) : (
                 <ImportFoot progress={{ text: n(L.run.progress, run.saved), label: L.run.bar, done: run.saved, total: view.numbers.contacts }}>
                   {run.state === "stopping" ? <p role="status">{L.run.stopping}</p> : confirm && (
-                    <div className="ig-stop" role="group" aria-label={L.run.stopAsk}>
-                      <p role="alert">{L.run.stopAsk}</p>
-                      <div className="ig-row">
-                        <button type="button" className="ig-btn line" onClick={() => { stop.current = true; setConfirm(false); setRun({ state: "stopping", saved: run.saved }); }}>{L.run.stop}</button>
-                        <button type="button" className="ig-btn" data-first onClick={() => setConfirm(false)}>{L.run.go}</button>
-                      </div>
-                    </div>
+                    <ImportStop ask={L.run.stopAsk} stop={L.run.stop} go={L.run.go} onGo={() => setConfirm(false)}
+                      onStop={() => { stop.current = true; setConfirm(false); setRun({ state: "stopping", saved: run.saved }); }} />
                   )}
                 </ImportFoot>
               )}

@@ -568,7 +568,8 @@ export async function buildFormPlan(ws: string, formId: string, text: string, L:
     if (i === timeCol) return [{ header, value, to: "submitted", to_label: t(L, "import.form.toSubmitted") }];
     return [q ? { header, value, to: "question", to_label: qName(q) } : { header, value, to: "skip", to_label: t(L, "import.ask.to.skip") }];
   });
-  const summary: Summary = { form_cols: { mapped: mappedQs.map(qName), unmapped, time: timeCol >= 0 }, first_resp, first_row, kind: "form_responses", rows: body.length, new: fresh.length, updated: 0, skipped: skips.length, locked: await lockedOf(ws, created), conversations: 0, messages: 0, contacts_created: created, contacts_existing: [...units.keys()].filter((r) => r && !r.op).length, existing_responses: ok.length - fresh.length, responses: fresh.length };
+  const limit = await contactLimit(ws, created);
+  const summary: Summary = { limit, form_cols: { mapped: mappedQs.map(qName), unmapped, time: timeCol >= 0 }, first_resp, first_row, kind: "form_responses", rows: body.length, new: fresh.length, updated: 0, skipped: skips.length, locked: await lockedOf(ws, created), conversations: 0, messages: 0, contacts_created: created, contacts_existing: [...units.keys()].filter((r) => r && !r.op).length, existing_responses: ok.length - fresh.length, responses: fresh.length };
   return { v: 1, kind: "form_responses", form_id: formId, file_name: fileName, header: all[hi], skips, chunks, summary };
 }
 

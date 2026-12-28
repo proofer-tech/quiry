@@ -56,9 +56,9 @@ export function ImportWindow({ app, title, closeLabel, onClose, returnFocus, chi
 }
 
 // 파일 단계. onFile 은 파일을 올리고, 읽지 못하면 서버의 오류 코드(empty, missingColumn, tooManyRows, too_large 등)를 돌려준다.
-// 그동안 labels.reading 이 보이고, 오류는 창을 닫지 않고 놓는 자리 아래에 적는다
+// {message} 를 돌려주면 그 문장을 그대로 적는다. 그동안 labels.reading 이 보이고, 오류는 창을 닫지 않고 놓는 자리 아래에 적는다
 export type FileStepLabels = { drop: string; hint: string; template: string; pick: string; reading: string; errors: Record<FileProblem | "tooManyRows" | "missingColumn" | "failed", string> };
-export function ImportFileStep({ labels: L, templateHref, onFile }: { labels: FileStepLabels; templateHref?: string; onFile: (file: File) => Promise<string | null | void> }) {
+export function ImportFileStep({ labels: L, templateHref, onFile }: { labels: FileStepLabels; templateHref?: string; onFile: (file: File) => Promise<string | { message: string } | null | void> }) {
   const input = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState(false);
   const [over, setOver] = useState(false);
@@ -70,7 +70,7 @@ export function ImportFileStep({ labels: L, templateHref, onFile }: { labels: Fi
     setReading(true);
     try {
       const code = (await fileProblem(file)) ?? (await onFile(file));
-      if (code) setError(errors[code === "too_large" ? "tooLarge" : code] ?? L.errors.failed);
+      if (code) setError(typeof code === "object" ? code.message : errors[code === "too_large" ? "tooLarge" : code] ?? L.errors.failed);
     } catch { setError(L.errors.failed); } finally {
       setReading(false);
       if (input.current) input.current.value = "";
@@ -165,6 +165,19 @@ export function ImportFoot({ note, button, progress, children }: {
       )}
       {children}
     </>
+  );
+}
+
+// 가져오는 중에 닫으면 묻는 칸. ImportFoot 의 children 으로 넣는다. data-first 는 뜰 때 초점을 받을 버튼이다
+export function ImportStop({ ask, stop, go, onStop, onGo }: { ask: string; stop: string; go: string; onStop: () => void; onGo: () => void }) {
+  return (
+    <div className="ig-stop" role="group" aria-label={ask}>
+      <p role="alert">{ask}</p>
+      <div className="ig-row">
+        <button type="button" className="ig-btn line" onClick={onStop}>{stop}</button>
+        <button type="button" className="ig-btn" data-first onClick={onGo}>{go}</button>
+      </div>
+    </div>
   );
 }
 

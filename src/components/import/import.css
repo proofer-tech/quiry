@@ -93,6 +93,9 @@ dialog.ig-win::backdrop{background:rgba(11,16,32,.42)}
 @keyframes igbob{0%,100%{translate:0 0}50%{translate:0 -5px}}
 @media (prefers-reduced-motion:reduce){.ig-scn *{animation:none!important}}
 
+/* 설문 응답 확인 단계의 소제목(시안 ImportPlace res/look). 표는 아래 .ig-tb */
+.ig .ig-l h3.ig-h{margin:16px 0 12px;font-size:15px;font-weight:700;letter-spacing:normal}
+
 /* 질문 칸(ImportAsk) */
 .ig-q{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:0 12px;padding:18px 0;border-bottom:1px solid var(--line)}
 .ig-q:last-child{border-bottom:0}

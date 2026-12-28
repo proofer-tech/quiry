@@ -20,6 +20,7 @@ import TopActions from "./TopActions";
 import ImportFlow, { ImportedBand, OpenConv } from "./ImportFlow";
 import ResponseDetail, { type Item } from "./ResponseDetail";
 import { IMPORT_UNDO_MS } from "@/lib/import";
+import { importResponsesText } from "@/lib/import-props";
 import { memberAvatars } from "@/lib/avatar";
 import type { Access } from "../FormShare";
 import { formInstall } from "@/lib/install-status";
@@ -173,7 +174,7 @@ async function Table({ ctx, f, sp, here, manage }: { ctx: ConsoleCtx; f: { id: s
           {[...filterParams(flt)].map(([k, v], i) => <input key={i} type="hidden" name={k} value={v} />)}
           <FilterBar questions={questions.map((k) => ({ key: k.key, label: k.label, kind: k.kind, hidden: k.hidden, options: k.options ?? [] }))} rows={frows} today={today} locale={ctx.locale} />
           <span className="qr-end" />
-          {manage && <ImportFlow locale={ctx.locale} ws={ctx.workspace.slug} formId={f.id} title={f.title} questions={questions.map((k) => ({ key: k.key, label: k.label, kind: k.kind, hidden: k.hidden }))} />}
+          {manage && <ImportFlow locale={ctx.locale} ws={ctx.workspace.slug} formId={f.id} labels={importResponsesText(ctx.locale)} planHref={`${Q}/console/${ctx.workspace.slug}/settings/plan`} />}
           <a className="qe-btn outline qr-csv" href={`${here}/csv?${new URLSearchParams([...(one("q") ? [["q", one("q")]] : []), ...filterParams(flt)])}`} download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4" /><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg>{t(ctx.locale, "form.res.csv")} <span className="qf-num">({rows.length})</span></a>
         </form>
         <div className="qr-tw">

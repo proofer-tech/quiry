@@ -5,6 +5,7 @@ import type { NumbersLabels } from "@/components/import/ImportPlanPane";
 import type { AskLabels } from "@/components/import/ImportAsk";
 import type { DialogLabels } from "@/components/import/ImportDialog";
 import type { UndoLabels } from "@/components/import/ImportUndo";
+import type { ResponsesLabels } from "@/components/import/ImportResponses";
 import { recentImport } from "@/lib/import";
 import { recentImports, type RecentImport } from "@/lib/import-store";
 import type { ConsoleCtx } from "@/lib/console-auth";
@@ -48,6 +49,23 @@ export function importWindowText(L: Locale, from: "lead" | "term" | "set") {
     errors: { format: T("file.format"), xlsx: T("file.xlsx"), tooLarge: T("file.tooLarge"), tooManyRows: T("file.tooManyRows"), missingColumn: T("file.missingColumn"), empty: T("file.empty"), failed: T("file.failed") },
   };
   return { title: T(`win.${k}.title`), close: T("win.close"), file };
+}
+
+// 설문 응답 가져오기 창(ImportResponses)의 문구. 숫자 줄, 건너뛰는 줄, 한도, 진행 중 닫기는 고객 가져오기 창과 같은 문구를 쓴다
+export function importResponsesText(L: Locale): ResponsesLabels {
+  const T = (key: string) => tr(L, `import.${key}`);
+  const base = importWindowText(L, "lead");
+  const pick = (prefix: string, keys: string[]) => Object.fromEntries(keys.map((k) => [k, T(`${prefix}.${k}`)]));
+  return {
+    num: importNumbersText(L),
+    win: {
+      title: T("win.responses.title"), close: base.close,
+      file: { ...base.file, drop: T("win.responses.drop"), hint: T("win.responses.hint"), errors: { ...base.file.errors, empty: T("resp.empty"), tooLarge: T("resp.tooLarge") } },
+    },
+    resp: pick("resp", ["first", "colFile", "colValue", "colTo", "cap", "count", "existing", "quiet", "allExisting", "nothing", "go", "progress", "stopped"]) as ResponsesLabels["resp"],
+    run: pick("run", ["after", "bar", "resume", "stopAsk", "stop", "go", "stopping", "failed", "forbidden"]) as ResponsesLabels["run"],
+    other: T("q.otherAria"), planGone: T("err.planGone"),
+  };
 }
 
 // 가져오기 창의 질문 칸 문구. {name}, {n}, {title} 은 화면이 채운다
