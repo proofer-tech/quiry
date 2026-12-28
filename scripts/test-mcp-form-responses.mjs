@@ -1,6 +1,10 @@
 // MCP 설문 응답 도구 시험: 가리기, 거르기, CSV(순수 함수)와 권한 거부(도구 등록). DB 불필요.
 // 실행: npx -y tsx --conditions=react-server scripts/test-mcp-form-responses.mjs
 import assert from "node:assert/strict";
+import Module from "node:module";
+// next/navigation 은 react-server 조건에서 불러오다 createContext 오류가 나므로 대역으로 바꾼다
+const load = Module._load;
+Module._load = (req, ...rest) => (/next[\\/]navigation(\.js)?$/.test(req) ? {} : load(req, ...rest));
 process.env.SUPABASE_URL = "http://fake.local"; process.env.SUPABASE_SECRET_KEY = "x";
 const { shape, csvOf, filterFromArgs, maskAnswers } = await import("../src/lib/form-responses");
 const { registerFormResponses } = await import("../src/lib/mcp/form-responses");
