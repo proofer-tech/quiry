@@ -1,4 +1,4 @@
--- 가져오기 되돌리기(20261228030000) 시험: 동의, 남길 고객, 값 되돌리기, 다시 가져오기, 미리 보기. 실행: sh scripts/test-import-undo.sh (postgres 17 필요)
+-- 가져오기 되돌리기(20261228030000 부터 20261228120000 까지) 시험: 동의, 남길 고객, 값 되돌리기, 다시 가져오기, 미리 보기. 실행: sh scripts/test-import-undo.sh (postgres 17 필요)
 create extension if not exists pgcrypto;
 create role authenticated; create role anon; create role service_role bypassrls;
 create schema auth; create function auth.uid() returns uuid language sql as $$ select null::uuid $$;
@@ -70,6 +70,22 @@ create table terms_acceptances (id uuid primary key default gen_random_uuid());
 -- 운영 스키마의 외래 키(고객을 지우면 식별값도 지워진다)
 alter table contact_identities add foreign key (contact_id) references contacts(id) on delete cascade;
 \i supabase/migrations/20261228030000_import_undo.sql
+
+-- 뒤 마이그레이션이 cmd_import_undo 를 다시 만든다. 설문 가져오기(20261228120000)까지 적용한 상태를 시험한다
+alter table forms add column status text not null default 'open', add column description text, add column submit_by text not null default 'anyone',
+  add column done_message text not null default '접수', add column popup_close_seconds int, add column verify_contact boolean not null default false,
+  add column one_per_person boolean not null default false, add column allow_draft boolean not null default false, add column notify_mode text not null default 'site',
+  add column notify_config jsonb not null default '{}', add column header_source text not null default 'workspace', add column header_name text, add column header_icon text;
+create table form_questions (id uuid primary key default gen_random_uuid(), form_id uuid references forms(id) on delete cascade, position int, kind text, key text, label text,
+  required boolean default false, placeholder text, help_text text, hidden boolean default false, options jsonb default '[]',
+  max_length int, display text not null default 'buttons', max_choices int, allow_other boolean not null default false, consent jsonb, unique (form_id, key));
+\i supabase/migrations/20261204140000_form_import_cmd.sql
+\i supabase/migrations/20261228040000_import_limit_notice.sql
+\i supabase/migrations/20261228070000_import_mail_off_history.sql
+\i supabase/migrations/20261228090000_import_sends.sql
+\i supabase/migrations/20261228100000_import_conv_key.sql
+\i supabase/migrations/20261228111000_import_resp_no_time.sql
+\i supabase/migrations/20261228120000_import_form.sql
 
 -- 비교용 상태: 고객(이름, 메모, 회원 번호, 임시 저장, 발송 끔), 동의 상태, 태그, 필드. id 대신 이름으로 본다
 create function snap(w uuid) returns jsonb language sql as $$

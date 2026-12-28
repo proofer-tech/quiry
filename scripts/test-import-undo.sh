@@ -1,5 +1,5 @@
 #!/bin/sh
-# 임시 postgres 로 가져오기 되돌리기(20261228030000)를 시험한다. 실행: sh scripts/test-import-undo.sh (postgres 17 필요)
+# 임시 postgres 로 가져오기 되돌리기(20261228030000 부터 20261228120000 까지)를 시험한다. 실행: sh scripts/test-import-undo.sh (postgres 17 필요)
 set -e
 export LC_ALL=en_US.UTF-8
 D=$(mktemp -d /tmp/pgit.XXXXXX); P=${PGPORT_TEST:-54996}; B=${PG_BIN:-/opt/homebrew/opt/postgresql@17/bin}

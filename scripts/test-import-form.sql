@@ -1,14 +1,5 @@
 -- 설문 가져오기(20261228120000) 시험: 기록, 다시 부르기, 되돌리기의 네 거절, 보관, 24시간, 이벤트, 예전 서명. 실행: sh scripts/test-import-form.sh
-alter table forms add column status text not null default 'open', add column description text, add column submit_by text not null default 'anyone',
-  add column done_message text not null default '접수', add column popup_close_seconds int, add column verify_contact boolean not null default false,
-  add column one_per_person boolean not null default false, add column allow_draft boolean not null default false, add column notify_mode text not null default 'site',
-  add column notify_config jsonb not null default '{}', add column header_source text not null default 'workspace', add column header_name text, add column header_icon text;
-create table form_questions (id uuid primary key default gen_random_uuid(), form_id uuid references forms(id) on delete cascade, position int, kind text, key text, label text,
-  required boolean default false, placeholder text, help_text text, hidden boolean default false, options jsonb default '[]',
-  max_length int, display text not null default 'buttons', max_choices int, allow_other boolean not null default false, consent jsonb, unique (form_id, key));
-\i supabase/migrations/20261204140000_form_import_cmd.sql
-\i supabase/migrations/20261228090000_import_sends.sql
-\i supabase/migrations/20261228120000_import_form.sql
+-- 마이그레이션은 test-import-undo.sql 의 스키마 구간이 적용했다. 다시 적용해도 되는지 본다
 \i supabase/migrations/20261228120000_import_form.sql
 
 insert into workspaces (id) values ('00000000-0000-0000-0000-0000000000aa');
