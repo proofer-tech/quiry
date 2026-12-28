@@ -7,13 +7,13 @@ import ModuleNudge from "./ModuleNudge";
 import { notFound, redirect } from "next/navigation";
 import { currentUser, requireAccount } from "@/lib/console-auth";
 import { canSite } from "@/lib/site-scope";
-import { applyQuery, defaultQuestions, formSites, loadSiteForms, parseQuery, PER_OPTIONS, whenKo, type FormItem } from "@/lib/forms-data";
+import { applyQuery, defaultQuestions, formImports, formSites, loadSiteForms, parseQuery, PER_OPTIONS, whenKo, type FormItem } from "@/lib/forms-data";
 import Pager from "@/components/console/Pager";
 import SitePick from "@/components/console/SitePick";
 import Icon from "@/components/console/Icon";
 import { archiveForm, createForm, unarchiveForm } from "./actions";
 import FormTools from "./FormTools";
-import ImportButton from "./ImportButton";
+import FormImport from "./FormImport";
 import NewButton from "./NewButton";
 import PerPage from "./PerPage";
 import RowMenu from "./RowMenu";
@@ -42,6 +42,9 @@ export default async function FormListView({ params, searchParams, kind }: { par
   const L = ctx.locale, T = (k: string, v?: Record<string, string | number>) => t(L, `form.fl.${k}`, v);
 
   const all = await loadSiteForms(ctx, site);
+  const fresh = new Set(kind === "list" ? (await formImports(ctx, all)).fresh : []);
+  // 가져오기 창에서 고를 수 있는 사이트
+  const importSites = kind === "list" && manage ? (await Promise.all(sites.map(async (s) => ((await canSite(ctx, "form.manage", s.id)) ? { id: s.id, key: s.key, name: s.name } : null)))).filter((s) => s !== null) : [];
   const formLimit = planLimit(ctx.workspace, "form_limit"), free = formLimit !== null;
   const inList = all.filter((f) => f.status !== "archived"), archived = all.filter((f) => f.status === "archived");
   const blocked = formLimit !== null && all.length >= formLimit; // 보관한 설문도 센다
@@ -72,7 +75,7 @@ export default async function FormListView({ params, searchParams, kind }: { par
           ) : (
             <div><Link className="qf-back" href={`${base}/${site.key}`}><Icon name="left" />{T("title")}</Link><h1>{T("archive")}</h1><p className="qf-sub">{T("archiveSub")}</p></div>
           )}
-          {kind === "list" && manage && <div className="qf-actions"><ImportButton ws={ctx.workspace.slug} siteId={site.id} sites={sites.map((s) => ({ id: s.id, name: s.name, domain: s.domain ?? "" }))} blocked={blocked} tip={T("freeTip")} locale={L} /><NewButton action={createForm.bind(null, ctx.workspace.slug, site.key)} blocked={blocked} tip={T("freeTip")} locale={L} /></div>}
+          {kind === "list" && manage && <div className="qf-actions"><FormImport ws={ctx.workspace.slug} siteId={site.id} sites={importSites} blocked={blocked} tip={T("freeTip")} locale={L} /><NewButton action={createForm.bind(null, ctx.workspace.slug, site.key)} blocked={blocked} tip={T("freeTip")} locale={L} /></div>}
         </header>
         {nudge && <ModuleNudge siteKey={site.key} href={`${base}/${site.key}/install`} title={t(ctx.locale, "form.list.nudge", { site: site.domain || site.name })} body={t(ctx.locale, "form.list.nudgeBody")} go={t(ctx.locale, "form.list.nudgeGo")} close={t(ctx.locale, "form.list.nudgeClose")} />}
         {err === "limit" && <div className="qf-note warn" role="alert"><Icon name="info" /><span>{T("errLimit")}</span></div>}
@@ -96,7 +99,7 @@ export default async function FormListView({ params, searchParams, kind }: { par
               <span className="qf-cnt">{T("usedInWidget")}</span><span />
             </Link>
           )}
-          {page.rows.map((f) => <Row key={f.id} L={L} f={f} kind={kind} ws={ctx.workspace.slug} siteKey={site.key} manage={manage} free={free} />)}
+          {page.rows.map((f) => <Row key={f.id} L={L} f={f} kind={kind} ws={ctx.workspace.slug} siteKey={site.key} manage={manage} free={free} fresh={fresh.has(f.id)} />)}
           {!page.rows.length && !showBase && <p className="qf-empty">{T(q.q || q.status ? "empty.filtered" : kind === "archive" ? "empty.archive" : "empty.list")}</p>}
         </div>
         <nav className="qf-foot" aria-label={T("pagesAria")}>
@@ -109,7 +112,7 @@ export default async function FormListView({ params, searchParams, kind }: { par
   );
 }
 
-function Row({ L, f, kind, ws, siteKey, manage, free }: { L: Locale; f: FormItem; kind: "list" | "archive"; ws: string; siteKey: string; manage: boolean; free: boolean }) {
+function Row({ L, f, kind, ws, siteKey, manage, free, fresh }: { fresh: boolean; L: Locale; f: FormItem; kind: "list" | "archive"; ws: string; siteKey: string; manage: boolean; free: boolean }) {
   const locked = f.status === "locked", T = (k: string, v?: Record<string, string | number>) => t(L, `form.fl.row.${k}`, v);
   const edit = `/console/${ws}/f/${f.id}`, resp = `${edit}/responses`;
   if (kind === "archive") {
@@ -130,9 +133,9 @@ function Row({ L, f, kind, ws, siteKey, manage, free }: { L: Locale; f: FormItem
     <div className={`qf-row${locked ? " lk" : ""}`} role="listitem">
       <span className="qf-ic" aria-hidden="true"><Icon name="form" /></span>
       <span className="qf-ttl"><b><Link prefetch={false} className="qf-stretch" href={locked ? resp : edit}>{f.title}</Link><Chip s={f.status} L={L} /></b>
-        <small>{locked ? T("lockedSub") : f.first_label ?? T("noQuestion")}</small></span>
-      <span className="qf-cnt"><b className="qf-num">{f.n}</b>{T("responses")}</span>
-      <span className="qf-cnt">{f.last_at ? <><span>{T("lastResponse")}</span><span className="qf-num qf-ink">{L === "en" ? whenEn(f.last_at) : whenKo(f.last_at)}</span></> : <span>{T("noResponse")}</span>}</span>
+        <small>{locked ? T("lockedSub") : fresh ? T("fresh") : f.first_label ?? T("noQuestion")}</small></span>
+      <span className="qf-cnt"><b className="qf-num">{fresh ? f.questions : f.n}</b>{fresh ? t(L, "form.fl.questions") : T("responses")}</span>
+      <span className="qf-cnt">{fresh ? null : f.last_at ? <><span>{T("lastResponse")}</span><span className="qf-num qf-ink">{L === "en" ? whenEn(f.last_at) : whenKo(f.last_at)}</span></> : <span>{T("noResponse")}</span>}</span>
       {manage ? <RowMenu locale={L} title={f.title} label={T("archiveIt")} icon="archive" action={archiveForm.bind(null, ws, siteKey, f.id)} /> : <span />}
     </div>
   );

@@ -157,7 +157,19 @@ dialog.ig-win::backdrop{background:rgba(11,16,32,.42)}
 .ig-imp .ig-acts{gap:8px}
 .ig-imp svg.ig-i{width:16px;height:16px}
 
+/* 확인 단계의 표와 입력 줄(시안 ImportPlace) */
+.ig-fds{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:12px;padding:16px 0 20px}
+.ig-fd{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--sub)}
+.ig .ig-fd .ig-in{color:var(--ink)}
+.ig-tb{width:100%;border-collapse:collapse;border:solid var(--line);border-width:0 1px;font-size:13.5px;overflow-wrap:anywhere}
+.ig-tb th{height:36px;padding:0 12px;border:solid var(--line);border-width:1px 0;background:var(--soft);color:var(--sub);font-size:12px;font-weight:400;text-align:left}
+.ig-tb td{height:60px;padding:0 12px;border-bottom:1px solid var(--line)}
+.ig-tb small{display:block;color:var(--sub);font-size:12.5px}
+.ig-tb th:first-child,.ig-tb td:first-child{padding-left:24px}
+
 @media (max-width:720px){
+  .ig-fds{grid-template-columns:minmax(0,1fr)}
+  .ig-tb th:first-child,.ig-tb td:first-child{padding-left:12px}
   .ig-imp>div{flex-wrap:wrap}
   .ig-imp>div>span:first-child{flex-basis:100%}
   .ig-imp .ig-undo small{flex-basis:100%}

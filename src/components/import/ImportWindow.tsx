@@ -169,11 +169,11 @@ export function ImportFoot({ note, button, progress, children }: {
 }
 
 // 아래 가운데 토스트. 창 밖(목록, 설정)에서도 쓴다
-export function ImportToast({ app, text, actions }: { app: ImportApp; text: string; actions: { label: string; onClick: () => void }[] }) {
+export function ImportToast({ app, text, actions }: { app: ImportApp; text: string; actions: { label: string; onClick: () => void; line?: boolean }[] }) {
   return (
     <div className="ig ig-toast" data-app={app} role="status">
       <span>{text}</span>
-      {actions.map((a) => <button key={a.label} type="button" className="ig-lk" onClick={a.onClick}>{a.label}</button>)}
+      {actions.map((a) => <button key={a.label} type="button" className={a.line ? "ig-btn line" : "ig-lk"} onClick={a.onClick}>{a.label}</button>)}
     </div>
   );
 }

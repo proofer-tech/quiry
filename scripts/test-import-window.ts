@@ -23,6 +23,9 @@ assert.equal(t("ko", "import.win.contacts.hint"), "템플릿을 받아 고객을
 assert.equal(t("ko", "import.win.term.drop"), "동의한 고객이 적힌 파일을 놓아 주세요");
 assert.equal(t("ko", "import.win.term.hint"), "템플릿을 받아 고객과 동의한 날짜를 채워서 올려 주세요");
 assert.equal(t("ko", "import.win.reading"), "파일을 읽고 있어요");
+assert.equal(t("ko", "form.fl.imp.drop"), "질문이 적힌 파일을 놓아 주세요");
+assert.equal(t("ko", "form.fl.imp.hint"), "템플릿을 받아 질문을 채워서 올려 주세요");
+assert.equal(t("ko", "form.fl.imp.instead", { from: "날짜", to: t("ko", "form.fl.imp.kind.short_text") }), "날짜 대신 짧은 글");
 // 질문 칸의 열 표: 옮기면 열을 빼고 처리를 적고, 알아본 자리로 돌아오면 둘 다 지운다
 const col = { i: 5, header: "마케팅수신" }, base = { site: "s", extra: { "참여 동기": "memo" as const } };
 for (const [dest, pick] of [["new", "field"], ["memo", "memo"], ["skip", "skip"], ["field:f1", "field:f1"]]) {

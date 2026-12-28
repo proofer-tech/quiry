@@ -142,7 +142,7 @@ python3 design/snapshot/stamp.py --check
 | ImportGuideTerm | 약관과 동의 목록 아래에서 동의한 고객 가져오기를 권함. 받아 둔 동의가 생기면 더 보기로 | 약관과 동의 목록 | term.quiry.me/:ws |
 | ImportPlace | 받은 문의가 없을 때 지난 대화 가져오기. 이 파일 하나가 문의, 설문, 응답, 발송의 가져오기 흐름을 그립니다(at, step, used) | 받은 문의 빈 상태 | /console/:ws/inbox |
 | ImportPlaceInboxLook, ImportPlaceInboxBack | 지난 대화: 파일을 올린 뒤 첫 대화 확인, 가져온 뒤 | 같음 | 같음 |
-| ImportPlaceForm, ImportPlaceFormLook, ImportPlaceFormMenu | 설문 가져오기: 만든 설문이 없을 때, 이름과 사이트와 질문 확인, 설문이 있을 때(더 보기) | src/app/form/ImportButton.tsx | form.quiry.me/:ws |
+| ImportPlaceForm, ImportPlaceFormLook, ImportPlaceFormMenu | 설문 가져오기: 만든 설문이 없을 때, 이름과 사이트와 질문 확인, 설문이 있을 때(더 보기) | src/app/form/FormImport.tsx | form.quiry.me/:ws |
 | ImportPlaceResponse, ImportPlaceResponseLook, ImportPlaceResponseBack | 응답 가져오기: 받은 응답이 없을 때, 답변이 들어갈 질문 확인, 가져온 뒤 | src/app/form/[ws]/f/[id]/responses/ImportFlow.tsx | form.quiry.me/:ws/f/:id/responses |
 | ImportPlaceSend, ImportPlaceSendLook, ImportPlaceSendBack, ImportPlaceSendMenu | 지난 발송 가져오기: 보낸 메일이 없을 때, 지난 발송 확인, 가져온 뒤, 보낸 메일이 있을 때(더 보기) | 새로 만듦 | send.quiry.me/:ws |
 | SettingsLegal | 설정 약관과 개인정보(quiry 약관 판과 동의 기록, 처리방침에 넣을 문구 복사. 우리 처리방침 주소는 사이트 기본 탭으로 옮김) | src/app/console/[ws]/settings/legal/ | /console/:ws/settings/legal |
