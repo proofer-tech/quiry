@@ -159,6 +159,13 @@ dialog.ig-win::backdrop{background:rgba(11,16,32,.42)}
 .ig-imp>div>span:first-child small{display:block;color:var(--sub);font-size:13px}
 .ig-imp .ig-acts{gap:8px}
 .ig-imp svg.ig-i{width:16px;height:16px}
+/* 문의 설정의 지난 대화 줄(SettingsGeneral) */
+.ig-imp.set{margin-top:0}
+.ig-imp.set>div{gap:16px}
+.ig-imp.set b{display:block;font-weight:700}
+.ig-imp.set>div>span:first-child small{font-size:12.5px;margin-top:2px}
+.ig-imp.set .ig-btn{padding-inline:14px}
+.ig-imp.set>div>a+button{margin-left:-8px}
 
 /* 확인 단계의 표와 입력 줄(시안 ImportPlace) */
 .ig-fds{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:12px;padding:16px 0 20px}
@@ -213,3 +220,5 @@ dialog.ig-win::backdrop{background:rgba(11,16,32,.42)}
   .ig-tb.ig-conv th,.ig-tb.ig-conv td{padding-inline:8px}
   .ig-tb.ig-conv th:first-child,.ig-tb.ig-conv td:first-child{padding-left:12px}
 }
+/* 좁은 화면은 콘솔의 아래 탭 메뉴를 덮지 않는다 */
+@media (max-width:767px){.ig-toast{bottom:calc(72px + env(safe-area-inset-bottom))}}

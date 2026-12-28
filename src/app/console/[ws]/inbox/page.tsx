@@ -233,7 +233,7 @@ async function List({ ctx, sp, filter, status, adv, href }: { ctx: Ctx; sp: SP; 
           <Link key={r.id} href={href({ lock: r.credit_locked ? "credit" : "1" })} className="q-item locked" aria-label={t(L, r.credit_locked ? "credit.lockedConvLabel" : "limit.lockedConvLabel")}>
             <span className="q-av lock" aria-hidden="true"><Icon name="lock" /></span>
             <span className="q-item-body">
-              <span className="q-item-top"><span className="who">{t(L, "limit.lockedName")}</span>{r.widget_key && <span className="src">{r.widget_key}</span>}<span className="when">{fmtShort(r.last_message_at, L)}</span></span>
+              <span className="q-item-top"><span className="who">{t(L, "limit.lockedName")}</span>{r.import_id && <span className="q-imported">{t(L, "import.conv.badge")}</span>}{r.widget_key && <span className="src">{r.widget_key}</span>}<span className="when">{fmtShort(r.last_message_at, L)}</span></span>
               <span className="q-item-pv"><span>{t(L, r.credit_locked ? "credit.lockedConv" : "limit.lockedConv")}</span></span>
             </span>
           </Link>
@@ -248,6 +248,7 @@ async function List({ ctx, sp, filter, status, adv, href }: { ctx: Ctx; sp: SP; 
             <span className="q-item-body">
               <span className="q-item-top">
                 <span className="who"><ContactLink ws={ctx.workspace.slug} id={r.contact_id} locale={L}>{r.contact_label}</ContactLink></span>
+                {r.import_id && <span className="q-imported">{t(L, "import.conv.badge")}</span>}
                 {r.form_id && <FormBadge ws={ctx.workspace.slug} formId={r.form_id} responseId={r.form_response_id} label={t(L, "console.inbox.formBadge")} />}
                 {r.widget_key && <span className="src">{r.widget_key}</span>}
                 <span className="when">{fmtShort(r.last_message_at, L)}</span>

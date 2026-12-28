@@ -279,6 +279,8 @@ select.q-input { appearance: none; padding-right: 36px; cursor: pointer; width: 
 .q-item-top { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .q-item-top .who { font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .q-item-top .src { font-size: var(--q-fs-meta); color: var(--q-ink-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 가져온 대화의 표시(시안 ImportPlace inbox/back) */
+.q-imported { flex: none; align-self: center; height: 20px; padding: 0 6px; border-radius: 6px; background: var(--q-surface-soft); color: var(--q-ink-sub); font-size: 12px; line-height: 20px; white-space: nowrap; }
 .q-item-top .when { margin-left: auto; flex: none; font-size: var(--q-fs-meta); color: var(--q-ink-sub); font-variant-numeric: tabular-nums; }
 .q-item.unread .when { color: var(--q-primary); font-weight: 400; }
 .q-item-pv { display: flex; gap: 8px; align-items: flex-start; }

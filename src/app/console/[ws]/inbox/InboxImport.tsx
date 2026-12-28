@@ -3,8 +3,7 @@
 // 가져오면 시작하기 칸이 사라지므로 Host 는 화면의 맨 바깥에 둔다
 import { createContext, useContext, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useRouter } from "next/navigation";
-import { ConversationImport, type ConversationImportLabels } from "@/components/import/ConversationImport";
-import { ImportToast } from "@/components/import/ImportWindow";
+import { ConversationImport, ConversationImportToast, type ConversationDone, type ConversationImportLabels } from "@/components/import/ConversationImport";
 
 const Ctx = createContext<{ labels: ConversationImportLabels; open: (from: HTMLElement) => void } | null>(null);
 
@@ -12,7 +11,7 @@ const Ctx = createContext<{ labels: ConversationImportLabels; open: (from: HTMLE
 export function InboxImportHost({ ws, labels: L, children }: { ws: string; labels: ConversationImportLabels | null; children: ReactNode }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [done, setDone] = useState<number | null>(null);
+  const [done, setDone] = useState<ConversationDone | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   return (
     <Ctx.Provider value={L && { labels: L, open: (from) => { opener.current = from; setDone(null); setOpen(true); } }}>
@@ -22,14 +21,11 @@ export function InboxImportHost({ ws, labels: L, children }: { ws: string; label
           onClose={(r) => {
             setOpen(false);
             // 가져온 대화는 대부분 종료라 종료 탭으로 간다
-            if (r) { setDone(r.conversations); router.push(`/console/${ws}/inbox?f=all&s=closed`); }
+            if (r) { setDone(r); router.push(`/console/${ws}/inbox?f=all&s=closed`); }
             router.refresh();
           }} />
       )}
-      {L && done !== null && (
-        <ImportToast app="inbox" text={(done === 1 ? L.place.doneOne : L.place.done).replace("{n}", done.toLocaleString(L.text.locale))}
-          actions={[{ label: L.win.close, onClick: () => setDone(null) }]} />
-      )}
+      {L && done && <ConversationImportToast key={done.import_id} ws={ws} labels={L} done={done} onUndone={() => router.refresh()} onClose={() => setDone(null)} />}
     </Ctx.Provider>
   );
 }

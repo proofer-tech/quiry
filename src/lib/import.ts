@@ -663,16 +663,17 @@ export async function undoPreview(account: string, importId: string) {
   return rpc<UndoPreview>("cmd_import_undo_preview", { p_account: account, p_import: importId });
 }
 
-// 문의 설정의 "최근 가져오기"
-export type RecentImport = { id: string; kind: ImportKind; counts: Record<string, number>; at: string; undoable: boolean };
-// 대화 기록 가져오기만 본다. 고객 가져오기는 고객 설정(recentImports), 설문 응답 가져오기는 그 설문 응답 화면 몫이다
-export async function recentImport(ws: string): Promise<RecentImport | null> {
-  const r = must(await db().from("imports").select("id,kind,counts,applied_at,created_at").eq("workspace_id", ws).eq("status", "applied").eq("kind", "conversations").order("created_at", { ascending: false }).limit(1)) as
-    { id: string; kind: ImportKind; counts: Record<string, number>; applied_at: string | null; created_at: string }[];
-  const x = r[0];
-  if (!x) return null;
-  const at = x.applied_at ?? x.created_at;
-  return { id: x.id, kind: x.kind, counts: x.counts, at, undoable: Date.now() - Date.parse(at) < IMPORT_UNDO_MS };
+// 문의 설정의 지난 대화 가져오기 줄: 되돌릴 수 있는 것(24시간 안) 전부와 그보다 앞선 가장 최근 하나. 하다가 멈춘 것도 되돌릴 수 있다
+export type RecentConversationImport = { id: string; status: "applied" | "running"; at: string; conversations: number; undo_until: string | null };
+export async function recentConversationImports(ws: string): Promise<RecentConversationImport[]> {
+  const rows = must(await db().from("imports").select("id,status,counts,applied_at,created_at").eq("workspace_id", ws).eq("kind", "conversations").neq("status", "undone").order("created_at", { ascending: false }).limit(100)) as
+    { id: string; status: "applied" | "running"; counts: Record<string, number>; applied_at: string | null; created_at: string }[];
+  const all = rows.filter((r) => r.counts.conversations).map((r) => {
+    const at = r.applied_at ?? r.created_at, until = Date.parse(at) + IMPORT_UNDO_MS;
+    return { id: r.id, status: r.status, at, conversations: r.counts.conversations, undo_until: until > Date.now() ? new Date(until).toISOString() : null };
+  });
+  const past = all.find((r) => !r.undo_until);
+  return [...all.filter((r) => r.undo_until), ...(past ? [past] : [])];
 }
 
 // ---- 지난 발송(계약 docs/import.md 5절). 콘솔과 MCP 가 같이 쓴다 ----

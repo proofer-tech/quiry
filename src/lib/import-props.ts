@@ -8,33 +8,8 @@ import type { UndoLabels } from "@/components/import/ImportUndo";
 import type { ResponsesLabels } from "@/components/import/ImportResponses";
 import type { ConversationImportLabels } from "@/components/import/ConversationImport";
 import type { SendImportLabels } from "@/components/import/SendImportDialog";
-import { recentImport } from "@/lib/import";
 import { recentImports, type RecentImport } from "@/lib/import-store";
 import type { ConsoleCtx } from "@/lib/console-auth";
-
-const importKeys = ["title", "hint", "conversations.title", "conversations.cols", "template", "upload", "uploading", "undo", "undoHint", "undoConfirm", "cancel", "nothing", "progress",
-    "preview.conversations", "preview.rows", "preview.other", "preview.skipped", "preview.newConv", "preview.messages", "preview.newContacts",
-    "preview.ruleConversations", "preview.first", "preview.firstHead", "preview.lockedConv", "preview.noteConv", "preview.rowCol", "preview.reasonCol", "preview.moreSkips", "preview.download",
-    "err.planGone", "err.undoExpired", "err.undoDone", "err.notFound", "err.tooLarge", "err.failed", "apply.conversations"] as const;
-
-// ImportSection 의 labels 타입. 화면이 쓰는 L 키가 여기 없으면 tsc 가 잡는다.
-export type ImportLabels = Record<(typeof importKeys)[number] | "apply.conversations.one", string>;
-
-// 문의 설정 > 기본의 대화 기록 가져오기가 쓰는 문구와 최근 가져오기.
-// 문구를 서버에서 골라 클라이언트 컴포넌트(ImportSection)에 내린다.
-export async function importProps(ctx: ConsoleCtx) {
-  const importLabels = Object.fromEntries(importKeys.map((k) => [k, tr(ctx.locale, `import.${k}`)])) as ImportLabels;
-  importLabels["apply.conversations.one"] = tn(ctx.locale, "import.apply.conversations", 1, { n: "{n}" });
-  const rec = await recentImport(ctx.workspace.id);
-  const recent = rec && {
-    id: rec.id, undoable: rec.undoable,
-    text: tr(ctx.locale, "import.recent", {
-      at: new Intl.DateTimeFormat(ctx.locale === "en" ? "en-US" : "ko-KR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(rec.at)),
-      summary: tr(ctx.locale, "import.recent.conversations", { n: rec.counts.conversations ?? 0 }),
-    }),
-  };
-  return { importLabels, recent };
-}
 
 // 가져오기 공용 창의 오른쪽 숫자 칸과 버튼 문구. {n}, {reason} 은 화면이 채운다
 export function importNumbersText(L: Locale): NumbersLabels {
@@ -126,11 +101,12 @@ export function importDialogText(L: Locale, from: "lead" | "term" | "set"): Dial
 }
 
 // 고객 설정의 최근 가져오기 줄(원문 8). 날짜와 "오늘, 내일"은 워크스페이스 시간대로 적는다
-export function importRecentText(L: Locale, r: Pick<RecentImport, "status" | "at" | "contacts" | "undo_until">, timeZone: string, now = new Date()): { text: string; sub: string | null } {
+export function importRecentText(L: Locale, r: Pick<RecentImport, "status" | "at" | "contacts" | "undo_until">, timeZone: string, now = new Date(), kind: "contacts" | "conversations" = "contacts"): { text: string; sub: string | null } {
   const tag = L === "en" ? "en-US" : "ko-KR", n = r.contacts.toLocaleString(tag);
   const time = { hour: "numeric", minute: "2-digit", timeZone } as const, day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone });
-  const text = r.status === "running" ? tr(L, "import.set.stopped", { n })
-    : tr(L, "import.set.done", { at: new Date(r.at).toLocaleString(tag, { month: "long", day: "numeric", ...time }), n });
+  const key = kind === "contacts" ? { done: "import.set.done", stopped: "import.set.stopped" } : { done: "import.set.conv", stopped: "import.set.convStopped" };
+  const text = r.status === "running" ? tr(L, key.stopped, { n })
+    : tr(L, key.done, { at: new Date(r.at).toLocaleString(tag, { month: "long", day: "numeric", ...time }), n });
   if (!r.undo_until) return { text, sub: null };
   const until = new Date(r.undo_until);
   return { text, sub: tr(L, "import.set.until", { day: tr(L, day(until) === day(now) ? "import.set.today" : "import.set.tomorrow"), time: until.toLocaleTimeString(tag, time) }) };
@@ -148,6 +124,7 @@ export function importConversationText(L: Locale): ConversationImportLabels {
     resume: "run.resume", stopAsk: "run.stopAsk", stop: "run.stop", continue: "run.go", stopping: "run.stopping", failed: "run.failed", forbidden: "run.forbidden", planGone: "err.planGone",
   };
   return {
+    undo: { ...importUndoText(L), ask: T("back.convAsk"), keep: T("back.convKeep"), undoN: T("back.convUndoN") },
     place: { head: T("conv.placeHead"), title: T("conv.title"), sub: T("conv.placeSub"), done: T("conv.done"), doneOne: tn(L, "import.conv.done", 1, { n: "{n}" }) },
     win: {
       title: T("conv.title"), close: base.close,

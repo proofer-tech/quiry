@@ -499,6 +499,13 @@ try {
     const um = await mcp(tk, "undo_import", { import_id: done.body.import_id, dry_run: true });
     assert.deepEqual([um.body.remove_conversations, um.body.keep_conversations], [1, 1], JSON.stringify(um.body));
 
+    // 설정의 최근 가져오기: 24시간 안의 것은 되돌릴 수 있고, 되돌리면 줄이 사라진다
+    const { recentConversationImports } = await import("../src/lib/import");
+    const before = await recentConversationImports(V.id);
+    assert.deepEqual(before.map((r) => [r.id, r.conversations, !!r.undo_until]), [[done.body.import_id, 2, true]]);
+    assert.equal((await call(A, V, "action=undo", { import_id: done.body.import_id })).status, 200);
+    assert.deepEqual(await recentConversationImports(V.id), []);
+
     // 사이트가 없으면 사이트 없이 들어간다
     const Z = await mkSpace("z", A);
     must(await db().from("widgets").delete().eq("id", Z.site).select("id"));

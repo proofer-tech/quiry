@@ -2,10 +2,12 @@
 // 지난 대화 가져오기 창 하나(시안 ImportPlace, ImportPlaceInboxLook). 문의 빈 화면과 문의 설정이 연다.
 // 파일 -> 첫 대화 미리 보기와 숫자 -> 진행. 끝나면 창을 내리고 부르는 쪽이 목록과 토스트를 보인다
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { ImportColumns, ImportFileStep, ImportFoot, ImportNumbers, ImportSkipped, ImportWindow, type FileStepLabels } from "./ImportWindow";
+import { ImportColumns, ImportFileStep, ImportFoot, ImportNumbers, ImportSkipped, ImportToast, ImportWindow, type FileStepLabels } from "./ImportWindow";
+import { ImportUndo, type UndoLabels } from "./ImportUndo";
 import { gzip } from "./file";
 
 export type ConversationImportLabels = {
+  undo: UndoLabels; // 되묻기와 되돌린 뒤. {n} 은 대화 수
   place: Record<"head" | "title" | "sub" | "done" | "doneOne", string>; // 여는 줄과 끝난 뒤 토스트
   win: { title: string; close: string; file: FileStepLabels };
   text: Record<"locale" | "opening" | "after" | "look" | "who" | "body" | "at" | "site" | "cap" | "count" | "messages" | "new" | "existing" | "people" | "total" | "skipped" | "line" | "lines" | "more" | "open" | "close" | "download" | "limit" | "plan" | "quiet" | "nothing" | "empty" | "go" | "goOne" | "progress" | "bar" | "stopped" | "resume" | "stopAsk" | "stop" | "continue" | "stopping" | "failed" | "forbidden" | "planGone", string>;
@@ -31,7 +33,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // (같은 파일을 다시 올리면 이미 있는 대화는 빠지므로 멈춘 것은 따로 이어 받지 않는다)
 export function ConversationImport({ ws, labels: L, returnFocus, onClose }: {
   ws: string; labels: ConversationImportLabels; returnFocus?: RefObject<HTMLElement | null>;
-  onClose: (done?: { import_id: string; conversations: number }) => void;
+  onClose: (done?: ConversationDone) => void;
 }) {
   const T = L.text;
   const base = `/api/console/${ws}/import`;
@@ -204,5 +206,26 @@ export function ConversationImport({ ws, labels: L, returnFocus, onClose }: {
         </ImportColumns>
       )}
     </ImportWindow>
+  );
+}
+
+export type ConversationDone = { import_id: string; conversations: number };
+
+// 끝난 뒤의 토스트: [되돌리기] 는 같은 자리에서 한 번 되묻고, 되돌리면 "되돌렸어요"
+export function ConversationImportToast({ ws, labels: L, done, onUndone, onClose }: {
+  ws: string; labels: ConversationImportLabels; done: ConversationDone; onUndone: () => void; onClose: () => void;
+}) {
+  const [step, setStep] = useState<"done" | "ask" | "undone">("done");
+  const n = done.conversations;
+  const close = { label: L.win.close, onClick: onClose };
+  if (step === "ask") return (
+    <ImportUndo ws={ws} importId={done.import_id} contacts={n} labels={L.undo} layout="toast" app="inbox" kept="keep_conversations"
+      onUndone={() => { setStep("undone"); onUndone(); }}
+      onCancel={() => { setStep("done"); requestAnimationFrame(() => document.querySelector<HTMLElement>(".ig-toast button")?.focus()); }} />
+  );
+  if (step === "undone") return <ImportToast app="inbox" text={L.undo.undone} actions={[close]} />;
+  return (
+    <ImportToast app="inbox" text={(n === 1 ? L.place.doneOne : L.place.done).replace("{n}", n.toLocaleString(L.text.locale))}
+      actions={[{ label: L.undo.undo, line: true, onClick: () => setStep("ask") }, close]} />
   );
 }

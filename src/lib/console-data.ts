@@ -21,7 +21,7 @@ export type Status = "open" | "snoozed" | "closed";
 export type ConvRow = {
   id: string; status: Status; contact_id: string; widget_id: string | null; assignee_account_id: string | null;
   last_message_at: string; last_message_preview: string | null; last_message_sender: string | null;
-  operator_unread_count: number; snoozed_until: string | null; source: string; form_id: string | null; started_at?: string | null; form_response_id?: string | null; // 설문으로 시작한 대화면 그 설문 id와 응답 id
+  operator_unread_count: number; snoozed_until: string | null; source: string; import_id?: string | null; form_id: string | null; started_at?: string | null; form_response_id?: string | null; // 설문으로 시작한 대화면 그 설문 id와 응답 id
   contact_label: string; widget_key: string | null; contact_avatar: { avatar_animal: string | null; avatar_color: string | null };
   locked: boolean; // Free 한도를 넘어 받아 둔 고객: 이름, 연락처, 내용을 내려주지 않는다
   credit_locked?: boolean; // 연락처 한도가 아니라 크레딧이 모자라 잠긴 대화(충전이나 월 지급으로 풀린다)
@@ -158,7 +158,7 @@ export async function listConversations(ctx: ConsoleCtx, o: { filter: Filter; st
   // 탭 자리: 시작 안 된 설문 응답은 설문 보관 상태로 정한다(form-group.ts tabFilter)
   const build = () => {
   let q = scope.apply(db().from("conversations")
-    .select(`id,status,contact_id,widget_id,assignee_account_id,last_message_at,created_at,last_message_preview,last_message_sender,operator_unread_count,snoozed_until,source,form_id,started_at,locked_at,contacts!inner(name,merged_into,avatar_animal,avatar_color,locked_at),widgets(key),${ARCHIVED_FORM}`))
+    .select(`id,status,contact_id,widget_id,assignee_account_id,last_message_at,created_at,last_message_preview,last_message_sender,operator_unread_count,snoozed_until,source,import_id,form_id,started_at,locked_at,contacts!inner(name,merged_into,avatar_animal,avatar_color,locked_at),widgets(key),${ARCHIVED_FORM}`))
     .eq("workspace_id", ctx.workspace.id).eq("arch.status", "archived")
     .order("last_message_at", { ascending: false });
   if (o.contactId) q = q.eq("contact_id", o.contactId);

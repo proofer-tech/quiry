@@ -13,8 +13,9 @@ import { buildPatch, oneOf, httpUrl, parseHours } from "@/lib/site-settings";
 import { t } from "@/lib/i18n";
 import { planPath, profileUrl } from "@/lib/base-url";
 import LogoRow from "./LogoRow";
-import ImportSection from "@/app/lead/[ws]/import/ImportSection";
-import { importProps } from "@/lib/import-props";
+import ConversationImportSection from "./ConversationImportSection";
+import { importConversationText, importRecentText } from "@/lib/import-props";
+import { recentConversationImports, workspaceTz } from "@/lib/import";
 import { t as tr, tn } from "@/lib/i18n";
 import ConfirmDialog from "@/components/console/ConfirmDialog";
 import { deleteCardsOf } from "@/lib/payapp-card";
@@ -88,7 +89,9 @@ export default async function General({ params, searchParams }: { params: Promis
 
   const T = (key: string, vars?: Record<string, string | number>) => t(ctx.locale, key, vars);
 
-  const { importLabels, recent } = await importProps(ctx);
+  // 지난 대화 가져오기: 이 화면은 workspace.settings 가 있어야 열리고, 잠긴 워크스페이스는 requireAccount 가 돌려보낸다
+  const canImport = !ctx.workspace.locked_at && !ctx.workspace.deleted_at;
+  const [recent, tz] = canImport ? await Promise.all([recentConversationImports(ctx.workspace.id), workspaceTz(ctx.workspace.id)]) : [[], ""];
   const theme = mergeTheme(ctx.workspace.theme);
   const w = must(await db().from("workspaces").select("agent_source,agent_display,agent_avatar,widget_locale,business_hours,privacy_url").eq("id", ctx.workspace.id).single()) as unknown as { agent_source: string; agent_display: string; agent_avatar: string; widget_locale: string; business_hours: BH; privacy_url: string | null };
   const bh = w.business_hours;
@@ -214,7 +217,10 @@ export default async function General({ params, searchParams }: { params: Promis
           </section>
         <div className="q-actions q-foot" style={{ marginBottom: 40 }}><button className="q-btn">{T("common.save")}</button></div>
       </form>
-      <ImportSection ws={ws} labels={importLabels} recent={recent} canImport={ctx.can("workspace.settings")} />
+      {canImport && (
+        <ConversationImportSection ws={ws} labels={importConversationText(ctx.locale)} title={T("import.conv.title")} row={T("import.set.convRow")} sub={T("import.set.convSub")} template={T("import.win.template")} upload={T("import.set.upload")}
+          recent={recent.map((r) => ({ id: r.id, conversations: r.conversations, undoable: !!r.undo_until, ...importRecentText(ctx.locale, { ...r, contacts: r.conversations }, tz, new Date(), "conversations") }))} />
+      )}
       {ctx.can("workspace.export") && (
         <section className="q-sec">
           <h2>{T("settings.privacy.exportTitle")}</h2>
