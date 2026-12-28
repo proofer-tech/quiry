@@ -95,6 +95,12 @@ a.qf-pb:hover { background: var(--q-surface-soft); }
   .qf-row, .qf-row.ar { grid-template-columns: 44px minmax(0, 1fr) 40px; }
   .qf-row > .qf-cnt, .qf-acts { display: none; }
   .qf-srch { width: auto; flex: 1; }
+  /* 검색과 보관함이 첫 줄, 상태와 정렬이 둘째 줄 */
+  .qf-tools { flex-wrap: wrap; }
+  .qf-tools .qf-srch { order: -2; flex: 1 1 60%; min-width: 0; }
+  .qf-tools .qf-btn { order: -1; }
+  .qf-tools .qf-end { display: none; }
+  .qf-tools .qf-input { flex: 1 1 40%; min-width: 0; }
 }
 .qf-note .qf-x { margin-left: auto; flex: none; border: 0; background: none; padding: 2px; cursor: pointer; color: var(--q-ink-sub); } .qf-note .qf-x svg { margin: 0; }
 
