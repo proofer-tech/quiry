@@ -1,7 +1,7 @@
 // src/app/term 아래 t(L, "term.x") 리터럴 키와 `term.copy.${k}` 배열 키가 사전(ko, en)에 모두 있는지 확인한다.
 import fs from "node:fs";
 import path from "node:path";
-const dict = fs.readFileSync("src/lib/i18n.ts", "utf8") + fs.readFileSync("src/lib/i18n-term.ts", "utf8");
+const dict = ["i18n", "i18n-term", "i18n-import"].map((n) => fs.readFileSync(`src/lib/${n}.ts`, "utf8")).join("");
 // ko, en 사전에 각각 한 번씩 정의되므로 정의가 2건 이상이어야 한다.
 const cnt = (k) => dict.split(`"${k}":`).length - 1;
 const ko = "ko", en = "en";
