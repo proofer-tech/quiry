@@ -64,8 +64,10 @@ ok(changeNoticeMail({ ...base, templateKey: null }).blocks.length === tm.blocks.
 const ad1 = changeNoticeMail({ ...base, templateKey: "marketing_email" }), ad0 = changeNoticeMail({ ...base });
 ok(JSON.stringify(ad1) === JSON.stringify(ad0) && ad1.blocks.length === 1 && JSON.stringify(ad1).includes("수신 동의 철회"), "광고 수신 동의 항목은 기존과 같다(블록 하나, 철회 링크)");
 const wm = changeNoticeMail({ ...base, templateKey: "privacy", message: MSG });
-ok(wm.blocks.length === tm.blocks.length + 2 && wm.blocks[0].type === "p" && wm.blocks[1].type === "ul" && JSON.stringify(wm.blocks.slice(2)) === JSON.stringify(tm.blocks), "안내문: 문단과 목록이 기본 문구 위에 들어간다");
-const ul = wm.blocks[1].type === "ul" ? wm.blocks[1].items : [];
+ok(wm.blocks.length === tm.blocks.length + 2 && wm.blocks[3].type === "p" && wm.blocks[4].type === "ul" && JSON.stringify([...wm.blocks.slice(0, 3), ...wm.blocks.slice(5)]) === JSON.stringify(tm.blocks), "안내문: 문단과 목록이 시행일 요약 바로 아래에 들어간다");
+const lg = (logo?: string) => renderMail({ subject: "s", preheader: "", blocks: tm.blocks, name: null, nameFallback: "x", sender: {}, brandName: "프루퍼", logo, unsubUrl: "https://u", replyNote: "", unsubLabel: "u", sentByLabel: null }).html;
+ok(lg("https://quiry.me/api/favicon/x?s=96").includes('<img src="https://quiry.me/api/favicon/x?s=96"') && !lg().includes("<img"), "머리글 로고: 있으면 이름 앞에 그린다");
+const ul = wm.blocks[4].type === "ul" ? wm.blocks[4].items : [];
 ok(ul.length === 2 && ul[1].some((r) => r.href === "https://quiry.me/a" && r.text === "안내") && ul[1].some((r) => r.href === "https://quiry.me/b") && ul[1].some((r) => r.text.includes("<b>x</b>") && !r.href), "목록 항목, 마크다운 링크, 맨 주소 링크, HTML 은 글자 그대로");
 ok(JSON.stringify(changeNoticeMail({ ...base, templateKey: "privacy", message: "  \n " }).blocks) === JSON.stringify(tm.blocks), "안내문이 비면 기본 문구만");
 
@@ -97,7 +99,7 @@ import { pickCompare, previewCompare } from "../src/lib/term-notify";
   const vs = got.items.map((i) => /vs=([^"&]+)/.exec(JSON.stringify(i.blocks))?.[1]);
   ok(vs.join() === "20261209-1,20261101-1,20261209-1", "메일마다 vs 가 다르고 같은 시행일 판을 가리키지 않는다: " + vs.join());
   const none = changeNoticeMail({ ...base, templateKey: null, compareUrl: undefined });
-  ok(!JSON.stringify(none).includes("vs=") && !flat(none as never).includes("비교") && flat(none as never).includes("새 약관 전문에서 확인하실 수 있습니다."), "비교 링크 없으면 전문 링크만");
+  ok(!JSON.stringify(none).includes("vs=") && !flat(none as never).includes("비교") && JSON.stringify(none).includes("새 약관 전문 보기"), "비교 링크 없으면 전문 링크만");
   const ad = changeNoticeMail({ ...base, compareUrl: undefined });
   ok(flat(ad as never).includes("바뀝니다. 바뀐 내용에 동의하지 않으시면 수신 동의 철회를 눌러 주세요.") && !flat(ad as never).includes("비교"), "광고 항목도 비교 링크 없이 자연스럽다");
 })();

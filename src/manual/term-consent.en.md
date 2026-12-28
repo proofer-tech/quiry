@@ -127,8 +127,8 @@ Under the same conditions, MCP `publish_consent_text` without `notify` publishes
 
 For a terms item, the notice is complete without a customer message.
 
-- **Changed clauses**: the version each recipient agreed to is compared with the new one, and the email lists the titles of added, changed and removed clauses. If the version they agreed to doesn't take effect earlier than the new one, the latest earlier version is used. A clause that only got a new number is not counted. Up to 10 titles are shown for each kind, and the rest are summed up in one line. If the document can't be split into clauses or there is no version to compare with, the list is left out.
-- **Reason for the change**: when you publish or add a notice, choose **New features or plans**, **Changes in law**, **Clearer wording** or **Write my own** under **Reason for the change (optional)**, and the email gets one sentence. **Write my own** takes up to 200 characters. With MCP, pass `reason` and `reason_text`.
+- **Changed clauses**: the version each recipient agreed to is compared with the new one, and the email lists added, changed and removed clauses with their title and the text that differs. A changed clause shows **Before** and **Now** together, and text longer than about 160 characters is cut. **Compare with the previous terms** in the email shows everything. The addenda show the title only. If the version they agreed to doesn't take effect earlier than the new one, the latest earlier version is used. A clause that only got a new number is not counted. Up to 10 clauses are shown for each kind, and the rest are summed up in one line. If the document can't be split into clauses or there is no version to compare with, the list is left out.
+- **Reason for the change**: when you publish or add a notice, choose **New features or plans**, **Changes in law**, **Clearer wording** or **Write my own** under **Reason for the change (optional)**, and the summary at the top of the email gets one line. **Write my own** takes up to 200 characters. With MCP, pass `reason` and `reason_text`.
 
 ### Customer message and deploy note
 
@@ -148,14 +148,14 @@ The message is stored together with the notice record.
 | | Terms item | Ad-consent item |
 |---|---|---|
 | Which items | Personal data collection and use, terms of service, items you created | Marketing email, marketing SMS, night-time ads |
-| What the email has | Your message, effective date, reason for the change, changed clause titles, links to the full new terms and a comparison, a contact for objections | A note that the consent text changed and a link to withdraw consent |
+| What the email has | Your message, effective date, reason for the change, changed clauses with the text that differs, links to the full new terms and a comparison, a contact for objections | A note that the consent text changed and a link to withdraw consent |
 | Deemed consent | "If you do not object by the effective date, you are deemed to have agreed to the changed terms." | None |
 
 For a terms item, the contact for objections is the **Reply-to address** of the sender of that notice, or the sending address if there is no reply address.
 
 ### Who the automatic terms emails come from
 
-Terms and consent sends three emails by itself: the notice of a change to the terms, the notice of how a consent or withdrawal was handled, and the reconfirmation sent every two years. All three go out under the name of the site the item belongs to. The sender name and address, the reply address and the footer at the bottom also come from the sender linked to that site. To send with a different name and reply address per site, create a sender for each site under **Senders** in **settings** and link it. How to fill in the fields is in [Send an email and check the results](/docs/send-newsletter).
+Terms and consent sends three emails by itself: the notice of a change to the terms, the notice of how a consent or withdrawal was handled, and the reconfirmation sent every two years. All three go out under the name of the site the item belongs to. The sender name and address, the reply address and the footer at the bottom also come from the sender linked to that site. The top of the email shows the site icon, or the workspace logo if the site has none (an SVG logo is left out). To send with a different name and reply address per site, create a sender for each site under **Senders** in **settings** and link it. How to fill in the fields is in [Send an email and check the results](/docs/send-newsletter).
 
 If you leave a sender's **Reply-to address**, **Company name**, **Address** or **Contact** empty, only that field uses the workspace's shared value. If no sender is linked to the site, the workspace's first sender is used.
 

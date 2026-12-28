@@ -58,7 +58,7 @@ export function diffBlocks(a: Block[], b: Block[]): DiffRow[] {
 
 // 고지 메일에 싣는 조항 단위 비교: 새로 생긴 조항, 바뀐 조항, 없어진 조항의 제목. 조항 번호가 밀린 것은 변경이 아니다.
 export type ClauseChanges = { added: string[]; changed: string[]; removed: string[] };
-type Clause = { title: string; no: string; name: string; body: string };
+type Clause = { title: string; no: string; name: string; body: string; raw: string };
 const ARTICLE = /^(?:#{1,3}\s+)?(?:\*\*)?(?:제\s*\d+\s*조(?:\s*의\s*\d+)?(?:\s*\(.*)?|부\s*칙(?:\s*[(<:].*)?)$/;
 const NUM = /^(제\s*\d+\s*[조장절](?:\s*의\s*\d+)?|(?:article|section)\s+\d+|\d+(?:\.\d+)*[.)])\s*/i;
 const bare = (s: string) => s.replace(/제\s*\d+\s*[조장절](\s*의\s*\d+)?/g, "").replace(/\s+/g, " ").trim();
@@ -74,7 +74,7 @@ function clauses(body: string): Clause[] {
   }
   return out.map((c) => {
     const no = NUM.exec(c.title)?.[1].replace(/\s+/g, "") ?? "";
-    return { title: c.title, no, name: bare(c.title.replace(NUM, "")), body: bare(c.lines.join("\n")) };
+    return { title: c.title, no, name: bare(c.title.replace(NUM, "")), body: bare(c.lines.join("\n")), raw: c.lines.join("\n") };
   }).filter((c) => c.body || /조/.test(c.no)); // 본문 없는 장 제목과 문서 제목은 조항이 아니다
 }
 // 이름도 본문도 달라진 같은 번호의 조: 제목의 낱말 머리(한글 2자, 영문 4자)나 본문 낱말 3할이 겹치면 고쳐 쓴 조항이다
@@ -86,8 +86,8 @@ function alike(o: Clause, c: Clause) {
   const n = [...x].filter((w) => y.has(w)).length;
   return n / (x.size + y.size - n) >= 0.3;
 }
-// 조항으로 나눌 수 없거나 바뀐 조항이 없으면 null
-export function clauseChanges(prev: string, next: string): ClauseChanges | null {
+// 두 판의 조항 짝짓기. 조항으로 나눌 수 없으면 null
+function pairs(prev: string, next: string) {
   const a = clauses(prev), b = clauses(next);
   if (!a.length || !b.length) return null;
   const pair = new Map<Clause, Clause>(), used = new Set<Clause>();
@@ -102,10 +102,36 @@ export function clauseChanges(prev: string, next: string): ClauseChanges | null 
     const o = a.find((o) => !used.has(o) && same(o, c));
     if (o) { pair.set(c, o); used.add(o); }
   }
+  return { a, b, pair, used };
+}
+// 조항으로 나눌 수 없거나 바뀐 조항이 없으면 null
+export function clauseChanges(prev: string, next: string): ClauseChanges | null {
+  const p = pairs(prev, next);
+  if (!p) return null;
+  const { a, b, pair, used } = p;
   const r = {
     added: b.filter((c) => !pair.has(c)).map((c) => c.title),
     changed: b.filter((c) => { const o = pair.get(c); return o && (o.name !== c.name || o.body !== c.body); }).map((c) => c.title),
     removed: a.filter((o) => !used.has(o)).map((o) => o.title),
   };
   return r.added.length || r.changed.length || r.removed.length ? r : null;
+}
+
+// 고지 메일에 싣는 조항별 달라진 글(열쇠는 조항 제목). 문장 단위로 견주어 달라진 문장만 남긴다. 새 조항은 after, 없앤 조항은 before 만 있다.
+// 부칙은 시행일과 회사 정보뿐이라 싣지 않는다
+export type ClauseText = { before: string; after: string };
+const sentences = (raw: string) => raw.split("\n").map((l) => l.trim().replace(/^#{1,3}\s+/, "").replace(/^(?:[-*]|\d+[.)]|[가-하][.)])\s+/, "").replace(/\*\*/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")).filter(Boolean).flatMap((l) => l.split(/(?<=[.!?])\s+(?=\S)/));
+const joined = (x: string[]) => x.reduce((a, l) => (a ? `${a}${/[.!?,:]$/.test(a) ? "" : ","} ${l}` : l), ""); // 마침표 없는 목록 줄은 쉼표로 잇는다
+export function clauseTexts(prev: string, next: string): Record<string, ClauseText> {
+  const p = pairs(prev, next), out: Record<string, ClauseText> = {};
+  if (!p) return out;
+  const only = (x: string[], y: string[]) => { const s = new Set(y.map(bare)); return joined(x.filter((l) => !s.has(bare(l)))); };
+  for (const c of p.b) {
+    if (/^부\s*칙/.test(c.title)) continue;
+    const o = p.pair.get(c), x = o ? sentences(o.raw) : [], y = sentences(c.raw);
+    const d = { before: only(x, y), after: only(y, x) };
+    if (d.before || d.after) out[c.title] = d;
+  }
+  for (const o of p.a) if (!p.used.has(o) && !out[o.title] && !/^부\s*칙/.test(o.title)) out[o.title] = { before: joined(sentences(o.raw)), after: "" };
+  return out;
 }
