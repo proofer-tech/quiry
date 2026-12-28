@@ -87,7 +87,7 @@
 - 보내기: 기존 큐 소비자 `dispatchSend` 가 그대로 보낸다. 받는 사람별 제목과 본문이 있으면 그것으로 그리고(`mailOf`), 수신 거부와 반송 확인, 중복 방지(`cmd_send_claim`)도 같다. 그룹 발송은 시스템 안내라서 센드 연동이 꺼져 있어도 시작한다(`cmd_send_begin`). 연락처 잠금은 따른다.
 - 목록: 그룹 발송은 한 줄 묶음(받은 사람 수, 열람률, 그룹 발송 표시)이고 펼치면 앞 4명의 결과와 합계가 나온다. "받는 사람 모두 보기"는 받는 사람별 기록 화면(`/s/<id>/archive`)이다.
 - 펼친 줄: 받는 사람마다 "내용 보기"로 그 사람에게 가는 메일을 연다(`recipientMail`). 부제의 변경 알림 키는 약관 이름과 판으로 바꿔 보여 주고, 예약 상태의 받는 사람은 "대기"로 나온다.
-- 예약 취소: 변경 알림만 취소할 수 있고 `send.write` 와 `term.write` 가 모두 있어야 한다. 화면과 MCP `cancel_send` 가 같은 규칙이다. `cmd_send_cancel` 이 받는 사람과 보내지 않은 고지 기록을 지우고 발송을 `canceled` 로 닫은 뒤 그 판을 고지 없음으로 되돌린다. 그래서 약관과 동의에서 다시 고지를 걸 수 있다. 이벤트는 `send.canceled` 와 `consent.text_notice_canceled`. 재확인과 처리 결과 통지는 취소하지 못한다. 마이그레이션 `20261228150000_send_cancel_notice.sql`(코드보다 먼저 적용한다).
+- 예약 취소: 변경 알림만 취소할 수 있고 `send.deliver` 와 `term.write` 가 모두 있어야 한다. 화면과 MCP `cancel_send` 가 같은 규칙이다. `cmd_send_cancel` 이 받는 사람과 보내지 않은 고지 기록을 지우고 발송을 `canceled` 로 닫은 뒤 그 판을 고지 없음으로 되돌린다. 그래서 약관과 동의에서 다시 고지를 걸 수 있다. 이벤트는 `send.canceled` 와 `consent.text_notice_canceled`. 재확인과 처리 결과 통지는 취소하지 못한다. 마이그레이션 `20261228150000_send_cancel_notice.sql`(코드보다 먼저 적용한다).
 
 ## 9. 처리 결과 자동 통지(티켓 ba7797f2, 요구 d946f88f)
 - 작업은 `/api/cron/consent-notice`(10분마다)가 `src/lib/consent-result-job.ts` 를 불러 돌린다. 규칙(보낼 시점, 게이트)은 `src/lib/consent-result-notice.ts` 에 있고 `scripts/test-consent-result-notice.ts` 가 고정한다.
