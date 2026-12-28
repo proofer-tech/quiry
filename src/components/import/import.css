@@ -170,6 +170,18 @@ dialog.ig-win::backdrop{background:rgba(11,16,32,.42)}
 .ig-tb small{display:block;color:var(--sub);font-size:12.5px}
 .ig-tb th:first-child,.ig-tb td:first-child{padding-left:24px}
 
+/* 지난 대화의 사이트 고르기와 문의 빈 화면의 여는 줄(ImportPlace). 표와 소제목은 위의 .ig-tb, .ig-h */
+.ig-fd.ig-site{width:220px;padding:16px 0 4px}
+.ig-move{margin-top:-8px}
+.ig-go-head{padding:0 0 8px;font-size:15px;font-weight:700}
+.ig-go{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:0 12px;border:0;border-radius:10px;background:none;text-align:left;font-size:14px;cursor:pointer}
+.ig .ig-go{font-size:14px}
+.ig-go:hover{background:var(--soft)}
+.ig-go i{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--igs);color:var(--igp)}
+.ig .ig-go svg{width:16px;height:16px;flex:none}
+.ig-go>span{flex:1;min-width:0}
+.ig-go small{display:block;color:var(--sub);font-size:12.5px}
+
 @media (max-width:720px){
   .ig-fds{grid-template-columns:minmax(0,1fr)}
   .ig-tb th:first-child,.ig-tb td:first-child{padding-left:12px}
@@ -190,4 +202,7 @@ dialog.ig-win::backdrop{background:rgba(11,16,32,.42)}
   .ig-map{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 12px;padding:8px 0}
   .ig-map select{grid-column:1 / -1}
   .ig .ig-in,.ig .ig-ta{font-size:16px}
+  .ig-fd.ig-site{width:100%}
+  .ig-tb.ig-conv th,.ig-tb.ig-conv td{padding-inline:8px}
+  .ig-tb.ig-conv th:first-child,.ig-tb.ig-conv td:first-child{padding-left:12px}
 }

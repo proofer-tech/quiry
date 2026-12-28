@@ -9,6 +9,7 @@ import { FormGroupLink } from "@/components/console/FormGroup";
 import AvatarStack from "@/components/AvatarStack";
 import InboxStart from "@/components/console/InboxStart";
 import CopyButton from "../settings/widgets/CopyButton";
+import { InboxImportRow } from "./InboxImport";
 
 type Ctx = Parameters<typeof inboxEmptyInfo>[0];
 type Href = (o: Record<string, string | undefined>) => string;
@@ -123,7 +124,7 @@ export async function RightPanel({ ctx, href, siteId, vapid }: { ctx: Ctx; href:
     return (
       <section className="q-conv" aria-label={E(L, "label")}>
         <InboxStart locale={L} ws={ws} vapidPublicKey={vapid} siteName={first?.name ?? null} widgetSeen={st.widgetSeen} addSiteHref={`/console/${ws}/settings/sites/new`}
-          installHref={`/console/${ws}/settings/sites/${first?.key ?? ""}/install`} testHref={first ? `${chatBaseUrl()}/w/${ws}/${first.key}` : null} inviteHref={`/console/${ws}/settings/members`} />
+          installHref={`/console/${ws}/settings/sites/${first?.key ?? ""}/install`} testHref={first ? `${chatBaseUrl()}/w/${ws}/${first.key}` : null} inviteHref={`/console/${ws}/settings/members`} importRow={<InboxImportRow />} />
       </section>
     );
   }

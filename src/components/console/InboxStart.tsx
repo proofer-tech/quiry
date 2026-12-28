@@ -1,15 +1,16 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePushSubscribe } from "@/hooks/usePushSubscribe";
 import { t, type Locale } from "@/lib/i18n";
 import Icon from "./Icon";
 
-type Props = { locale: Locale; ws: string; vapidPublicKey: string | null; siteName: string | null; widgetSeen: boolean; addSiteHref: string; installHref: string; testHref: string | null; inviteHref: string };
+type Props = { locale: Locale; ws: string; vapidPublicKey: string | null; siteName: string | null; widgetSeen: boolean; addSiteHref: string; installHref: string; testHref: string | null; inviteHref: string; importRow?: ReactNode };
 
 // 문의가 한 번도 없는 워크스페이스의 오른쪽 칸: 단계 완료는 실제 상태(사이트 있음, 위젯 첫 로드, 이 기기 알림 구독)로 판단한다.
 // 첫 문의가 들어오면 서버가 이 칸 대신 오늘 현황을 그린다
-export default function InboxStart({ locale, ws, vapidPublicKey, siteName, widgetSeen, addSiteHref, installHref, testHref, inviteHref }: Props) {
+export default function InboxStart({ locale, ws, vapidPublicKey, siteName, widgetSeen, addSiteHref, installHref, testHref, inviteHref, importRow }: Props) {
   const T = (k: string, v?: Record<string, string | number>) => t(locale, `console.inboxEmpty.${k}`, v);
   const push = usePushSubscribe(ws, vapidPublicKey, locale);
   const hasSite = !!siteName;
@@ -43,6 +44,7 @@ export default function InboxStart({ locale, ws, vapidPublicKey, siteName, widge
           <Icon name="chevronRight" />
         </Link>
       </div>
+      {importRow}
     </div>
   );
 }

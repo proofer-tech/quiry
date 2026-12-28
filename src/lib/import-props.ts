@@ -6,6 +6,7 @@ import type { AskLabels } from "@/components/import/ImportAsk";
 import type { DialogLabels } from "@/components/import/ImportDialog";
 import type { UndoLabels } from "@/components/import/ImportUndo";
 import type { ResponsesLabels } from "@/components/import/ImportResponses";
+import type { ConversationImportLabels } from "@/components/import/ConversationImport";
 import { recentImport } from "@/lib/import";
 import { recentImports, type RecentImport } from "@/lib/import-store";
 import type { ConsoleCtx } from "@/lib/console-auth";
@@ -108,4 +109,28 @@ export function importRecentText(L: Locale, r: Pick<RecentImport, "status" | "at
   if (!r.undo_until) return { text, sub: null };
   const until = new Date(r.undo_until);
   return { text, sub: tr(L, "import.set.until", { day: tr(L, day(until) === day(now) ? "import.set.today" : "import.set.tomorrow"), time: until.toLocaleTimeString(tag, time) }) };
+}
+
+// 지난 대화 가져오기 창(ConversationImport)의 문구 전부. {n}, {reason} 은 화면이 채운다
+export function importConversationText(L: Locale): ConversationImportLabels {
+  const T = (key: string) => tr(L, `import.${key}`);
+  const base = importWindowText(L, "lead");
+  const from: Record<Exclude<keyof ConversationImportLabels["text"], "locale" | "goOne">, string> = {
+    opening: "run.opening", after: "run.after", look: "conv.look", who: "conv.who", body: "conv.body", at: "conv.at", site: "conv.site", cap: "conv.cap",
+    count: "num.items", messages: "conv.messages", new: "num.new", existing: "conv.existing", people: "num.people", total: "num.total", skipped: "num.skipped",
+    line: "num.line", lines: "num.lines", more: "num.more", open: "num.open", close: "num.close", download: "num.download", limit: "num.limit", plan: "num.plan",
+    quiet: "num.quiet", nothing: "conv.nothing", empty: "conv.empty", go: "conv.go", progress: "conv.progress", bar: "run.bar", stopped: "conv.stopped",
+    resume: "run.resume", stopAsk: "run.stopAsk", stop: "run.stop", continue: "run.go", stopping: "run.stopping", failed: "run.failed", forbidden: "run.forbidden", planGone: "err.planGone",
+  };
+  return {
+    place: { head: T("conv.placeHead"), title: T("conv.title"), sub: T("conv.placeSub"), done: T("conv.done"), doneOne: tn(L, "import.conv.done", 1, { n: "{n}" }) },
+    win: {
+      title: T("conv.title"), close: base.close,
+      file: { ...base.file, drop: T("conv.drop"), hint: T("conv.hint"), errors: { ...base.file.errors, missingColumn: T("conv.missingColumn"), empty: T("conv.fileEmpty") } },
+    },
+    text: {
+      locale: L === "en" ? "en-US" : "ko-KR", goOne: tn(L, "import.conv.go", 1, { n: "{n}" }),
+      ...Object.fromEntries(Object.entries(from).map(([k, key]) => [k, T(key)])),
+    } as ConversationImportLabels["text"],
+  };
 }

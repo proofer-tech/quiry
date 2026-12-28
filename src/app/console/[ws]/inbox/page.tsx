@@ -29,6 +29,8 @@ import InstallNotice from "@/components/console/InstallNotice";
 import InboxFilter from "@/components/console/InboxFilter";
 import { advancedCount, inboxParams, parseInbox, type InboxQuery } from "@/lib/inbox-filter";
 import { ListEmpty, RightPanel } from "./Empty";
+import { InboxImportHost } from "./InboxImport";
+import { importConversationText } from "@/lib/import-props";
 import CmpInboxPanel from "@/components/lead/CmpInboxPanel";
 import { ContactPanelSkeleton, ConversationSkeleton, InboxListSkeleton, Late, SideSkeleton } from "@/components/console/Skeleton";
 
@@ -92,9 +94,12 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
     if (d === "locked") redirect(href({ c: undefined, lock: "1" }));
     if (d === "credit_locked") redirect(href({ c: undefined, lock: "credit" }));
   }
+  // 지난 대화 가져오기: 권한 없는 멤버와 잠긴 워크스페이스에는 여는 줄이 없다
+  const canImport = ctx.can("workspace.settings") && !ctx.workspace.locked_at && !ctx.workspace.deleted_at;
   const view = !sp.c ? "list" : sp.panel === "contact" ? "info" : "conv";
   const listKey = JSON.stringify([filter, advKey]);
   return (
+    <InboxImportHost ws={ws} labels={canImport ? importConversationText(L) : null}>
     <div className="q-inbox-wrap">
       <LegalNotice ctx={ctx} />
     <div className="q-inbox" data-view={view}>
@@ -142,6 +147,7 @@ export default async function Inbox({ params, searchParams }: { params: Promise<
     {sp.lock === "credit" && <CreditLockDialog locale={L} ws={ws} n={await creditLockedCount(ctx.workspace.id)} rates={await loadCreditRates()} closeHref={href({ lock: undefined })} />}
     {sp.lock && sp.lock !== "credit" && <PartnerDialog locale={L} kind="contacts" n={await lockedCount(ctx.workspace.id)} note="inbox" closeHref={href({})} />}
     </div>
+    </InboxImportHost>
   );
 }
 
