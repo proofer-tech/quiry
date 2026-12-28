@@ -257,6 +257,21 @@ textarea.qe-in { height: auto; min-height: 108px; padding: 11px 14px; resize: ve
 .qe-btn.xs { height: 30px; padding: 0 10px; font-size: 13.5px; }
 .qe-btn.dis { opacity: .5; cursor: not-allowed; }
 .qs-arow { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 44px; }
+/* 휴대폰: 한 칸으로 쌓고, 알림 표는 행마다 이름과 켜기를 윗줄에 둔다. ponytail: 머리 칸은 숨긴다 */
+@media (max-width: 767px) {
+  .qs-body { padding: 20px 16px 64px; }
+  .qs-nopts, .qs-frow { grid-template-columns: minmax(0, 1fr); }
+  .qs-frow { gap: 6px; }
+  .qs-frow.tp > .qs-lbl { padding-top: 0; }
+  .qs-sel { width: 100%; }
+  .qs-tb, .qs-tb tbody { display: block; }
+  .qs-tb thead { display: none; }
+  .qs-tb tr { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; padding: 13px 16px; border-bottom: var(--q-line-w) solid var(--q-line); }
+  .qs-tb tbody tr:last-child { border-bottom: 0; }
+  .qs-tb td { grid-row: 2; padding: 0; border: 0; font-size: 13px; color: var(--q-ink-sub); }
+  .qs-tb td:first-child { grid-area: 1 / 1 / 2 / 4; font-size: 14px; color: var(--q-ink); }
+  .qs-tb td:last-child { grid-area: 1 / 4 / 2 / 5; justify-self: end; }
+}
 .vf .otp { display: flex; justify-content: space-between; gap: 8px; }
 .vf .otp input { width: 46px; height: 54px; flex: 0 1 46px; min-width: 0; border: var(--q-line-w) solid var(--q-line-input); border-radius: var(--q-radius-field); background: var(--q-surface); text-align: center; font-size: 20px; }
 .vf .otp input:focus-visible { outline: var(--q-line-strong-w) solid var(--q-primary); outline-offset: 2px; border-color: var(--q-primary); }
