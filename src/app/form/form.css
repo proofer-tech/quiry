@@ -213,7 +213,7 @@ textarea.qe-in { height: auto; min-height: 108px; padding: 11px 14px; resize: ve
 .qs-frow.tp > .qs-lbl { padding-top: 8px; }
 .qs-lbl { color: var(--q-ink-sub); }
 .qs-ta { display: block; width: 100%; min-height: 72px; padding: 10px 12px; border: var(--q-line-w) solid var(--q-line-input); border-radius: var(--q-radius-field); background: var(--q-surface); font: inherit; line-height: 1.6; resize: vertical; }
-.qs-sel { width: 200px; max-width: 100%; height: var(--q-control-sm); padding: 0 12px; border: var(--q-line-w) solid var(--q-line-input); border-radius: var(--q-radius-field); background: var(--q-surface); font: inherit; }
+.qs-sel { width: 200px; height: var(--q-control-sm); padding: 0 12px; border: var(--q-line-w) solid var(--q-line-input); border-radius: var(--q-radius-field); background: var(--q-surface); font: inherit; }
 .qs-ta:focus-visible, .qs-sel:focus-visible { outline: none; border-color: var(--q-form); box-shadow: 0 0 0 var(--q-hair) var(--q-form); }
 .qs-tog { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; }
 .qs-tog.in { padding-left: 20px; }
