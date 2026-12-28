@@ -64,7 +64,7 @@ dialog.ig-win::backdrop{background:rgba(11,16,32,.42)}
 
 /* 목록 머리의 더 보기와 표 아래 카드 */
 .ig-pop{position:relative}
-.ig-more{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--sub);list-style:none;cursor:pointer}
+.ig-more{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);list-style:none;cursor:pointer}
 .ig-more::-webkit-details-marker{display:none}
 .ig-more:hover{background:var(--soft)}
 .ig-more:focus-visible{outline:2px solid var(--igp);outline-offset:2px}
@@ -143,6 +143,8 @@ dialog.ig-win::backdrop{background:rgba(11,16,32,.42)}
 .ig-undo small{display:block;color:var(--sub);font-size:13px}
 .ig-undo small.bad,.ig-toast small.bad{color:#B42318}
 .ig-toast small{display:block;color:var(--sub);font-size:13px}
+/* 보드는 .ig-toast button{font:inherit} 가 앞서서 [닫기]가 14px 로 그려진다 */
+.ig.ig-toast .ig-lk{font-size:14px}
 .ig-run{display:flex;flex-direction:column;gap:10px}
 .ig .ig-run:focus{outline:0}
 .ig-why{display:block}
@@ -179,7 +181,13 @@ dialog.ig-win::backdrop{background:rgba(11,16,32,.42)}
 .ig h3.ig-lt{margin:16px 0 12px;font-size:15px;font-weight:700}
 .ig h3.ig-lt:focus{outline:0}
 /* 보드는 .ig-win button{font:inherit} 가 앞서서 [보기]가 14px 로 그려진다 */
-.ig[data-app="send"] .ig-dl dd>.ig-lk{font-size:14px}
+.ig[data-app="send"] .ig-dl dd:not(.ig-skip)>.ig-lk{font-size:14px}
+
+/* 콘솔의 아래 탭 막대(56px)를 토스트가 덮지 않게 올린다. 되돌리기 확인은 두 버튼이 한 줄에 남게 문구를 윗줄에 둔다 */
+@media (max-width:767px){
+  .ig-toast{bottom:calc(68px + env(safe-area-inset-bottom));justify-content:flex-end;row-gap:4px}
+  .ig-toast[role="group"]>span{flex-basis:100%}
+}
 
 /* 지난 대화의 사이트 고르기와 문의 빈 화면의 여는 줄(ImportPlace). 표와 소제목은 위의 .ig-tb, .ig-h */
 .ig-fd.ig-site{width:220px;padding:16px 0 4px}
@@ -198,7 +206,7 @@ dialog.ig-win::backdrop{background:rgba(11,16,32,.42)}
   .ig-tb th:first-child,.ig-tb td:first-child{padding-left:12px}
   .ig-send th,.ig-send td{padding:6px}
   .ig-send td{font-size:12.5px}
-  .ig-send th,.ig-send td:nth-child(n+3){white-space:nowrap}
+  .ig-send th,.ig-send td:nth-child(n+2){white-space:nowrap}
   .ig-imp>div{flex-wrap:wrap}
   .ig-imp>div>span:first-child{flex-basis:100%}
   .ig-imp .ig-undo small{flex-basis:100%}
