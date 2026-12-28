@@ -39,7 +39,7 @@ Anything you can do in the console, you can also do through MCP. Permissions are
 | Tokens and apps | `list_api_tokens` `create_api_token` `update_api_token` `revoke_api_token` `list_oauth_clients` `create_oauth_client` `revoke_oauth_client` `list_connected_apps` `revoke_connected_app` |
 | My account | `get_my_profile` `save_my_profile` `upload_avatar` `set_presence` `clear_presence` `delete_my_account` |
 | History and export | `list_events` `export_workspace` `export_contacts_csv` |
-| Import | `get_import_template` `import_contacts_csv` `import_conversations_csv` `undo_import` |
+| Import | `get_import_template` `import_contacts_csv` `import_conversations_csv` `get_form_question_template` `import_form_csv` `get_form_import_template` `import_form_responses_csv` `undo_import` |
 | Terms items | `list_consent_items` `get_consent_item` `create_consent_draft` `update_consent_draft` `publish_consent_text` `notify_consent_text` `preview_consent_notice` `copy_consent_items` `get_term_notice` `update_term_notice` |
 
 A Send button block (`btn`) can take `color` (for example `#3A79E3`). Invalid values are dropped, and without it the default button color from Send settings is used. Read and change the default with `btn_color` in `get_send_settings` and `update_send_settings`. Button text turns white or black to match the button color.
@@ -88,6 +88,18 @@ Over the Free limit you get `{ "error": "over_limit", "after": 1001, "limit": 10
 To undo, pass `import_id` to `undo_import`. With `dry_run: true` nothing is undone and you get the counts `remove_contacts` (to delete), `keep_contacts` (to keep), `revert_contacts` (to restore to earlier values) and `void_consents` (consents to undo). Without `dry_run`, it undoes right away.
 
 To see only the imported customers, pass `import_id` to `search_contacts`.
+
+## Import conversations, surveys, and responses with MCP
+
+For all three, `dry_run` is `true` when omitted, so you get the plan first. To undo, pass the `import_id` you got to `undo_import` within 24 hours.
+
+| Tool | Main arguments | Good to know |
+|---|---|---|
+| `import_conversations_csv` | `csv`, `site_id` | Without `site_id`, conversations go to the site shown in the app, then the oldest site. The number you already have is `conversations_existing` |
+| `import_form_csv` | `site_id`, `title`, `csv` | Creates a private survey and returns `form_id` and `import_id` |
+| `import_form_responses_csv` | `form_id`, `csv` | Responses already imported are not added again and are reported in `existing_responses` |
+
+Undoing a survey made with `import_form_csv` deletes the survey. It is refused if it has responses, was ever published, or its questions, name, or settings were edited. Get the templates with `get_import_template` (`kind`: `conversations`), `get_form_question_template`, and `get_form_import_template`.
 
 ## Record consent with MCP
 

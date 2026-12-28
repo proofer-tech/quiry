@@ -59,6 +59,38 @@ When another member has the same conversation open, you see "… are viewing". I
 
 The panel on the right shows this customer's contact info, the page where they started, their devices, and their other conversations. You can edit the name and customer note right there. **Email verified** next to an address means the customer confirmed it with a verification code.
 
+## Import past conversations
+
+You can bring the conversations you had with customers in another tool into the inbox. There are two places to start.
+
+- **Before your first inquiry**: in the getting started panel on the right, under the team invite, click **Import past conversations** in **Move from your old tool**.
+- **Any time**: in **Settings**, open Inbox settings **Basics** and click **Upload file** under **Import past conversations**.
+
+You need the **Workspace settings** permission. Without it, or while the workspace is locked, the import is not shown.
+
+1. Fill one message per row into the file you get from **Download template**. You can also download it from the same place in Settings.
+2. Drag the file into the dialog, or click **Choose a CSV file**.
+3. Check in **Preview of the first conversation** that the first five lines of the first conversation were read correctly. If you have two or more sites, also answer **Which site are these conversations from?**
+4. On the right, check the numbers of conversations to import, messages, new customers, conversations you already have, and skipped rows, then click **Import N conversations**.
+
+| Column | What to enter |
+|---|---|
+| Conversation ID | Required. Rows with the same ID become one conversation |
+| Customer email, Customer phone, Customer member number | Enter at least one. Missing customers are created |
+| Sender | Required. One of `Customer`, `Operator`, `Note` |
+| Operator name | For rows an operator sent |
+| Sent at | Required. Write it like `2025-11-03 10:12` |
+| Message | Required |
+| Status | `Open` or `Closed`. Empty means closed |
+
+One import takes up to 50,000 message rows and 10 MB. On Free, you can't import if the total number of customers would go over 1,000.
+
+After the import, the **Closed** tab of the inbox opens and imported conversations carry an **Imported** mark. Conversations you marked `Open` are under Open. Customers are not notified. A conversation with the same customer, first message time, and first message text already exists, so it is not created again.
+
+### Undo imported conversations
+
+You can undo within 24 hours of the import. Click **Undo** in the message that appears when it finishes, or **Undo** on the recent import line in Inbox settings **Basics**. You are asked once more. A conversation that got a new message since then stays, and only the imported messages are deleted. New customers created by the import are deleted too if nothing changed for them since.
+
 ## When it says you lack permission
 
 Replying, notes, assigning, and changing status each have their own permission. If you see a message like "You don't have permission to reply", ask an admin for a permission group. Permissions are covered in [Members and permission groups](/docs/members).

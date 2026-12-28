@@ -38,6 +38,8 @@ Imported inquiries and customers are marked **Migrated from Channel Talk**, and 
 
 > An inquiry without its body shows **Earlier messages not available**. You can still reply.
 
+Conversations from tools other than Channel Talk you can import yourself with the CSV template. See **Import past conversations** in [Inbox](/docs/inbox).
+
 ## What doesn't move
 
 Tags, workflows, support bots, marketing messages, team chat, phone, and Kakao channels don't move. They stay in the file you downloaded.

@@ -26,28 +26,34 @@ Open a survey and click the **Responses** tab. Each row is one response, and eac
 
 ### Import a survey
 
-You don't have to rebuild the questions you already use. Click **Import** in the survey list and the question template creates a new survey. Don't upload a file exported from another tool as is. Copy your questions into the template.
+You don't have to rebuild the questions you already use. The question template creates a new survey. Don't upload a file exported from another tool as is. Copy your questions into the template.
 
-1. Click **Get template** in the dialog.
-2. Fill in one question per row. The dialog lists what goes in each column.
-3. Drag the filled CSV into the dialog, or choose it.
-4. Check the questions in the preview, then click **Create survey with N questions**.
+- If the site has no survey you made, click **Import a form** below the survey list.
+- If it has surveys, choose **Import a form** from **More** next to **New survey**. It can't be clicked once you reach the Free survey limit.
+
+1. Click **Download template** in the dialog.
+2. Fill in one question per row.
+3. Drag the filled CSV into the dialog, or click **Choose a CSV file**.
+4. Check **Form name** and **Site**. The name starts as the file name.
+5. Check the questions, types, and required marks in the table, then click **Create form**.
 
 Fill in the columns like this. **Question** and **Type** are required.
 
 - **Question** is the question name. It becomes the column name in the response table.
-- **Type** is one of Name, Email, Phone, Short text, Long text, Choose one, Choose several. Use the Korean labels shown in the dialog.
+- **Type** is one of Name, Email, Phone, Short text, Long text, Single choice, Multiple choice.
 - **Key** uses lowercase English letters and `_`. If you leave it empty, it is made from the question name. A duplicate key gets `_2`, `_3` added at the end.
 - **Required** is `예` (yes) for a required question and empty otherwise.
 - **Options** are for choice questions only, separated by `|`, for example `Diagnosis|Leadership training`.
 - **Hint** is the small text under the question.
 - **Hidden** set to `예` makes a hidden question that your site fills in.
 
-Headers can be Korean or English. Rows that start with `(예시)` are not read, and you can upload up to 200 questions.
+Headers can be Korean or English. Rows that start with `(example)` are not read, and you can upload up to 200 questions.
 
-The preview first shows the number of questions, required questions, and questions whose type changed, then lists each question in a table. A type quiry doesn't know becomes Short text. For example, if you write `date` as the type, there is no date type, so that row gets **Changed to short text** with the reason. Click **Upload another file** to swap the file, or **Cancel** to stop.
+The right side shows the numbers of questions to import, required questions, and questions changed to short text. A type quiry doesn't know becomes Short text. For example, if you write `date` as the type, the table shows **Short text instead of date**. If rows are skipped, click **View** to read why.
 
-The survey is created as private. Check the questions in the editor before you publish it. If you created it by mistake, delete the survey instead of undoing. See [Archive and delete](/docs/forms).
+The survey is created as private. You return to the list, where the new survey is marked **Just imported**. Check the questions in the editor before you publish it.
+
+If you created it by mistake, undo it within 24 hours. Click **Undo** in the message that appears, or choose **Undo imported survey** from **More**. You can't undo once it has responses, has ever been published, or its questions, name, or settings were edited. A survey that was only archived can still be undone. A survey that can't be undone you delete as described in [Archive and delete](/docs/forms).
 
 You can also hand it to the AI you already use. Give an AI connected through MCP your list of questions and have it create the survey with `create_form`. Tokens and setup are in [API tokens and MCP](/docs/tokens).
 
@@ -55,11 +61,16 @@ Responses move after the survey exists. Continue with Import responses right bel
 
 ### Import responses
 
-Responses you already collected elsewhere don't need to be collected again. Click **Import** in the response table. The only format is the quiry template, so don't upload a CSV exported from another tool as is. Copy the answers into the template. For Tally, see [Move from Tally](https://form.quiry.me/tally).
+Responses you already collected elsewhere don't need to be collected again. The only format is the quiry template, so don't upload a CSV exported from another tool as is. Copy the answers into the template. For Tally, see [Move from Tally](https://form.quiry.me/tally).
 
-1. Click **Get template** in the dialog. It has a column for each question in this survey.
-2. Fill in one response per row. The dialog lists what goes in each column.
-3. Drag the CSV into the dialog, or choose it.
+Open it from the **Responses** tab of the survey.
+
+- If there are no responses yet, click **Import responses** on the screen.
+- If there are, choose **Import responses** from **More** next to **Download CSV**.
+
+1. Click **Download template** in the dialog. It has a column for each question in this survey.
+2. Fill in one response per row.
+3. Drag the CSV into the dialog, or click **Choose a CSV file**.
 4. Check the preview, then click **Import N responses**.
 
 #### Filling in the columns
@@ -77,17 +88,21 @@ quiry finds the customer from the email in the contact question and links to the
 
 #### Preview
 
-After you upload, a preview comes first instead of an import. It shows the number of responses, new customers, linked customers, and rows to skip, plus how the first response will look. If any rows are skipped, a table lists each row number and the reason: a malformed email, a malformed submit time, or an empty required question.
+After you upload, **First response preview** comes first instead of an import. It lists each column in the file with its answer and the question it goes into. A column that matches no question shows as **Not imported**. The right side shows the numbers of responses to import, new customers, existing customers, existing responses, and skipped rows.
 
-**Download N skipped rows as CSV** downloads only the skipped rows. Fix them and upload again. To swap the file, click **Upload another file**.
+For skipped rows, click **View** to read the row number and reason: a malformed email, a malformed submit time, or an empty required question. Get them with **Download these rows**, fix them, and upload again.
 
-#### Import and undo
+#### After the import
 
-Click **Import N responses** and they go into the response table. Imported responses carry an **Imported** mark, and their submit time is the one in your CSV.
+Imported responses carry an **Imported** mark next to the submit time, which is the one in your CSV. The **quiry customer** column shows the name of the linked customer.
 
-Imported responses don't open a conversation. No notifications, webhooks, or reply emails are sent either. For a response that needs a reply, click **Open conversation** to start one.
+Imported responses don't open a conversation. No notifications, webhooks, or reply emails are sent either. For a response that needs a reply, click **Open conversation** to start one. Responses with no linked customer don't have the button.
 
-If you imported the wrong file, click **Undo** in the notice above the table. You can undo within 24 hours of the import, and the notice shows the deadline.
+A response is not added again if this survey already has an imported one with the same submit time, contact, and answers. Identical rows within one file are all imported.
+
+#### Undo
+
+You can undo within 24 hours of the import. Click **Undo** in the message that appears when it finishes, or choose **Undo imported responses** from **More**. You are asked once more. All imported responses are deleted, along with the customers the import created. If you opened a conversation from a response, that conversation and customer stay.
 
 #### Import with MCP
 

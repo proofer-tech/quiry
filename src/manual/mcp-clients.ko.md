@@ -39,7 +39,7 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 | 토큰과 앱 | `list_api_tokens` `create_api_token` `update_api_token` `revoke_api_token` `list_oauth_clients` `create_oauth_client` `revoke_oauth_client` `list_connected_apps` `revoke_connected_app` |
 | 내 계정 | `get_my_profile` `save_my_profile` `upload_avatar` `set_presence` `clear_presence` `delete_my_account` |
 | 기록과 내보내기 | `list_events` `export_workspace` `export_contacts_csv` |
-| 가져오기 | `get_import_template` `import_contacts_csv` `import_conversations_csv` `undo_import` |
+| 가져오기 | `get_import_template` `import_contacts_csv` `import_conversations_csv` `get_form_question_template` `import_form_csv` `get_form_import_template` `import_form_responses_csv` `undo_import` |
 | 약관 항목 | `list_consent_items` `get_consent_item` `create_consent_draft` `update_consent_draft` `publish_consent_text` `notify_consent_text` `preview_consent_notice` `copy_consent_items` `get_term_notice` `update_term_notice` |
 
 발송 메일의 버튼 블록(`btn`)에는 `color`(예: `#3A79E3`)를 넣을 수 있어요. 형식이 틀린 값은 버려지고, 비우면 발송 설정의 기본 버튼 색을 써요. 기본 버튼 색은 `get_send_settings`, `update_send_settings`의 `btn_color`로 읽고 바꿔요. 버튼 글자는 버튼 색에 맞춰 흰색이나 검정으로 정해져요.
@@ -88,6 +88,18 @@ Free 한도를 넘으면 `{ "error": "over_limit", "after": 1001, "limit": 1000 
 되돌릴 때는 `undo_import`에 `import_id`를 넘겨요. `dry_run: true`를 주면 되돌리지 않고 `remove_contacts`(지울 고객), `keep_contacts`(남길 고객), `revert_contacts`(이전 값으로 돌릴 고객), `void_consents`(되돌릴 동의) 수를 돌려줘요. `dry_run`을 빼면 바로 되돌려요.
 
 가져온 고객만 보려면 `search_contacts`에 `import_id`를 넘겨요.
+
+## MCP로 대화, 설문, 응답 가져오기
+
+셋 다 `dry_run`은 빼면 `true`라서 먼저 계획만 알려 줘요. 되돌릴 때는 받은 `import_id`를 `undo_import`에 넘기고, 24시간 안에 해야 해요.
+
+| 도구 | 주요 인자 | 알아 둘 것 |
+|---|---|---|
+| `import_conversations_csv` | `csv`, `site_id` | `site_id`를 빼면 앱에 표시하는 사이트, 그다음 먼저 만든 사이트에 붙여요. 이미 있는 대화 수는 `conversations_existing`이에요 |
+| `import_form_csv` | `site_id`, `title`, `csv` | 비공개 설문을 만들고 `form_id`와 `import_id`를 돌려줘요 |
+| `import_form_responses_csv` | `form_id`, `csv` | 이미 가져온 응답은 다시 넣지 않고 `existing_responses`로 알려 줘요 |
+
+`import_form_csv`로 만든 설문을 되돌리면 설문이 지워져요. 응답을 받았거나, 한 번이라도 공개했거나, 질문, 이름, 설정을 고쳤으면 되돌리지 않아요. 템플릿은 `get_import_template`(`kind`: `conversations`), `get_form_question_template`, `get_form_import_template`로 받아요.
 
 ## MCP로 동의 기록하기
 

@@ -10,6 +10,15 @@ When you open form.quiry.me, you see the surveys of the site picked at the top. 
 - Click **New survey** to create an empty survey. Free includes 1 survey. Archived surveys count too.
 - A survey marked **Locked** is over the Free limit of 1 survey. You can still view the responses it received, and it opens again with Business+, Partner, or the form app pack.
 
+### Import a survey you already use
+
+Bring a survey you used elsewhere with the question template.
+
+- If the site has no survey you made, click **Import a form** below the list.
+- If it has surveys, choose **Import a form** from **More** next to **New survey**.
+
+How to fill in the template and undo within 24 hours is under **Import a survey** in [Responses and the inbox](/docs/form-responses).
+
 ## Build questions
 
 1. Open a survey and you see the **Questions** tab, exactly as visitors will see it.

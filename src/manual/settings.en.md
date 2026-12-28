@@ -18,6 +18,8 @@ Menus you do not have permission for are hidden.
 
 In **Import and export** you get **Download template** and **Upload file** for importing customers, **Undo** for recent imports, and **Export customers**. The steps are in [Customers](/docs/contacts). This screen does not open on phones, so use **More** in the customer list there.
 
+Under **Import past conversations** in Inbox settings **Basics** you get **Download template**, **Upload file**, and **Undo** for recent imports. The steps are in [Inbox](/docs/inbox).
+
 ## Override on a site
 
 Next to each section title in a site tab there is a two-way choice.
