@@ -1,41 +1,65 @@
 "use client";
-import Icon from "@/components/console/Icon";
-import { useRef, useState } from "react";
+// 응답 가져오기를 여는 자리(시안 ImportPlace 의 res): 빈 화면의 버튼, 더 보기, 토스트와 되돌리기. 창은 components/import/ImportResponses.
+// Host 는 빈 화면이 표로 바뀌어도 창과 토스트가 남아야 해서 두 화면의 바깥에 둔다
+import { createContext, useContext, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useRouter } from "next/navigation";
 import { t, type Locale } from "@/lib/i18n";
 import { ImportResponses, type ResponsesLabels } from "@/components/import/ImportResponses";
+import { ImportMore, ImportToast } from "@/components/import/ImportWindow";
+import { ImportUndo, type UndoLabels } from "@/components/import/ImportUndo";
 
-const ERR = (L: Locale, c: string) => (["undo_expired", "undo_done", "forbidden"].includes(c) ? t(L, `form.res.imp.err.${c}`) : null);
+type Toast = { kind: "done" | "ask"; id: string; n: number } | { kind: "undone" };
 
-// 응답 가져오기를 여는 버튼. 창은 components/import/ImportResponses
-export default function ImportFlow({ locale, ws, formId, labels, planHref }: { locale: Locale; ws: string; formId: string; labels: ResponsesLabels; planHref: string }) {
+// from 은 창이나 토스트가 닫힌 뒤 초점을 돌려받을 자리다
+const Ctx = createContext<{ open: (from: HTMLElement | null) => void; ask: (id: string, n: number, from: HTMLElement | null) => void } | null>(null);
+
+export function ResponsesImportHost({ locale, ws, formId, labels, undoLabels, planHref, children }: {
+  locale: Locale; ws: string; formId: string; labels: ResponsesLabels; undoLabels: UndoLabels; planHref: string; children: ReactNode;
+}) {
   const router = useRouter();
-  const btn = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
+  const [toast, setToast] = useState<Toast | null>(null);
+  const value = {
+    open: (from: HTMLElement | null) => { opener.current = from; setToast(null); setOpen(true); },
+    ask: (id: string, n: number, from: HTMLElement | null) => { opener.current = from; setToast({ kind: "ask", id, n }); },
+  };
+  const dismiss = { label: t(locale, "import.run.close"), onClick: () => setToast(null) };
   return (
-    <>
-      <button ref={btn} type="button" className="qe-btn ghost" onClick={() => setOpen(true)}><Icon name="upload" />{t(locale, "form.res.imp.btn")}</button>
-      {open && <ImportResponses ws={ws} formId={formId} labels={labels} planHref={planHref} returnFocus={btn} onClose={(saved) => { setOpen(false); if (saved) router.refresh(); }} />}
-    </>
+    <Ctx.Provider value={value}>
+      {children}
+      {open && (
+        <ImportResponses ws={ws} formId={formId} labels={labels} planHref={planHref} returnFocus={opener as RefObject<HTMLElement | null>}
+          onClose={(saved, done) => { setOpen(false); if (done) setToast({ kind: "done", ...done }); if (saved) router.refresh(); }} />
+      )}
+      {toast?.kind === "done" && (
+        <ImportToast app="form" text={t(locale, "import.resp.done", { n: toast.n.toLocaleString(undoLabels.locale) })}
+          actions={[{ label: t(locale, "import.back.undo"), line: true, onClick: () => setToast({ ...toast, kind: "ask" }) }, dismiss]} />
+      )}
+      {toast?.kind === "ask" && (
+        <ImportUndo key={toast.id} ws={ws} importId={toast.id} contacts={toast.n} labels={undoLabels} layout="toast" app="form"
+          onUndone={() => { setToast({ kind: "undone" }); router.refresh(); }} onCancel={() => { setToast(null); opener.current?.focus(); }} />
+      )}
+      {toast?.kind === "undone" && <ImportToast app="form" text={t(locale, "import.back.undone")} actions={[dismiss]} />}
+    </Ctx.Provider>
   );
 }
 
-// 반영 직후 응답 표 위의 되돌리기 띠(시안 FormResponsesImported)
-export function ImportedBand({ locale, ws, importId, text, until }: { locale: Locale; ws: string; importId: string; text: string; until: string }) {
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  async function undo() {
-    if (!window.confirm(t(locale, "form.res.imp.undoConfirm"))) return;
-    setBusy(true); setError(null);
-    const r = await fetch(`/api/console/${ws}/import?action=undo`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ import_id: importId }) }).catch(() => null);
-    const j = await r?.json().catch(() => ({})) as { error?: string } | undefined;
-    setBusy(false);
-    if (!r?.ok) return setError((j?.error && ERR(locale, j.error)) || t(locale, "form.res.imp.err.undo"));
-    router.refresh();
-  }
+// 받은 응답이 없는 화면의 [응답 가져오기]
+export function ResponsesImportButton({ label }: { label: string }) {
+  const host = useContext(Ctx)!;
+  return <button type="button" className="ig-btn line" onClick={(e) => host.open(e.currentTarget)}>{label}</button>;
+}
+
+// CSV 내려받기 옆 더 보기. undo 는 24시간 안에 되돌릴 수 있는 가장 최근 가져오기와 그 응답 수
+export function ResponsesImportMenu({ text, undo }: { text: Record<"more" | "import" | "undo", string>; undo?: { id: string; n: number } }) {
+  const host = useContext(Ctx)!;
+  const summary = useRef<HTMLElement>(null);
   return (
-    <div className="impd" role="status"><Icon name="tick" /><span>{text}</span><small>{t(locale, "form.res.imp.until", { until })}</small><button type="button" disabled={busy} onClick={undo}>{t(locale, "form.res.imp.undo")}</button>{error && <em role="alert">{error}</em>}</div>
+    <ImportMore app="form" label={text.more} button={summary}>
+      <button type="button" onClick={() => host.open(summary.current)}>{text.import}</button>
+      {undo && <button type="button" onClick={() => host.ask(undo.id, undo.n, summary.current)}>{text.undo}</button>}
+    </ImportMore>
   );
 }
 

@@ -20,9 +20,9 @@ type Run = { state: "running" | "stopping" | "stopped"; saved: number; why?: str
 const SHOWN = 5;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// onClose: 창을 내린다. saved 는 조각을 하나라도 저장했는지다(저장했으면 목록을 새로 읽어야 한다)
+// onClose: 창을 내린다. saved 는 조각을 하나라도 저장했는지다(저장했으면 목록을 새로 읽어야 한다). done 은 끝까지 가져온 것
 export function ImportResponses({ ws, formId, planHref, labels: L, returnFocus, onClose }: {
-  ws: string; formId: string; planHref: string; labels: ResponsesLabels; returnFocus?: RefObject<HTMLElement | null>; onClose: (saved: boolean) => void;
+  ws: string; formId: string; planHref: string; labels: ResponsesLabels; returnFocus?: RefObject<HTMLElement | null>; onClose: (saved: boolean, done?: { id: string; n: number }) => void;
 }) {
   const base = `/api/console/${ws}/import`;
   const [pv, setPv] = useState<Preview | null>(null);
@@ -80,7 +80,7 @@ export function ImportResponses({ ws, formId, planHref, labels: L, returnFocus, 
       if (ok && j.import_id) {
         saved = j.counts?.responses ?? saved;
         pos.current = { next: pos.current.next + 1, import_id: j.import_id };
-        if (j.done) { live.current = false; return onClose(true); }
+        if (j.done) { live.current = false; return onClose(true, { id: j.import_id, n: saved }); }
         if (!stop.current) { setRun({ state: "running", saved }); continue; }
       }
       live.current = false; setConfirm(false);

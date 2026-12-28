@@ -17,10 +17,11 @@ import type { ConsoleCtx } from "@/lib/console-auth";
 import PerPage from "../../../../PerPage";
 import FilterBar from "./FilterBar";
 import TopActions from "./TopActions";
-import ImportFlow, { ImportedBand, OpenConv } from "./ImportFlow";
+import { OpenConv, ResponsesImportButton, ResponsesImportHost, ResponsesImportMenu } from "./ImportFlow";
+import { ImportEmpty } from "@/components/import/ImportWindow";
 import ResponseDetail, { type Item } from "./ResponseDetail";
 import { IMPORT_UNDO_MS } from "@/lib/import";
-import { importResponsesText } from "@/lib/import-props";
+import { importResponsesText, importUndoText } from "@/lib/import-props";
 import { memberAvatars } from "@/lib/avatar";
 import type { Access } from "../FormShare";
 import { formInstall } from "@/lib/install-status";
@@ -129,8 +130,9 @@ async function Table({ ctx, f, sp, here, manage }: { ctx: ConsoleCtx; f: { id: s
   const page = sel >= 0 ? Math.floor(sel / per) + 1 : Math.min(pages, Math.max(1, Math.floor(Number(one("page"))) || 1));
   const shown = rows.slice((page - 1) * per, page * per);
 
-  // 고객 이름과 대화 상태: 보이는 쪽만 읽는다. 고객은 확인된 응답에만 이어져 있고, 고객 범위 밖이면 이름을 숨긴다.
-  const cids = [...new Set(shown.flatMap((r) => (r.contact_id && r.contact_verified ? [r.contact_id] : [])))];
+  // 고객 이름과 대화 상태: 보이는 쪽만 읽는다. 확인된 응답과 가져온 응답(운영자가 이어 준 것)만 고객을 보이고, 고객 범위 밖이면 이름을 숨긴다.
+  const linkedId = (r: Row) => (r.contact_verified || r.import_id ? r.contact_id : null);
+  const cids = [...new Set(shown.flatMap((r) => linkedId(r) ?? []))];
   const cs = await contactScope(ctx);
   const names = new Map<string, string>();
   const avatars = new Map<string, { avatar_animal: string | null; avatar_color: string | null }>();
@@ -142,17 +144,16 @@ async function Table({ ctx, f, sp, here, manage }: { ctx: ConsoleCtx; f: { id: s
   const emailKeys = new Set((must(await db().from("form_questions").select("key").eq("form_id", f.id).eq("kind", "email")) as { key: string }[]).map((k) => k.key));
   const Q = baseUrl();
   const link = (over: Record<string, string | number>) => { const n = new URLSearchParams(); for (const [k, v] of Object.entries({ q: one("q"), per, ...over })) if (v !== "" && v !== undefined) n.set(k, String(v)); for (const [k, v] of filterParams(flt)) n.append(k, v); return `${here}?${n}`; };
-  // 가져온 파일 이름(응답 표의 '가져옴' 표시)과 24시간 안에 되돌릴 수 있는 가장 최근 가져오기(되돌리기 띠)
+  // 가져온 파일 이름(응답 표의 '가져옴' 표시)과 24시간 안에 되돌릴 수 있는 가장 최근 가져오기(더 보기의 되돌리기)
   const imps = must(await db().from("imports").select("id,file_name,status,counts,applied_at").eq("workspace_id", ctx.workspace.id).eq("form_id", f.id).eq("kind", "form_responses").in("status", ["applied", "undone"]).order("applied_at", { ascending: false }).limit(50)) as { id: string; file_name: string | null; status: string; counts: Record<string, number>; applied_at: string | null }[];
   const impName = new Map(imps.map((i) => [i.id, i.file_name ?? ""]));
   const last = imps.find((i) => i.status === "applied" && i.applied_at && Date.now() - Date.parse(i.applied_at) < IMPORT_UNDO_MS);
-  const untilAt = last ? new Intl.DateTimeFormat(ctx.locale === "en" ? "en-US" : "ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(Date.parse(last.applied_at!) + IMPORT_UNDO_MS)) : "";
   const inbox = `${Q}/console/${ctx.workspace.slug}/inbox?f=all&s=open,snoozed,closed&c=`;
   // 오른쪽 패널(시안 FormResponsesDetail): 지금 쪽 응답을 전부 보낸다. 쪽 끝 이전, 다음은 이웃 쪽 주소로 넘긴다
   const fullFmt = new Intl.DateTimeFormat(ctx.locale === "en" ? "en-US" : "ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true });
   const nameKey = questions.find((k) => k.kind === "name")?.key, coKey = questions.find((k) => k.key === "company" || /회사|소속/.test(k.label))?.key;
   const details: Item[] = shown.map((r) => {
-    const cid = r.contact_id && r.contact_verified && names.has(r.contact_id) ? r.contact_id : null;
+    const lid = linkedId(r), cid = lid && names.has(lid) ? lid : null;
     const st = stateOf(r.conversation_id);
     return {
       id: r.id, name: (cid && names.get(cid)) || (nameKey && show(r.answers?.[nameKey])) || t(ctx.locale, "form.res.fallbackName"), company: coKey ? show(r.answers?.[coKey]) : "",
@@ -164,18 +165,31 @@ async function Table({ ctx, f, sp, here, manage }: { ctx: ConsoleCtx; f: { id: s
   });
   const at = (i: number) => (rows[i] ? link({ page: Math.floor(i / per) + 1, r: rows[i].id }) : null);
 
+  // 빈 화면과 표가 같은 Host 아래에 있어야 가져온 뒤 화면이 바뀌어도 토스트가 남는다
+  const host = { locale: ctx.locale, ws: ctx.workspace.slug, formId: f.id, labels: importResponsesText(ctx.locale), planHref: `${Q}/console/${ctx.workspace.slug}/settings/plan`,
+    undoLabels: { ...importUndoText(ctx.locale), ask: t(ctx.locale, "import.resp.undoAsk"), keep: t(ctx.locale, "import.resp.undoKeep") } };
+  const importTitle = t(ctx.locale, "import.win.responses.title");
+  if (!all.length) return (
+    <ResponsesImportHost {...host}>
+      <main className="qr-content qr-none">
+        <ImportEmpty app="form" title={t(ctx.locale, "import.resp.emptyTitle")} sub={t(ctx.locale, "import.resp.emptySub")}>
+          {manage && <ResponsesImportButton label={importTitle} />}
+        </ImportEmpty>
+      </main>
+    </ResponsesImportHost>
+  );
+
   return (
-    <>
+    <ResponsesImportHost {...host}>
       <main className="qr-content">
-        {last && <ImportedBand locale={ctx.locale} ws={ctx.workspace.slug} importId={last.id} until={untilAt} text={t(ctx.locale, "form.res.importedBand", { file: last.file_name ?? t(ctx.locale, "form.res.file"), responses: last.counts.responses ?? 0, contacts: last.counts.contacts_new ?? 0, skipped: last.counts.skipped ?? 0 })} />}
         <form method="get" className="qr-tools">
           <label className="qf-srch"><Icon name="search" /><span className="sr-only">{t(ctx.locale, "form.res.search")}</span><input name="q" defaultValue={one("q")} placeholder={t(ctx.locale, "form.res.searchPh")} /></label>
           <input type="hidden" name="per" value={per} />
           {[...filterParams(flt)].map(([k, v], i) => <input key={i} type="hidden" name={k} value={v} />)}
           <FilterBar questions={questions.map((k) => ({ key: k.key, label: k.label, kind: k.kind, hidden: k.hidden, options: k.options ?? [] }))} rows={frows} today={today} locale={ctx.locale} />
           <span className="qr-end" />
-          {manage && <ImportFlow locale={ctx.locale} ws={ctx.workspace.slug} formId={f.id} labels={importResponsesText(ctx.locale)} planHref={`${Q}/console/${ctx.workspace.slug}/settings/plan`} />}
           <a className="qe-btn outline qr-csv" href={`${here}/csv?${new URLSearchParams([...(one("q") ? [["q", one("q")]] : []), ...filterParams(flt)])}`} download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4" /><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg>{t(ctx.locale, "form.res.csv")} <span className="qf-num">({rows.length})</span></a>
+          {manage && <ResponsesImportMenu text={{ more: t(ctx.locale, "import.place.more"), import: importTitle, undo: t(ctx.locale, "import.resp.undoMenu") }} undo={last && { id: last.id, n: last.counts.responses ?? 0 }} />}
         </form>
         <div className="qr-tw">
           <table className="qr-tb">
@@ -187,7 +201,7 @@ async function Table({ ctx, f, sp, here, manage }: { ctx: ConsoleCtx; f: { id: s
             </tr></thead>
             <tbody>
               {shown.map((r) => {
-                const name = r.contact_id && r.contact_verified ? names.get(r.contact_id) : null;
+                const name = linkedId(r) ? names.get(r.contact_id!) : null;
                 const st = stateOf(r.conversation_id);
                 return (
                   <tr key={r.id} data-r={r.id} tabIndex={0} className={r.id === one("r") ? "sel" : undefined} aria-selected={r.id === one("r") ? true : undefined}>
@@ -229,6 +243,6 @@ async function Table({ ctx, f, sp, here, manage }: { ctx: ConsoleCtx; f: { id: s
         </nav>
       </main>
       <ResponseDetail ws={ctx.workspace.slug} items={details} offset={(page - 1) * per} total={rows.length} selected={sel >= 0 ? one("r") : null} prevHref={at((page - 1) * per - 1)} nextHref={at(page * per)} inbox={inbox} origin={Q} locale={ctx.locale} />
-    </>
+    </ResponsesImportHost>
   );
 }
