@@ -5,7 +5,7 @@ import { currentUser, requirePermission } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
 import { listTemplates } from "@/lib/send-templates";
 import { featureAvailable, servicesOn } from "@/lib/services-on";
-import { cleanAudience, getSend, loadSendWs, reportOf } from "@/lib/send-data";
+import { cleanAudience, getSend, loadSendWs, reportOf, type Report } from "@/lib/send-data";
 import { listSenders } from "@/lib/send-senders";
 import { visibleSites } from "@/lib/settings/sites";
 import { linkBaseUrl, sendBaseUrl } from "@/lib/base-url";
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: { params: Promise<{ ws: strin
   const { ws, id } = await params;
   const ctx = await sendCtx(ws);
   const s = servicesOn(ctx.workspace.settings).send && ctx.can("send.read") ? await getSend(ctx.workspace.id, id) : null;
-  return s ? { title: s.subject || t(ctx.locale, "send.common.noSubject") } : {};
+  return s && !s.import_id ? { title: s.subject || t(ctx.locale, "send.common.noSubject") } : {};
 }
 
 const pct = (n: number, d: number) => (d > 0 ? `${Math.round((n / d) * 100)}%` : "-");
@@ -47,6 +47,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const s = await getSend(ctx.workspace.id, id);
   const linkOk = servicesOn(ctx.workspace.settings).link && ctx.can("link.read");
   if (!s) notFound();
+  if (s.import_id) redirect(`/console/${slug}`); // 가져온 발송은 본문과 받는 사람이 없어 열 화면이 없다
   const sw = await loadSendWs(ctx.workspace.id);
 
   if (s.status === "draft") {
@@ -64,7 +65,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     );
   }
 
-  const r = (await reportOf(ctx.workspace.id, id))!;
+  const r = (await reportOf(ctx.workspace.id, id)) as Report; // 가져온 발송은 위에서 목록으로 보냈다
   const base = r.sent || s.recipient_count;
   const max = Math.max(1, ...r.hours);
   const sending = s.status === "sending";

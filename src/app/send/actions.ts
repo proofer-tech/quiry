@@ -38,8 +38,9 @@ export async function createSendAction(ws: string): Promise<void> {
 export async function duplicateSendAction(ws: string, id: string): Promise<void> {
   const ctx = await guard(ws, "send.write");
   if (!ctx) redirect(`/console/${ws}`);
-  const s = await createSend(ctx.workspace.id, actorOf(ctx), { from: id });
-  redirect(`/console/${ctx.workspace.slug}/s/${s.id}`);
+  // 가져온 발송은 복사할 본문이 없다. 목록으로 돌려보낸다
+  const s = await createSend(ctx.workspace.id, actorOf(ctx), { from: id }).catch((e) => { if (e instanceof SendError && e.code === "imported") return null; throw e; });
+  redirect(`/console/${ctx.workspace.slug}${s ? `/s/${s.id}` : ""}`);
 }
 export async function deleteSendAction(ws: string, id: string): Promise<void> {
   const ctx = await guard(ws, "send.write");

@@ -15,9 +15,12 @@ import { SendOff } from "../../../../SendOff";
 export const dynamic = "force-dynamic";
 const PER = 50;
 
-export async function generateMetadata({ params }: { params: Promise<{ ws: string }> }): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ ws: string; id: string }> }): Promise<Metadata> {
   if (!(await currentUser())) return {};
-  return { title: t((await sendCtx((await params).ws)).locale, "send.archive.docTitle") };
+  const { ws, id } = await params;
+  const ctx = await sendCtx(ws);
+  const s = ctx.can("send.read") ? await getSend(ctx.workspace.id, id) : null;
+  return s?.import_id ? {} : { title: t(ctx.locale, "send.archive.docTitle") };
 }
 
 // 받는 사람별 기록(시안 NewsArchive): 누가 받고 열고 눌렀는지, 반송과 답장
@@ -31,6 +34,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   if (!servicesOn(ctx.workspace.settings).send) return <SendOff L={L} slug={slug} />;
   const s = await getSend(ctx.workspace.id, id);
   if (!s) notFound();
+  if (s.import_id) redirect(`/console/${slug}`);
   const state = (["all", "opened", "sent", "bounced"] as const).find((x) => x === sp.state) ?? "all";
   const q = (sp.q ?? "").slice(0, 100);
   const page = Math.max(1, Number(sp.page) || 1);

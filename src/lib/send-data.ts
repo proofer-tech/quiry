@@ -36,7 +36,7 @@ const COLS = "id,workspace_id,kind,status,subject,preheader,purpose,blocks,audie
 export type GroupKind = "change" | "reconfirm" | "result";
 
 export class SendError extends Error {
-  constructor(public code: "not_found" | "not_draft" | "not_scheduled" | "disabled" | "no_recipients" | "check" | "past" | "forbidden_sender" | "domain_required" | "system_locked" | "suspended" | "invalid" | "ad_ack" | "limit" | "credit_short" | "not_member", public checks: SendCheck[] = []) { super(`send_${code}`); }
+  constructor(public code: "not_found" | "not_draft" | "not_scheduled" | "disabled" | "no_recipients" | "check" | "past" | "forbidden_sender" | "domain_required" | "system_locked" | "suspended" | "invalid" | "ad_ack" | "limit" | "credit_short" | "not_member" | "imported", public checks: SendCheck[] = []) { super(`send_${code}`); }
 }
 const actorJson = (a: SendActor) => a;
 
@@ -178,8 +178,9 @@ export async function getSend(wsId: string, id: string): Promise<SendRow | null>
   return (must(r) as SendRow | null) ?? null;
 }
 export async function createSend(wsId: string, actor: SendActor, input: { subject?: string; blocks?: unknown; from?: string } = {}): Promise<SendRow> {
-  const id = await rpc<string>("cmd_send_create", { p_ws: wsId, p_actor: actorJson(actor), p_subject: clip(input.subject, 200), p_blocks: cleanBlocks(input.blocks), p_from: input.from ?? null });
-  return (await getSend(wsId, id))!;
+  const r = await db().rpc("cmd_send_create", { p_ws: wsId, p_actor: actorJson(actor), p_subject: clip(input.subject, 200), p_blocks: cleanBlocks(input.blocks), p_from: input.from ?? null });
+  if (r.error) throw mapRpc(r.error); // 가져온 발송은 본문이 없어 DB 가 복사를 거절한다(send_imported)
+  return (await getSend(wsId, r.data as string))!;
 }
 export function cleanAudience(a: unknown): Audience {
   const o = (a && typeof a === "object" ? a : {}) as Audience;
@@ -225,6 +226,7 @@ function mapRpc(e: { code?: string; message: string }) {
   if (/send_not_scheduled/.test(e.message)) return new SendError("not_scheduled");
   if (/send_disabled/.test(e.message)) return new SendError("disabled");
   if (/send_no_recipients/.test(e.message)) return new SendError("no_recipients");
+  if (/send_imported/.test(e.message)) return new SendError("imported");
   return Object.assign(new Error(e.message), { code: e.code });
 }
 
@@ -472,6 +474,7 @@ export async function wsDeliver(_wsId: string): Promise<Deliver> {
 export async function sendTest(wsId: string, id: string, to: string[], L: Locale, deliver?: Deliver): Promise<number> {
   const s = await getSend(wsId, id);
   if (!s) throw new SendError("not_found");
+  if (s.import_id) throw new SendError("imported"); // 본문이 없다. 메일을 먼저 보내고 기록하므로 DB 거절로는 늦다
   const ws = await loadSendWs(wsId);
   if (!ws.send_enabled) throw new SendError("disabled");
   const list = [...new Set(to.map((x) => x.trim().toLowerCase()))];
@@ -730,15 +733,18 @@ export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enque
 const fillSubject = (s: string, v: Vars, L: Locale) => fillVarsText(s, v, nameFallback(L));
 
 // ---- 결과 ----
+// 가져온 발송은 받는 사람 기록이 없다. 0 으로 세지 않고 send 의 imported_* 를 읽게 한다
+export type ImportedReport = { imported: true; send: SendRow };
 export type Report = {
-  send: SendRow; sent: number; bounced: number; opened: number; clicked: number; replied: number; unsub: number; failed: number;
+  imported?: false; send: SendRow; sent: number; bounced: number; opened: number; clicked: number; replied: number; unsub: number; failed: number;
   hours: number[]; // 보낸 뒤 48시간 시간별 열람
   links: { url: string; short: string | null; link_id: string | null; recipients: number; clicks: number }[];
   replies: { recipient_id: string; name: string | null; email: string; conversation_id: string | null; preview: string }[];
 };
-export async function reportOf(wsId: string, id: string): Promise<Report | null> {
+export async function reportOf(wsId: string, id: string): Promise<Report | ImportedReport | null> {
   const send = await getSend(wsId, id);
   if (!send) return null;
+  if (send.import_id) return { imported: true, send };
   const base = () => db().from("send_recipients").select("id", { count: "exact", head: true }).eq("send_id", id);
   const [sent, bounced, opened, clicked, replied, unsub, failed] = await Promise.all([
     base().eq("status", "sent"), base().not("bounced_at", "is", null), base().not("opened_at", "is", null), base().not("clicked_at", "is", null),

@@ -30,8 +30,9 @@ const out = (s: SendRow) => ({
 });
 // 가져온 발송은 실제 열람 기록이 없어 가져온 수치를 따로 돌려준다
 const MCP_LIST = 200;
+const importedOf = (s: SendRow) => ({ imported: true, imported_recipients: s.imported_recipients, imported_open_rate: s.imported_open_rate, imported_click_rate: s.imported_click_rate });
 const listRow = (r: SendListItem) => (r.import_id
-  ? { ...out(r), imported: true, imported_recipients: r.imported_recipients, imported_open_rate: r.imported_open_rate, imported_click_rate: r.imported_click_rate }
+  ? { ...out(r), ...importedOf(r) }
   : { ...out(r), delivered: r.sent, opened: r.opened, clicked: r.clicked, replied: r.replied });
 const cursorOf = (c: { at: string; id: string }) => Buffer.from(`${c.at}|${c.id}`).toString("base64url");
 function parseCursor(v: string) {
@@ -117,6 +118,7 @@ export function registerSend(server: Srv) {
     if (no) return no;
     const r = await reportOf(t.workspaceId, a.send_id);
     if (!r) return notFound(T("mcp.send.notFound"));
+    if (r.imported) return json({ send: out(r.send), ...importedOf(r.send) });
     return json({ send: out(r.send), delivered: r.sent, bounced: r.bounced, failed: r.failed, opened: r.opened, clicked: r.clicked, replied: r.replied, unsubscribed: r.unsub, links: r.links, replies: r.replies });
   });
 
