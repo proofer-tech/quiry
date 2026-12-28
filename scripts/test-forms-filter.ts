@@ -1,6 +1,6 @@
 // 설문 응답 필터 시험. DB 없이 돈다. 실행: npx -y tsx scripts/test-forms-filter.ts
 import assert from "node:assert/strict";
-import { filterParams, matches, parseFilter, type FRow } from "../src/lib/forms-filter";
+import { csvOf, filterParams, linkedId, matches, parseFilter, type FRow } from "../src/lib/forms-filter";
 
 const row = (utm: string | string[], at: string, state = "open", linked = false, company = "", reply = "done"): FRow => ({ answers: { utm, company }, submitted_at: at, state, reply, linked });
 const rows = [
@@ -28,4 +28,13 @@ assert.equal(run("t.company=inc:"), 5, "글이 빈 inc 는 무시");
 assert.equal(run("st=bogus&from=x"), 5, "잘못된 값은 무시");
 const f = parseFilter({ all: (k) => new URLSearchParams("k.utm=a&k.utm=b&t.company=eq:x:y").getAll(k), keys: () => ["k.utm", "k.utm", "t.company"] });
 assert.equal(filterParams(f).toString(), "k.utm=a&k.utm=b&t.company=eq%3Ax%3Ay", "왕복");
+
+// 가져온 응답(contact_verified false)도 고객이 있으면 이어진 응답이다. 고객이 없으면 가져온 것이어도 아니다
+const resp = (id: string, contact_id: string | null, import_id: string | null, contact_verified = false) => ({ id, contact_id, import_id, contact_verified, answers: {}, submitted_at: "2026-12-01T03:00:00Z", state: "open", reply: "done" });
+const mix = [resp("imp", "i", "f1"), resp("imp-none", null, "f1"), resp("unver", "u", null), resp("ver", "v", null, true)];
+const ids = (cu: string) => mix.filter((r) => matches({ ...r, linked: !!linkedId(r) }, parseFilter({ all: (k) => (k === "cu" ? [cu] : []), keys: () => ["cu"] }))).map((r) => r.id);
+assert.deepEqual(ids("linked"), ["imp", "ver"]);
+assert.deepEqual(ids("unverified"), ["imp-none", "unver"]);
+const names = new Map([["i", "가져온고객"], ["u", "미확인고객"], ["v", "확인고객"]]);
+assert.deepEqual(csvOf([], mix, names).split("\r\n").slice(1, -1).map((l) => l.split(",").at(-1)), ["가져온고객", "", "", "확인고객"]);
 console.log("ok");

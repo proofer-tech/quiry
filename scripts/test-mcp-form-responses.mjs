@@ -6,7 +6,7 @@ const { shape, csvOf, filterFromArgs, maskAnswers } = await import("../src/lib/f
 const { registerFormResponses } = await import("../src/lib/mcp/form-responses");
 
 const qs = [{ key: "name", kind: "short_text" }, { key: "mail", kind: "email" }, { key: "tel", kind: "phone" }];
-const R = (id, answers, day, state, reply, ok = false) => ({ id, answers, submitted_at: `2026-12-0${day}T03:00:00Z`, conversation_id: null, contact_id: ok ? "c" : null, contact_verified: ok, state, reply });
+const R = (id, answers, day, state, reply, ok = false) => ({ id, answers, submitted_at: `2026-12-0${day}T03:00:00Z`, conversation_id: null, contact_id: ok ? "c" : null, contact_verified: ok, import_id: null, state, reply });
 const all = [R("1", { name: "가나", mail: "abc.def@example.com", tel: "+821012345678" }, 1, "open", "done"), R("2", { name: "다라", mail: "x@y.com" }, 2, "closed", "done", true), R("3", { name: "마바", mail: "q@z.com" }, 3, "open", "need")];
 
 // 같은 필터(콘솔 parseFilter)로 같은 행 수

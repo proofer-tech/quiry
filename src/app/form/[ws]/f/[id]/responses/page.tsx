@@ -28,7 +28,7 @@ import { formInstall } from "@/lib/install-status";
 import { hasFeature } from "@/lib/plan-table";
 import type { AvatarStackItem } from "@/components/AvatarStack";
 import { t, type Locale } from "@/lib/i18n";
-import { replyOf, filterParams, kstDay, matches, parseFilter, show, type FRow } from "@/lib/forms-filter";
+import { linkedId, replyOf, filterParams, kstDay, matches, parseFilter, show, type FRow } from "@/lib/forms-filter";
 import "@/styles/q-base.css";
 import "../../../../form-list.css";
 import "../../../../form.css";
@@ -118,7 +118,7 @@ async function Table({ ctx, f, sp, here, manage }: { ctx: ConsoleCtx; f: { id: s
   const stateCode = (cid: string | null) => { const c = cid ? conv.get(cid) : null; return !c ? "" : c.status; };
   const replyCode = (cid: string | null) => replyOf(cid ? conv.get(cid) : null);
   const stateOf = (cid: string | null) => { const code = replyCode(cid); return { code, label: code ? t(ctx.locale, `form.res.reply.${code}`) : "" }; };
-  const frows: FRow[] = all.map((r) => ({ answers: r.answers ?? {}, submitted_at: r.submitted_at, state: stateCode(r.conversation_id), reply: replyCode(r.conversation_id), linked: !!r.contact_id && r.contact_verified }));
+  const frows: FRow[] = all.map((r) => ({ answers: r.answers ?? {}, submitted_at: r.submitted_at, state: stateCode(r.conversation_id), reply: replyCode(r.conversation_id), linked: !!linkedId(r) }));
   const flt = parseFilter({ all: (k) => (Array.isArray(sp[k]) ? (sp[k] as string[]) : typeof sp[k] === "string" ? [sp[k] as string] : []), keys: () => Object.keys(sp) });
   const q = one("q").trim().toLowerCase();
   const rows = all.filter((r, i) => matches(frows[i], flt) && (!q || Object.values(r.answers ?? {}).some((v) => show(v).toLowerCase().includes(q))));
@@ -130,8 +130,7 @@ async function Table({ ctx, f, sp, here, manage }: { ctx: ConsoleCtx; f: { id: s
   const page = sel >= 0 ? Math.floor(sel / per) + 1 : Math.min(pages, Math.max(1, Math.floor(Number(one("page"))) || 1));
   const shown = rows.slice((page - 1) * per, page * per);
 
-  // 고객 이름과 대화 상태: 보이는 쪽만 읽는다. 확인된 응답과 가져온 응답(운영자가 이어 준 것)만 고객을 보이고, 고객 범위 밖이면 이름을 숨긴다.
-  const linkedId = (r: Row) => (r.contact_verified || r.import_id ? r.contact_id : null);
+  // 고객 이름과 대화 상태: 보이는 쪽만 읽는다. 이어진 응답(linkedId)만 고객을 보이고, 고객 범위 밖이면 이름을 숨긴다.
   const cids = [...new Set(shown.flatMap((r) => linkedId(r) ?? []))];
   const cs = await contactScope(ctx);
   const names = new Map<string, string>();

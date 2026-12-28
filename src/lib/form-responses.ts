@@ -3,9 +3,9 @@ import { db, must, rpc } from "./db";
 import { Forbidden, assertCanSite, type ConsoleCtx } from "./console-auth";
 import { contactScope, identitiesOf, isLocked, labelOf } from "./console-data";
 import { maskIdentity } from "./identity";
-import { replyOf, matches, parseFilter, show, type FFilter } from "./forms-filter";
+import { linkedId, replyOf, matches, parseFilter, show, type FFilter } from "./forms-filter";
 
-export type RespRow = { id: string; answers: Record<string, unknown> | null; submitted_at: string; conversation_id: string | null; contact_id: string | null; contact_verified: boolean };
+export type RespRow = { id: string; answers: Record<string, unknown> | null; submitted_at: string; conversation_id: string | null; import_id: string | null; contact_id: string | null; contact_verified: boolean };
 export type Q = { key: string; kind: string };
 
 // 연락처 질문(email, phone) 답은 contact.pii.read 가 없으면 가린다(고객 식별자와 같은 규칙)
@@ -32,7 +32,7 @@ export async function filteredResponses(ctx: ConsoleCtx, formId: string, flt: FF
   const qs = must(await db().from("form_questions").select("key,kind").eq("form_id", formId).order("position")) as Q[];
   const all: RespRow[] = [];
   for (let from = 0; ; from += 500) {
-    const part = must(await db().from("form_responses").select("id,answers,submitted_at,conversation_id,contact_id,contact_verified").eq("form_id", formId).eq("draft", false).is("locked_at", null).order("submitted_at", { ascending: false }).order("id").range(from, from + 499)) as RespRow[];
+    const part = must(await db().from("form_responses").select("id,answers,submitted_at,conversation_id,import_id,contact_id,contact_verified").eq("form_id", formId).eq("draft", false).is("locked_at", null).order("submitted_at", { ascending: false }).order("id").range(from, from + 499)) as RespRow[];
     all.push(...part);
     if (part.length < 500) break;
   }
@@ -47,7 +47,7 @@ export async function filteredResponses(ctx: ConsoleCtx, formId: string, flt: FF
 export function shape<T extends RespRow & { state: string; reply: string }>(all: T[], qs: Q[], flt: FFilter, q: string, pii: boolean) {
   const needle = q.trim().toLowerCase();
   return all.map((r) => ({ ...r, answers: maskAnswers(r.answers, qs, pii) }))
-    .filter((r) => matches({ answers: r.answers, submitted_at: r.submitted_at, state: r.state, reply: r.reply, linked: !!r.contact_id && r.contact_verified }, flt)
+    .filter((r) => matches({ answers: r.answers, submitted_at: r.submitted_at, state: r.state, reply: r.reply, linked: !!linkedId(r) }, flt)
       && (!needle || Object.values(r.answers).some((v) => show(v).toLowerCase().includes(needle))));
 }
 
@@ -63,9 +63,9 @@ export function filterFromArgs(a: { statuses?: string[]; reply?: "need" | "done"
   return parseFilter({ all: (k) => sp.getAll(k), keys: () => [...sp.keys()] });
 }
 
-// 고객 이름: 확인된 응답만, 잠긴 고객과 고객 범위 밖은 숨긴다(응답 표와 같다)
+// 고객 이름: 고객에 이어진 응답(linkedId)만, 잠긴 고객과 고객 범위 밖은 숨긴다(응답 표와 같다)
 export async function customerNames(ctx: ConsoleCtx, rows: RespRow[]) {
-  const pids = [...new Set(rows.flatMap((r) => (r.contact_id && r.contact_verified ? [r.contact_id] : [])))];
+  const pids = [...new Set(rows.flatMap((r) => linkedId(r) ?? []))];
   const names = new Map<string, string>();
   if (!pids.length) return names;
   const cs = await contactScope(ctx);

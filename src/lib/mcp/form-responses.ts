@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db, must } from "../db";
 import { siteInstallStatus } from "../install-status";
 import { csvOf, customerNames, maskAnswers, filterFromArgs, filteredResponses } from "../form-responses";
-import { STATES } from "../forms-filter";
+import { STATES, linkedId, type Linkable } from "../forms-filter";
 import { auditMcp, canSiteMcp, mcpCtx, notFound, requireKey, T, tokOf, json, denied, type Srv, type Tok } from "./guard";
 
 const FILTER = {
@@ -18,6 +18,12 @@ const FILTER = {
 };
 
 const STALE = { isError: true, content: [{ type: "text" as const, text: "states was removed. Use statuses (open, snoozed, closed) and reply (need, done), the same as the inbox filter." }] };
+
+// contact, contact_id: 이어진 응답만. 이름이 없으면(범위 밖, 잠긴 고객) 둘 다 비운다
+function contactOf(r: Linkable, names: Map<string, string>) {
+  const id = linkedId(r), name = id ? names.get(id) : undefined;
+  return { contact_id: name === undefined ? null : id, contact: name ?? null };
+}
 
 // 설문 하나를 읽을 수 있는지: 같은 워크스페이스, 그 설문 사이트의 form.response.read. 밖이면 없는 설문과 같다
 async function formFor(t: Tok, id: string) {
@@ -42,7 +48,7 @@ export function registerFormResponses(server: Srv) {
     const names = await customerNames(c, shown);
     return json({ total: rows.length, total_all, page: a.page, per_page: a.per_page, responses: shown.map((r) => ({
       id: r.id, submitted_at: r.submitted_at, answers: r.answers, conversation_id: r.conversation_id, conversation_status: STATES.find((s) => s === r.state) ?? null, conversation_reply: r.reply || null,
-      contact_id: r.contact_id && r.contact_verified && names.has(r.contact_id) ? r.contact_id : null, contact: r.contact_id && r.contact_verified ? names.get(r.contact_id) ?? null : null, contact_verified: r.contact_verified,
+      ...contactOf(r, names), contact_verified: r.contact_verified,
     })) });
   });
 
@@ -63,7 +69,7 @@ export function registerFormResponses(server: Srv) {
     const answers = maskAnswers(r.answers, qs, t.keys.has("contact.pii.read"));
     await auditMcp(t, "form.response.opened", "form_response", r.id, { form_id: f.id, response_id: r.id });
     return json({ id: r.id, submitted_at: r.submitted_at, imported: !!r.import_id, conversation_id: r.conversation_id,
-      contact_id: r.contact_id && r.contact_verified && names.has(r.contact_id) ? r.contact_id : null, contact: r.contact_id && r.contact_verified ? names.get(r.contact_id) ?? null : null, contact_verified: r.contact_verified,
+      ...contactOf(r, names), contact_verified: r.contact_verified,
       answers: qs.map((q) => ({ key: q.key, label: q.label, hidden: q.hidden, value: answers[q.key] ?? null })) });
   });
 

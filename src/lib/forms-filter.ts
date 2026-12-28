@@ -2,6 +2,9 @@ import { csvCell } from "./import-csv";
 import { t, type Locale } from "./i18n";
 // 설문 응답 필터. 주소 파라미터 <-> 조건 <-> 응답 거르기. 서버(응답 표)와 클라이언트(값별 응답 수)와 CSV 가 같은 판정을 쓴다.
 // 주소: st=open,snoozed,closed  rp=need|done  cu=linked|unverified  from=YYYY-MM-DD  to=YYYY-MM-DD  k.<키>=값(반복, 빈 값은 비어 있음)  t.<키>=<op>:<글>
+// 응답이 이어진 고객 id. 확인된 응답이거나 가져온 응답(운영자가 이어 준 것)만 이어진다. 응답 표, 필터, CSV, MCP 가 모두 이 판정을 쓴다
+export type Linkable = { contact_id: string | null; contact_verified: boolean; import_id: string | null };
+export const linkedId = (r: Linkable) => (r.contact_verified || r.import_id ? r.contact_id : null);
 export type FRow = { answers: Record<string, unknown>; submitted_at: string; state: string; reply: string; linked: boolean };
 export type TextOp = "inc" | "eq" | "ninc" | "empty" | "nempty";
 export type FFilter = { st: string[]; rp: "" | "need" | "done"; cu: "" | "linked" | "unverified"; from: string; to: string; k: Record<string, string[]>; t: Record<string, { op: TextOp; v: string }> };
@@ -76,14 +79,14 @@ export function matches(r: FRow, f: FFilter): boolean {
 
 const submitted = (iso: string) => `${kstDay(iso)} ${new Date(new Date(iso).getTime() + 9 * 3_600_000).toISOString().slice(11, 19)}`;
 // 응답 CSV 의 줄. 화면의 CSV 라우트(흘려 보내기)와 MCP(csvOf)가 함께 쓴다. 열: 질문 키 순서, 제출 시각, 대화 상태, 답장, quiry 고객
-type CsvRow = { answers: Record<string, unknown> | null; submitted_at: string; contact_id: string | null; contact_verified: boolean; state: string; reply: string };
+type CsvRow = Linkable & { answers: Record<string, unknown> | null; submitted_at: string; state: string; reply: string };
 const line = (cells: unknown[]) => cells.map(csvCell).join(",") + "\r\n";
 // 앞에 BOM 을 붙여 엑셀에서 한글이 깨지지 않게 한다
 export const csvHead = (qs: { key: string }[], locale: Locale) =>
   "\uFEFF" + line([...qs.map((k) => k.key), t(locale, "form.csv.submittedAt"), t(locale, "form.csv.state"), t(locale, "form.csv.reply"), t(locale, "form.csv.contact")]);
 export function csvLine(qs: { key: string }[], r: CsvRow, names: Map<string, string>, locale: Locale) {
   const label = (k: string, codes: readonly string[], v: string) => (codes.includes(v) ? t(locale, `${k}.${v}`) : "");
-  return line([...qs.map((k) => show(r.answers?.[k.key])), submitted(r.submitted_at), label("form.csv.state", STATES, r.state), label("form.csv.reply", REPLY_CODES, r.reply), (r.contact_id && r.contact_verified && names.get(r.contact_id)) || ""]);
+  return line([...qs.map((k) => show(r.answers?.[k.key])), submitted(r.submitted_at), label("form.csv.state", STATES, r.state), label("form.csv.reply", REPLY_CODES, r.reply), names.get(linkedId(r) ?? "") ?? ""]);
 }
 export const csvOf = (qs: { key: string }[], rows: CsvRow[], names: Map<string, string>, locale: Locale = "ko") =>
   csvHead(qs, locale) + rows.map((r) => csvLine(qs, r, names, locale)).join("");

@@ -3,13 +3,13 @@ import { requireAccount } from "@/lib/console-auth";
 import { canSite } from "@/lib/site-scope";
 import { db, must, readIn } from "@/lib/db";
 import { contactScope, identitiesOf, labelOf } from "@/lib/console-data";
-import { csvHead, csvLine, replyOf, matches, parseFilter, show } from "@/lib/forms-filter";
+import { csvHead, csvLine, linkedId, replyOf, matches, parseFilter, show } from "@/lib/forms-filter";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 const BATCH = 500;
-type Row = { id: string; answers: Record<string, unknown> | null; submitted_at: string; conversation_id: string | null; contact_id: string | null; contact_verified: boolean };
+type Row = { id: string; answers: Record<string, unknown> | null; submitted_at: string; conversation_id: string | null; import_id: string | null; contact_id: string | null; contact_verified: boolean };
 
 // 응답 CSV. 파일을 만들지 않고 DB 에서 500줄씩 범위로 읽어 바로 흘려 보낸다(전체를 메모리에 올리지 않는다).
 // 응답 표와 같은 파서와 판정(parseFilter, matches, q 검색)으로 거른다. 열: 질문 키 순서, 제출 시각, 대화 상태, quiry 고객. 머리글과 상태 값은 계정 언어다.
@@ -32,7 +32,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ ws: stri
   const stream = new ReadableStream<Uint8Array>({
     async pull(c) {
       if (head) { head = false; c.enqueue(enc.encode(csvHead(questions, ctx.locale))); return; }
-      const rows = must(await db().from("form_responses").select("id,answers,submitted_at,conversation_id,contact_id,contact_verified").eq("form_id", f.id).eq("draft", false).order("submitted_at", { ascending: false }).order("id").range(from, from + BATCH - 1)) as Row[];
+      const rows = must(await db().from("form_responses").select("id,answers,submitted_at,conversation_id,import_id,contact_id,contact_verified").eq("form_id", f.id).eq("draft", false).order("submitted_at", { ascending: false }).order("id").range(from, from + BATCH - 1)) as Row[];
       from += BATCH;
       if (!rows.length) return c.close();
       const cids = [...new Set(rows.flatMap((r) => (r.conversation_id ? [r.conversation_id] : [])))];
@@ -40,9 +40,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ ws: stri
       for (const x of await readIn<{ id: string; status: string; last_message_sender: string | null }>(cids, (p) => db().from("conversations").select("id,status,last_message_sender").eq("workspace_id", wsId).in("id", p), ["id"])) conv.set(x.id, x);
       const code = (cid: string | null) => { const x = cid ? conv.get(cid) : null; return !x ? "" : x.status; };
       const rep = (cid: string | null) => replyOf(cid ? conv.get(cid) : null);
-      const kept = rows.filter((r) => matches({ answers: r.answers ?? {}, submitted_at: r.submitted_at, state: code(r.conversation_id), reply: rep(r.conversation_id), linked: !!r.contact_id && r.contact_verified }, flt)
+      const kept = rows.filter((r) => matches({ answers: r.answers ?? {}, submitted_at: r.submitted_at, state: code(r.conversation_id), reply: rep(r.conversation_id), linked: !!linkedId(r) }, flt)
         && (!q || Object.values(r.answers ?? {}).some((v) => show(v).toLowerCase().includes(q))));
-      const pids = [...new Set(kept.flatMap((r) => (r.contact_id && r.contact_verified ? [r.contact_id] : [])))];
+      const pids = [...new Set(kept.flatMap((r) => linkedId(r) ?? []))];
       const names = new Map<string, string>();
       if (pids.length) {
         const cr = await readIn<{ id: string; name: string | null; locked_at: string | null }>(pids, (p) => db().from("contacts").select("id,name,locked_at").eq("workspace_id", wsId).in("id", p), ["id"]);
