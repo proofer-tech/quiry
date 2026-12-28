@@ -7,7 +7,7 @@ import { planLimit, type PlanRef } from "./plan-table";
 import { planSendImport, type SendPlan } from "./import-send";
 import { t, type Locale } from "./i18n";
 import { normEmail, normPhone } from "./identity";
-import { IMPORT_LIMITS, isParseError, parseCsv, parseLocalTime, readImport, readSendMail, toCsv, colLabel, type ImportKind, type ParsedFile, type ParsedRow, type TableKind } from "./import-csv";
+import { IMPORT_LIMITS, isParseError, parseCsv, parseLocalTime, readImport, readSendMail, hasOffAt, toCsv, colLabel, type ImportKind, type ParsedFile, type ParsedRow, type TableKind } from "./import-csv";
 import { maxLen, QUESTION_COLS, type QuestionRow } from "./form-submit";
 import { listFieldDefs, listTags, type FieldDef } from "./lead";
 import { LEN, addExtras, batches, createContact, existingOf, isBad, lc, loadIndex, mergeInto, type Bad, type Rec, type Who } from "./import-match";
@@ -151,14 +151,16 @@ async function planContacts(ws: string, file: ParsedFile, L: Locale, fileName: s
     // 스티비 파일에 구독 상태 열이 없으면 파일 전체 선택(수신거부했어요)을 줄마다 적용하고 시각은 그 줄의 마지막 업데이트일이다
     const fileOff = !!file.stibee && !("send_mail" in file.cols) && mailPick === "off";
     if (fileOff && file.stibee!.at !== null) p.v.send_mail_off_at = (cells[file.stibee!.at] ?? "").trim();
-    const sm = fileOff ? "off" : readSendMail(p.v.send_mail ?? "");
-    // 모르는 값은 고객을 가져오고 발송 메일 받기를 그대로 둔다(번호 14)
-    const smWhy = sm === "bad" ? t(L, "import.skip.sendMail", { value: (p.v.send_mail ?? "").slice(0, 20) }) : null;
-    if (sm === "off") { // 안 받음 줄만 끈다. 받음과 빈 칸은 지금 값을 둔다
-      const at = (p.v.send_mail_off_at ?? "").trim();
-      const iso = at ? parseLocalTime(at, tz) : null;
+    const fileOn = !!file.stibee && !("send_mail" in file.cols) && mailPick === "on"; // 창에서 구독 중을 고른 파일은 받음이다
+    const sm = fileOff ? "off" : fileOn ? "on" : readSendMail(p.v.send_mail ?? "");
+    const offAt = (p.v.send_mail_off_at ?? "").trim();
+    // 안 받음이면 끈다. 받음은 날짜보다 앞선다(다시 구독한 사람). 상태가 없거나 모르는 값이면 메일 끈 시각 칸으로 정한다
+    if (sm === "off" || (sm !== "on" && hasOffAt(offAt))) {
+      const iso = offAt ? parseLocalTime(offAt, tz) : null;
       x.mail_off = { at: iso && Date.parse(iso) <= Date.now() ? iso : null }; // 못 읽는 시각과 미래 시각은 반영 시각으로 둔다. 거부는 빼지 않는다
     }
+    // 모르는 값은 고객을 가져오고 발송 메일 받기를 그대로 둔다(번호 14). 메일 끈 시각으로 끈 줄에는 이 이유가 없다
+    const smWhy = sm === "bad" && !x.mail_off ? t(L, "import.skip.sendMail", { value: (p.v.send_mail ?? "").slice(0, 20) }) : null;
     let bad: string | null = null;
     for (const c of xcols) {
       const v = (cells[c.i] ?? "").trim();

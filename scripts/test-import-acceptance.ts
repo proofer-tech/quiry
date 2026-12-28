@@ -296,6 +296,26 @@ try {
     assert.deepEqual(Object.values(await statusOf(W.id, other)), ["withdrawn"], "합친 뒤");
   });
 
+  await check("[발송 메일 끄기] send_mail 열 없이 메일 끈 시각만 있는 파일도 끈다", async () => {
+    const W = await mkSpace("offat1", A), M = await mkSpace("offat2", A);
+    const file = csv(["이름", "이메일", "이메일 광고성 정보 수신 동의일", "수신거부일"], [
+      ["가", "at-a@example.com", "2026-03-01", "2026-04-02"],
+      ["나", "at-b@example.com", "2026-03-01", "-"],
+    ]);
+    const answers = { enable_term: "on", no_date: "drop", terms: "none" };
+    const dry = await mcp(await mcpToken(M, A, ALL), "import_contacts_csv", { csv: file, ...answers, site_id: M.site });
+    assert.equal(dry.error, false, JSON.stringify(dry.body));
+    const r = await run(A, W, file, answers);
+    assert.deepEqual(dry.body.numbers, r.view.numbers);
+    assert.deepEqual([r.view.numbers.mail_off, r.view.numbers.ad_mail], [1, 1], JSON.stringify(r.view.numbers));
+    const a = await contactOf(W.id, "at-a@example.com"), b = await contactOf(W.id, "at-b@example.com");
+    assert.equal(new Date(a.send_mail_off_at).toISOString(), "2026-04-01T15:00:00.000Z");
+    assert.equal(b.send_mail_off_at, null);
+    assert.deepEqual(await statusOf(W.id, a.id), {});
+    assert.deepEqual((await q("consent_events", W.id)).filter((e) => e.contact_id === a.id).map((e) => [e.kind, e.history_only]), [["granted", true]]);
+    assert.deepEqual(Object.values(await statusOf(W.id, b.id)), ["granted"]);
+  });
+
   await check("[발송 메일 끄기] 이번에 끄는 고객의 광고 메일 동의는 이력으로만 남고, 문자와 이용약관 동의는 저장한다", async () => {
     const W = await mkSpace("off1", A), M = await mkSpace("off2", A);
     const head = ["이름", "이메일", "이메일 광고성 정보 수신 동의일", "문자 광고성 정보 수신 동의일", "이용약관 동의일", "수신거부"];

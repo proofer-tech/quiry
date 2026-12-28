@@ -292,6 +292,10 @@ export function readSendMail(v: string): "on" | "off" | "bad" | null {
   return MAIL_OFF.has(k) ? "off" : MAIL_ON.has(k) ? "on" : "bad";
 }
 
+// 메일 끈 시각 칸이 거부를 뜻하는지. 받음이 아닌 줄은 이 칸에 값이 있으면 끈다. 빈 칸, 동의 열이 동의 없음으로 읽는 말, 자리 채움 값은 값이 없는 것이다
+const NO_OFF_AT = new Set(["-", "없음", "해당없음", "n/a", "null", "0000-00-00"]);
+export const hasOffAt = (v: string) => readAgree(v) !== "no" && !NO_OFF_AT.has(v.normalize("NFC").toLowerCase().replace(/\s+/g, ""));
+
 // 동의 칸의 값(번호 14). yes 는 동의, no 는 동의 없음(기록하지 않는다), withdrawn 은 철회, unknown 은 모르는 값(동의로 치지 않는다)
 export type Agree = "yes" | "no" | "withdrawn" | "unknown";
 const AGREE: Record<string, Agree> = Object.fromEntries(([

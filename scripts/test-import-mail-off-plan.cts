@@ -74,6 +74,35 @@ const srv = createServer((req, res) => {
   assert.deepEqual(qo.find((o) => o.emails?.includes("n@x.co")).consents.map((c: any) => !!c.history_only), [true, false], "광고 메일만");
   assert.deepEqual(qo.find((o) => o.id === OFF_ID).consents.map((c: any) => !!c.history_only), [true]);
   assert.equal(q.consent!.opted_out, 1, "전에 끈 고객만");
+  // 받음이 아닌 줄은 메일 끈 시각 칸으로 정한다
+  const rules = [
+    "이메일,발송 메일 받기,메일 끈 시각",
+    "on@x.co,받음,2025-03-02",
+    "blank@x.co,,2025-03-02",
+    "bad@x.co,글쎄,2025-03-02",
+    "text@x.co,,어제",
+    "future@x.co,,2999-01-01",
+    "badfill@x.co,글쎄,-",
+    ...["-", "없음", "해당 없음", "N/A", "null", "0000-00-00", "N", "아니오", "미동의", "0"].map((v, i) => `fill${i}@x.co,,${v}`),
+  ].join("\r\n");
+  const r = await buildPlan("w", "contacts", rules, "ko", "t.csv", "Asia/Seoul");
+  assert.ok(!isFail(r));
+  const off = Object.fromEntries((r.chunks.flat() as any[]).flatMap((o) => (o.mail_off ? [[o.emails[0], o.mail_off.at]] : [])));
+  assert.deepEqual(off, { "blank@x.co": "2025-03-01T15:00:00.000Z", "bad@x.co": "2025-03-01T15:00:00.000Z", "text@x.co": null, "future@x.co": null }, "받음과 자리 채움 값은 끄지 않는다");
+  assert.deepEqual(r.unread?.map((u) => u.row), [7], "날짜로 끈 모르는 값에는 이유가 없다");
+  // send_mail 열이 없는 파일
+  const only = await buildPlan("w", "contacts", "이메일,수신거부일\r\nn@x.co,2025-03-02", "ko", "t.csv", "Asia/Seoul");
+  assert.ok(!isFail(only));
+  assert.deepEqual((only.chunks.flat()[0] as any).mail_off, { at: "2025-03-01T15:00:00.000Z" });
+  assert.equal(only.summary.contact?.mail_off, 1);
+  // 스티비 파일: 창에서 구독 중을 고르면 날짜가 있어도 켜 둔다
+  const stibee = "이메일 주소,구독일,마지막 업데이트일,광고성 정보 수신 동의,광고성 정보 수신 동의일,수신거부일\r\ns@x.co,2025-01-01,2025-02-01,N,,2025-03-02";
+  assert.ok((csvLib.readImport("contacts", stibee) as any).stibee, "스티비 파일로 읽는다");
+  for (const [mail, n] of [["on", 0], [null, 1]] as const) {
+    const s = await buildPlan("w", "contacts", stibee, "ko", "t.csv", "Asia/Seoul", { mail });
+    assert.ok(!isFail(s));
+    assert.equal((s.chunks.flat() as any[]).filter((o) => o.mail_off).length, n, `stibee ${mail}`);
+  }
   console.log("ok import mail off plan");
   srv.close();
 })().catch((e) => { console.error(e); process.exit(1); });
