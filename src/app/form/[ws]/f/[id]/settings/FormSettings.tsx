@@ -95,7 +95,7 @@ export default function FormSettings({ ws, locale, formId, title, isOpen, manage
     <div className="qe">
       <header className="qe-top">
         <div className="qe-crumb">
-          <Link href={`/console/${ws}`}>{T("form.edit.crumbBack")}</Link><span aria-hidden="true" className="qe-sub">/</span>
+          <Link href={`/console/${ws}`}><span className="qe-narrow" aria-hidden="true"><Icon name="left" /></span>{T("form.edit.crumbBack")}</Link><span aria-hidden="true" className="qe-sub">/</span>
           <label><span className="qe-sr">{T("form.edit.nameLabel")}</span><input value={title} readOnly /></label>
           <span className={`qe-chip ${isOpen ? "ok" : ""}`}>{isOpen ? T("form.edit.open") : T("form.edit.notOpen")}</span>
         </div>
