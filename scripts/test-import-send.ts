@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { planSendImport, sendTemplateCsv, type SendPlan } from "../src/lib/import-send";
 import { toCsv } from "../src/lib/import-csv";
+import { pastDay } from "../src/app/send/fmt";
 
 const now = new Date("2026-12-28T09:00:00+09:00");
 const HEAD = ["제목", "보낸 날", "받은 사람 수", "열람률", "클릭률"];
@@ -85,5 +86,11 @@ assert.equal(err("제목,받은 사람\r\nA,1\r\n").message, "필요한 열이 �
 const big = (n: number) => "제목,보낸 날\r\n" + "A,2026-01-01\r\n".repeat(n);
 assert.equal((planSendImport(big(5000), { L: "ko", now }) as SendPlan).count, 5000);
 assert.equal(err(big(5001)).error, "tooManyRows");
+
+// 목록의 가져온 줄: 올해(한국 시간)가 아니면 연도를 붙인다
+const at = new Date("2026-12-28T00:00:00Z");
+assert.equal(pastDay("2026-11-20T03:00:00Z", "ko", at), "11월 20일");
+assert.equal(pastDay("2025-12-31T14:59:00Z", "ko", at), "2025년 12월 31일");
+assert.equal(pastDay("2025-12-31T15:00:00Z", "ko", at), "1월 1일");
 
 console.log("PASS test-import-send");

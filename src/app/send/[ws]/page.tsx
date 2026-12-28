@@ -9,6 +9,10 @@ import LkIcon from "@/app/link/LkIcon";
 import Icon from "@/components/console/Icon";
 import Pager from "@/components/console/Pager";
 import PerPage from "@/app/form/PerPage";
+import { ImportEmpty } from "@/components/import/ImportWindow";
+import { importSendListText, importSendText } from "@/lib/import-props";
+import { recentSends } from "@/lib/import";
+import { SendImportButton, SendImportHost, SendImportMenu } from "../SendImport";
 import { PER_OPTIONS } from "@/lib/forms-data";
 import { createSendAction, deleteSendAction } from "../actions";
 import { sendCtx } from "../title";
@@ -58,6 +62,12 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   // 한 쪽의 수와 쪽 번호는 설문 목록과 같다. 통계와 탭의 수는 읽어 온 줄과 따로 센다
   const per = PER_OPTIONS.includes(Number(sp.per)) ? Number(sp.per) : PER_OPTIONS[0];
   const [cnt, stats] = await Promise.all([sendCounts(ctx.workspace.id, sys), listStats(ctx.workspace.id)]);
+  // 보낸 메일, 예약, 초안이 하나도 없는지. 시스템 알림은 세지 않는다
+  const other = sys ? await sendCounts(ctx.workspace.id, false) : cnt;
+  const empty = other.all === 0;
+  const hasSys = empty && (sys ? cnt.all : (await sendCounts(ctx.workspace.id, true)).all) > 0;
+  // 빈 화면에서도 시스템 알림 보기를 켜면 그 줄은 보인다
+  const showList = !empty || (sys && hasSys);
   const pages = Math.max(1, Math.ceil(cnt[tab] / per));
   const page = Math.min(pages, Math.max(1, Math.floor(Number(sp.page)) || 1));
   const { lines } = await listSends(ctx.workspace.id, { filter: tab, sys, offset: (page - 1) * per, limit: per });
@@ -71,28 +81,36 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const groups = new Map<string, GroupPreview>(await Promise.all(rows.filter((x) => x.group_kind).map(async (x) => [x.id, await groupPreview(x.id)] as const)));
   const write = ctx.can("send.write") && !ctx.workspace.locked_at;
   const pct = (n: number, d: number) => (d > 0 ? `${Math.round((n / d) * 100)}%` : "-");
+  const undo = write && !empty ? (await recentSends(ctx.workspace.id))[0] : undefined;
+  const imp = importSendListText(L);
   const statusChip = (s: SendListItem) => s.status === "scheduled" || s.status === "sending" ? <><span className="sd-chip brand">{t(L, s.status === "sending" ? "send.status.sending" : "send.status.scheduled")}</span>{s.status === "sending" && s.carried_at ? <span className="sd-chip">{t(L, "send.status.carried")}</span> : null}</>
     : s.status === "sent" ? <span className="sd-chip ok">{t(L, "send.status.sent")}</span> : <span className="sd-chip">{t(L, "send.status.draft")}</span>;
   return (
+    <SendImportHost ws={slug} labels={importSendText(L)} list={imp}>
     <div className="sd-shell">
       <header className="sd-top"><span className="sd-prod"><Icon name="send" /><span>{t(L, "send.console.product")}</span></span><span className="sd-vsep" /><span className="sd-muted">{ctx.workspace.name}</span>
         <nav className="sd-ttabs" aria-label={t(L, "send.tpl.nav")}><Link href={`/console/${slug}`} aria-current="page">{t(L, "send.tpl.navList")}</Link><Link href={`/console/${slug}/templates`}>{t(L, "send.tpl.navTpl")}</Link></nav></header>
       <main className="sd-content"><div className="sd-wrap">
         <header className="sd-head">
           <div><h1>{t(L, "send.console.list.title")}</h1><p className="sd-sub">{t(L, "send.console.list.sub")}</p></div>
-          {write && <form action={createSendAction.bind(null, slug)}><button type="submit" className="sd-btn"><LkIcon name="plus" />{t(L, "send.console.list.new")}</button></form>}
+          {write && (
+            <div className="sd-head-acts">
+              <form action={createSendAction.bind(null, slug)}><button type="submit" className="sd-btn"><LkIcon name="plus" />{t(L, "send.console.list.new")}</button></form>
+              {!empty && <SendImportMenu text={imp} undo={undo && { id: undo.import_id, sends: undo.sends }} />}
+            </div>
+          )}
         </header>
         {nv && <StatusNotice ws={slug} v={nv} />}
-        <div className="sd-stats">
+        {!empty && <div className="sd-stats">
           <div className="sd-stat"><b>{stats.open === null ? "-" : `${stats.open}%`}</b><span>{t(L, "send.console.list.statOpen")}</span><small>{t(L, "send.console.list.statOpenSub")}</small></div>
           <div className="sd-stat"><b>{stats.click === null ? "-" : `${stats.click}%`}</b><span>{t(L, "send.console.list.statClick")}</span><small>{t(L, "send.console.list.statClickSub")}</small></div>
           <div className="sd-stat"><b>{stats.month === null ? "-" : stats.month.toLocaleString()}</b><span>{t(L, "send.console.list.statMonth")}</span></div>
-        </div>
-        <nav className="sd-tabs sd-tabbar" aria-label={t(L, "send.console.list.tabs")}>
-          {TABS.map((k) => <Link key={k} href={tabHref(k)} aria-current={tab === k ? "page" : undefined}>{t(L, `send.console.list.tab.${k}`)} <small>{cnt[k]}</small></Link>)}
+        </div>}
+        {(!empty || hasSys) && <nav className="sd-tabs sd-tabbar" aria-label={t(L, "send.console.list.tabs")}>
+          {!empty && TABS.map((k) => <Link key={k} href={tabHref(k)} aria-current={tab === k ? "page" : undefined}>{t(L, `send.console.list.tab.${k}`)} <small>{cnt[k]}</small></Link>)}
           <Link className="sd-sysf" href={sysHref} title={t(L, "send.console.list.sysTitle")}><input type="checkbox" checked={sys} readOnly tabIndex={-1} aria-hidden="true" />{t(L, "send.console.list.sys")}<small>{t(L, "send.console.list.sysSub")}</small></Link>
-        </nav>
-        <div className="sd-list" role="table" aria-label={t(L, "send.console.list.table")}>
+        </nav>}
+        {showList && <div className="sd-list sd-sends" role="table" aria-label={t(L, "send.console.list.table")}>
           <div className="sd-row hd" role="row">
             <span role="columnheader">{t(L, "send.console.list.col.send")}</span><span role="columnheader">{t(L, "send.console.list.col.recipients")}</span>
             <span role="columnheader">{t(L, "send.console.list.col.open")}</span><span role="columnheader">{t(L, "send.console.list.col.click")}</span><span role="columnheader">{t(L, "send.console.list.col.reply")}</span><span role="columnheader" />
@@ -150,10 +168,13 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             return (
             <div key={s.id} className="sd-row" role="row">
               <div className="sd-ttl" role="cell">
-                <span className="l1"><Link prefetch={false} className="sd-name sd-stretch" href={`/console/${slug}/s/${s.id}`}>{s.subject || t(L, "send.common.noSubject")}</Link>{statusChip(s)}</span>
+                <span className="l1">{s.import_id
+                  // 가져온 발송은 본문이 없어 여는 화면이 없다
+                  ? <><span className="sd-name">{s.subject || t(L, "send.common.noSubject")}</span><span className="sd-chip got">{t(L, "import.send.got")}</span></>
+                  : <><Link prefetch={false} className="sd-name sd-stretch" href={`/console/${slug}/s/${s.id}`}>{s.subject || t(L, "send.common.noSubject")}</Link>{statusChip(s)}</>}</span>
                 <span className="l2 sd-muted">{whenLabel(s, L)}</span>
               </div>
-              <span className="n" role="cell">{(s.import_id ? s.imported_recipients : s.recipient_count || null)?.toLocaleString() ?? "-"}</span>
+              <span className="n" role="cell">{!s.import_id ? (s.recipient_count ? s.recipient_count.toLocaleString() : "-") : s.imported_recipients === null ? "-" : t(L, "import.send.people", { n: s.imported_recipients.toLocaleString() })}</span>
               <span className="n" role="cell">{s.import_id ? rate(s.imported_open_rate) : s.status === "sent" ? pct(s.opened, s.sent) : "-"}</span>
               <span className="n" role="cell">{s.import_id ? rate(s.imported_click_rate) : s.status === "sent" ? pct(s.clicked, s.sent) : "-"}</span>
               <span className="n" role="cell">{s.status === "sent" && !s.import_id ? s.replied : "-"}</span>
@@ -164,15 +185,22 @@ export default async function Page({ params, searchParams }: { params: Promise<{
             );
           })}
           {!lines.length && <div className="sd-empty">{t(L, "send.console.list.empty")}</div>}
-        </div>
-        {lines.length > 0 && (
+        </div>}
+        {showList && lines.length > 0 && (
           <nav className="sd-foot" aria-label={t(L, "send.console.list.pages")}>
             <span>{t(L, "form.fl.range", { total: cnt[tab], from: (page - 1) * per + 1, to: (page - 1) * per + lines.length })}</span>
             <Pager cls="sd" page={page} pages={pages} href={pageHref} prev={t(L, "form.fl.prev")} next={t(L, "form.fl.next")} />
             <PerPage per={per} options={PER_OPTIONS} locale={L} />
           </nav>
         )}
-      </div></main>
+      </div>
+      {!showList && (
+        <ImportEmpty app="send" title={imp.emptyTitle} sub={imp.emptySub}>
+          {write && <SendImportButton label={imp.title} />}
+        </ImportEmpty>
+      )}
+      </main>
     </div>
+    </SendImportHost>
   );
 }

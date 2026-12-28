@@ -64,7 +64,7 @@ dialog.ig-win::backdrop{background:rgba(11,16,32,.42)}
 
 /* 목록 머리의 더 보기와 표 아래 카드 */
 .ig-pop{position:relative}
-.ig-more{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);list-style:none;cursor:pointer}
+.ig-more{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--sub);list-style:none;cursor:pointer}
 .ig-more::-webkit-details-marker{display:none}
 .ig-more:hover{background:var(--soft)}
 .ig-more:focus-visible{outline:2px solid var(--igp);outline-offset:2px}

@@ -83,6 +83,17 @@ export function importSendText(L: Locale): SendImportLabels {
   } as SendImportLabels;
 }
 
+// 발송 목록의 여는 자리(빈 화면, 더 보기, 토스트) 문구
+export function importSendListText(L: Locale) {
+  const keys = ["title", "emptyTitle", "emptySub", "menu", "menuUndo", "done"] as const;
+  const undo = importUndoText(L);
+  return {
+    ...(Object.fromEntries(keys.map((k) => [k, tr(L, `import.send.${k}`)])) as Record<(typeof keys)[number], string>),
+    close: tr(L, "import.run.close"), undoBack: tr(L, "import.back.undo"),
+    undo: { ...undo, ask: tr(L, "import.send.undoAsk") },
+  };
+}
+
 // 가져오기 창의 질문 칸 문구. {name}, {n}, {title} 은 화면이 채운다
 export function importAskText(L: Locale): AskLabels {
   const keys = ["file", "fileRows", "other", "otherAria", "found", "foundStibee", "change", "changeAria", "keep", "colAria", "paste", "textAria", "since", "use", "add", "needBody", "needDate", "saved", "noText", "termsTitle", "failed"] as const;

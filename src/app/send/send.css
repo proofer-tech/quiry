@@ -49,6 +49,9 @@
 .sd-wrap { position: relative; max-width: 1120px; display: flex; flex-direction: column; gap: 20px; }
 .sd-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .sd-head h1 { font-size: var(--fs24); }
+/* 빈 화면(시안 ImportPlace 의 at send): 머리 아래 600px 의 가운데 */
+.sd-content > .ig-empty { min-height: min(600px, calc(100dvh - 300px)); margin-top: 11px; padding-block: 0; }
+.sd-head-acts { display: flex; align-items: center; gap: 8px; }
 .sd-head .sd-sub { margin-top: 4px; color: var(--sub); font-size: var(--fs135); }
 
 /* ── 버튼, 칩, 입력 ── */
@@ -69,6 +72,7 @@
 .sd-chip { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: var(--r6); font-size: var(--fs12); white-space: nowrap; background: var(--soft); color: var(--sub); }
 .sd-chip.brand { background: var(--ps); color: var(--ph); }
 .sd-chip.ok { background: var(--oks); color: var(--ok); }
+.sd-chip.got { height: 20px; padding: 0 6px; }
 .sd-chip.memo { background: var(--memos); color: var(--memo); }
 .sd-link { color: var(--p); font-size: var(--fs135); }
 .sd-link:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -225,6 +229,14 @@ select.sd-input { appearance: none; padding-right: 36px; }
 .sd-console .sd-row.hd > span:nth-child(n+2) { text-align: right; }
 .sd-console .sd-row.hd > span:nth-child(n+2):last-child { text-align: left; }
 @media (max-width: 767px) { .sd-stats { grid-template-columns: 1fr; } .sd-content { padding: 20px 16px 48px; } }
+/* 좁은 화면의 발송 목록: 제목을 한 줄로 두고 수치를 그 아래에 놓는다. 탭 줄은 접는다 */
+@media (max-width: 767px) {
+  .sd-console .sd-sends .sd-row { grid-template-columns: repeat(4, minmax(0, 1fr)) 36px; gap: 6px 8px; padding: 12px; }
+  .sd-console .sd-sends .sd-row > :first-child { grid-column: 1 / -1; }
+  .sd-sends .sd-ttl .l1 { flex-wrap: wrap; row-gap: 4px; }
+  .sd-tabbar { flex-wrap: wrap; }
+  .sd-tabbar a { white-space: nowrap; }
+}
 
 /* ── 작성 화면 ── */
 .sd-compose { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 460px; }
