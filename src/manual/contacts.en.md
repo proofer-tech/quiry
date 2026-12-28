@@ -104,7 +104,7 @@ A customer with nothing to change counts as an existing customer, not as a skipp
 
 ### How consent is saved
 
-- **Opt-outs stay.** A customer who opted out before stays opted out, even if the file says consent with a later date. The consent from the file is kept in history only. A customer who turned off Receive mail is treated this way for marketing email only; marketing SMS and terms of service consent are saved. When one file has both consent and withdrawal for the same item, the later date wins.
+- **Opt-outs stay.** A customer who opted out before stays opted out, even if the file says consent with a later date. The consent from the file is kept in history only. For a customer who does not receive mail, only the marketing email consent from the file is kept in history this way; marketing SMS and terms of service consent are saved. This applies whether Receive mail was already off or this file turns it off. When one file has both consent and withdrawal for the same item, the later date wins.
 - **The consent date is the date in the file.** A consent with an unreadable or future date is left out and the customer is imported. When the marketing consent date is empty, you choose whether to use the sign-up date as the consent date or to import without the marketing consent. An empty terms consent date takes the sign-up date. Without a sign-up date it is left out. The import time is never written as the consent date. An empty withdrawal date uses the import time.
 - **Items are looked up on the customer's site.** A missing item is created there. Ad consent goes to the marketing email and marketing SMS template items, and terms of service consent goes to an item named "이용약관". You see the names of new items before you import.
 - **Text version** is the version written in the file. Without one, it is the published text in effect on the consent date. Without that either, the version is unknown.
@@ -116,7 +116,7 @@ A customer with nothing to change counts as an existing customer, not as a skipp
 Open the customer and look at the history on the **Consent** tab.
 
 - **Date column {column}**: which column of the file was used as the consent date. If the sign-up date filled it in, you see the name of that column.
-- **Still opted out**: the file says consent, but the customer had opted out before, so the status did not change.
+- **Still opted out**: the file says consent, but the status was not changed to consented. You see it on consent from a customer who opted out before, and on marketing email consent from a customer who does not receive mail.
 
 The CSV from **Download history** has a **Date column** column, and **Still opted out** is written in the **Status** column.
 
