@@ -39,7 +39,7 @@ Anything you can do in the console, you can also do through MCP. Permissions are
 | Tokens and apps | `list_api_tokens` `create_api_token` `update_api_token` `revoke_api_token` `list_oauth_clients` `create_oauth_client` `revoke_oauth_client` `list_connected_apps` `revoke_connected_app` |
 | My account | `get_my_profile` `save_my_profile` `upload_avatar` `set_presence` `clear_presence` `delete_my_account` |
 | History and export | `list_events` `export_workspace` `export_contacts_csv` |
-| Import | `get_import_template` `import_contacts_csv` `import_conversations_csv` `get_form_question_template` `import_form_csv` `get_form_import_template` `import_form_responses_csv` `undo_import` |
+| Import | `get_import_template` `import_contacts_csv` `import_conversations_csv` `get_form_question_template` `import_form_csv` `get_form_import_template` `import_form_responses_csv` `import_sends_csv` `undo_import` |
 | Terms items | `list_consent_items` `get_consent_item` `create_consent_draft` `update_consent_draft` `publish_consent_text` `notify_consent_text` `preview_consent_notice` `copy_consent_items` `get_term_notice` `update_term_notice` |
 
 A Send button block (`btn`) can take `color` (for example `#3A79E3`). Invalid values are dropped, and without it the default button color from Send settings is used. Read and change the default with `btn_color` in `get_send_settings` and `update_send_settings`. Button text turns white or black to match the button color.
@@ -100,6 +100,26 @@ For all three, `dry_run` is `true` when omitted, so you get the plan first. To u
 | `import_form_responses_csv` | `form_id`, `csv` | Responses already imported are not added again and are reported in `existing_responses` |
 
 Undoing a survey made with `import_form_csv` deletes the survey. It is refused if it has responses, was ever published, or its questions, name, or settings were edited. Get the templates with `get_import_template` (`kind`: `conversations`), `get_form_question_template`, and `get_form_import_template`.
+
+## Import past sends with MCP
+
+Move the records of emails you sent with another service into the send list. No email is sent again. How to write the columns and which rows are skipped are under **Bring over past sends** in [Send an email and check the results](/docs/send-newsletter). The token needs `send.write`.
+
+| Tool | What it does | What you pass |
+|---|---|---|
+| `get_import_template` | Get the template CSV | `kind`: `sends` |
+| `import_sends_csv` | See the plan, import | `csv`, `dry_run` |
+| `undo_import` | Undo within 24 hours | `import_id`, `dry_run` |
+
+`dry_run` is `true` for `import_sends_csv` too when you leave it out. It first tells you the number to import (`count`), the number you already have (`existing`), the period (`period`), the average open rate (`avg_open_rate`), the seven latest sends (`preview`) and the skipped rows (`skipped`, `skips`). `skips` holds up to 100 rows, and `skips_truncated` is `true` when there are more. Calling with `dry_run: false` imports and returns `import_id`. If there is nothing new to add, `import_id` is `null`.
+
+With `dry_run: true`, `undo_import` only tells you how many sends it would delete (`remove_sends`). Without it, it undoes right away.
+
+The tools that read sends have changed too.
+
+- `list_sends`: returns up to 200 at a time. If there are more, `next_cursor` comes in the second part of the result. Pass it as `cursor` to keep reading. `imported: true` reads only imported sends, and `false` reads only the others.
+- Imported sends: `list_sends` and `get_send_report` return `imported: true` with `imported_recipients`, `imported_open_rate` and `imported_click_rate`. Rates are percentages from 0 to 100, or `null` when missing. There are no per-person records, so values such as `delivered`, `opened` and `clicked` are not returned.
+- Imported sends have no body, so you can't use them with `update_send`, `send_test` or `schedule_send`.
 
 ## Record consent with MCP
 

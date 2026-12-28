@@ -37,6 +37,40 @@ Bring your Stibee subscribers in as customers, then choose them as recipients.
 
 If you downloaded subscribers and unsubscribed people separately, import each file once. The saving rules and undo are in [Customers](/docs/contacts).
 
+### Bring over past sends
+
+You can bring the subject, send date and results of emails you sent with another service into the send list and see them in one place. Only the records move, and no email is sent again. Email bodies, recipient lists, per-person open records and text message history are not moved.
+
+1. If the send list is empty, press **Import past sends**. If it has emails, open **More** next to **New email** and press **Import past sends**.
+2. Press **Download template**, write one email per row, save it as CSV and upload it.
+3. Check the values in **Preview of recent sends**. On the right, check the number of sends to import, the period, the average open rate and the skipped rows.
+4. Press **Import sends: {n}**.
+
+| Template column | Required | How to write it |
+|---|---|---|
+| **Subject** | Yes | Cut off after 200 characters |
+| **Sent on** | Yes | Like `2025-11-20` or `2025-11-06 10:00`. Times are Korea time |
+| **Recipients** | No | `1204` |
+| **Open rate** | No | `44%` or `44` |
+| **Click rate** | No | `9%` or `9` |
+
+Rows that start with `(Example)` are not imported, so you can leave them in. A file can be up to 10MB and 5,000 rows. Headings such as **Sent date**, **Delivered**, **Opens rate** and **CTR** in files from other services are recognized too. If there is an open count instead of an open rate, or a click count instead of a click rate, it is divided by the number of recipients, and left empty when there are no recipients. A rate written like `0.44` is read as 44% only when every value in the open rate column is 1 or less with no `%`. Click rates are then multiplied by 100 as well.
+
+A row is skipped if the subject or send date is empty, the date can't be read or is after today, the number of recipients can't be read, or a rate can't be read or is outside 0 to 100. Read the reason, get those rows with **Download these rows**, fix them and upload again. A row with the same subject and send date as a send you already imported is counted, up to that many, under **Sends you already have** and is not added again.
+
+Imported sends are mixed with your other emails by send date and marked **Imported**. They have no body, so selecting one does not open anything. They are left out of the numbers below.
+
+| Not counted in | What it means |
+|---|---|
+| **Average open rate, last 3**, **Average click rate, last 3** | Calculated only from emails actually sent with quiry |
+| **Emails sent this month** | Not counted, even if the date you import is in this month |
+| Sending limit and credits | The limit is not used up and no credits are taken |
+| First ad email check | After an import, you are still asked the first time you send an ad with quiry |
+
+You can undo an import within 24 hours. Press **Undo** on the notice that appears when it finishes, or **Undo imported sends** under **More**, then press **Undo** once more. **More** undoes the most recent import. Undoing deletes only the imported sends, and emails you sent with quiry stay. After 24 hours, imported sends can't be deleted.
+
+Only members with the **Write in Send** permission can import and undo. It works on every plan and creates no customers.
+
 ## Write it
 
 1. In the send list, press **New email**. A draft is created.
@@ -113,6 +147,7 @@ You can do the same jobs with MCP tools. Connecting is in [Check and reply to co
 | Send now or schedule | `schedule_send` |
 | Cancel a schedule | `cancel_send` |
 | See the list and results | `list_sends` `get_send_report` |
+| Import past sends and undo | `get_import_template` `import_sends_csv` `undo_import` |
 
 Tell the AI tool to go in this order.
 

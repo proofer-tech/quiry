@@ -39,7 +39,7 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 | 토큰과 앱 | `list_api_tokens` `create_api_token` `update_api_token` `revoke_api_token` `list_oauth_clients` `create_oauth_client` `revoke_oauth_client` `list_connected_apps` `revoke_connected_app` |
 | 내 계정 | `get_my_profile` `save_my_profile` `upload_avatar` `set_presence` `clear_presence` `delete_my_account` |
 | 기록과 내보내기 | `list_events` `export_workspace` `export_contacts_csv` |
-| 가져오기 | `get_import_template` `import_contacts_csv` `import_conversations_csv` `get_form_question_template` `import_form_csv` `get_form_import_template` `import_form_responses_csv` `undo_import` |
+| 가져오기 | `get_import_template` `import_contacts_csv` `import_conversations_csv` `get_form_question_template` `import_form_csv` `get_form_import_template` `import_form_responses_csv` `import_sends_csv` `undo_import` |
 | 약관 항목 | `list_consent_items` `get_consent_item` `create_consent_draft` `update_consent_draft` `publish_consent_text` `notify_consent_text` `preview_consent_notice` `copy_consent_items` `get_term_notice` `update_term_notice` |
 
 발송 메일의 버튼 블록(`btn`)에는 `color`(예: `#3A79E3`)를 넣을 수 있어요. 형식이 틀린 값은 버려지고, 비우면 발송 설정의 기본 버튼 색을 써요. 기본 버튼 색은 `get_send_settings`, `update_send_settings`의 `btn_color`로 읽고 바꿔요. 버튼 글자는 버튼 색에 맞춰 흰색이나 검정으로 정해져요.
@@ -100,6 +100,26 @@ Free 한도를 넘으면 `{ "error": "over_limit", "after": 1001, "limit": 1000 
 | `import_form_responses_csv` | `form_id`, `csv` | 이미 가져온 응답은 다시 넣지 않고 `existing_responses`로 알려 줘요 |
 
 `import_form_csv`로 만든 설문을 되돌리면 설문이 지워져요. 응답을 받았거나, 한 번이라도 공개했거나, 질문, 이름, 설정을 고쳤으면 되돌리지 않아요. 템플릿은 `get_import_template`(`kind`: `conversations`), `get_form_question_template`, `get_form_import_template`로 받아요.
+
+## MCP로 지난 발송 가져오기
+
+다른 서비스에서 보낸 메일의 기록을 발송 목록으로 옮겨요. 메일을 다시 보내지는 않아요. 열 적는 방법과 건너뛰는 줄은 [메일 만들어 보내고 결과 확인하기](/docs/send-newsletter)의 **지난 발송 옮기기**에 있어요. 토큰에는 `send.write` 권한이 있어야 해요.
+
+| 도구 | 하는 일 | 넘기는 값 |
+|---|---|---|
+| `get_import_template` | 템플릿 CSV 받기 | `kind`: `sends` |
+| `import_sends_csv` | 계획 보기, 가져오기 | `csv`, `dry_run` |
+| `undo_import` | 24시간 안에 되돌리기 | `import_id`, `dry_run` |
+
+`import_sends_csv`도 `dry_run`을 빼면 `true`예요. 가져올 수(`count`), 이미 있는 수(`existing`), 기간(`period`), 평균 열람률(`avg_open_rate`), 늦은 발송 일곱 개(`preview`), 건너뛰는 줄(`skipped`, `skips`)을 먼저 알려 줘요. `skips`는 100줄까지 담고 더 있으면 `skips_truncated`가 `true`예요. `dry_run: false`로 부르면 가져오고 `import_id`를 돌려줘요. 새로 넣을 발송이 없으면 `import_id`는 `null`이에요.
+
+`undo_import`에 `dry_run: true`를 주면 지울 발송 수(`remove_sends`)만 알려 줘요. 빼면 바로 되돌려요.
+
+발송을 읽는 도구도 달라졌어요.
+
+- `list_sends`: 한 번에 200개까지 돌려줘요. 더 있으면 결과의 둘째 조각에 `next_cursor`가 오고, `cursor`에 넘기면 이어서 읽어요. `imported`에 `true`를 주면 가져온 발송만, `false`를 주면 가져오지 않은 발송만 읽어요.
+- 가져온 발송: `list_sends`와 `get_send_report`가 `imported: true`와 `imported_recipients`, `imported_open_rate`, `imported_click_rate`를 돌려줘요. 비율은 0에서 100 사이의 % 값이고 없으면 `null`이에요. 사람별 열람 기록이 없어서 `delivered`, `opened`, `clicked` 같은 값은 오지 않아요.
+- 가져온 발송은 본문이 없어서 `update_send`, `send_test`, `schedule_send`에 쓸 수 없어요.
 
 ## MCP로 동의 기록하기
 
