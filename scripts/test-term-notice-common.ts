@@ -47,18 +47,18 @@ assert.equal(inp.sendAt.toISOString(), new Date("2026-12-31T10:00:00+09:00").toI
 const pm = await previewNotice("w", "t1", { message: null }, d);
 assert.notEqual(norm(pm!.blocks), norm(pv.blocks), "message 를 주면 저장된 안내문 대신 쓴다");
 
-// 바뀐 이유: 없으면 지금 메일과 같고, 있으면 시행일 문장 아래 한 문장. 미리보기와 실제 메일이 같다. 배포 메모는 싣지 않는다
+// 바뀐 이유: 있으면 시행일 요약에 한 줄. 미리보기와 실제 메일이 같다. 배포 메모는 싣지 않는다
 const flat = (b: unknown) => JSON.stringify(b);
 const before = pv.blocks.length;
-assert.ok(!flat(pv.blocks).includes("이번 변경은") && !flat(pv.blocks).includes("바뀌는 이유"), "이유 없음: 문장 없음");
+assert.ok(!flat(pv.blocks).includes("이유"), "이유 없음: 문장 없음");
 for (const [reason, want] of [
-  [{ code: "law" as const }, "이번 변경은 법령 내용을 반영하기 위한 것입니다."],
-  [{ code: "custom" as const, text: "환불 방식이 바뀌었어요" }, "바뀌는 이유: 환불 방식이 바뀌었어요"],
+  [{ code: "law" as const }, "법령 내용을 반영합니다."],
+  [{ code: "custom" as const, text: "환불 방식이 바뀌었어요" }, "환불 방식이 바뀌었어요"],
 ] as const) {
   const l = async () => ({ ...(await load()), message: null, reason, deploy_note: "내부 메모" });
   const p = (await previewNotice("w", "t1", {}, { load: l, io }))!;
   const i = p.blocks.findIndex((b) => flat(b).includes(want));
-  assert.ok(i === 1 && flat(p.blocks[0]).includes("부터 약관이 바뀝니다"), "이유 문장 위치: " + flat(p.blocks));
+  assert.ok(p.blocks[i]?.type === "quote" && flat(p.blocks[i]).includes("시행일") && flat(p.blocks[1]).includes("부터 쇼핑몰"), "이유 문장 위치: " + flat(p.blocks));
   writes.length = 0;
   await scheduleNotice("w", { type: "system" }, "t1", { load: l, io });
   const sent = (writes[0] as typeof inp).items[0].blocks;
@@ -66,10 +66,10 @@ for (const [reason, want] of [
   assert.ok(!flat(sent).includes("내부 메모"), "deploy_note 비노출");
 }
 const over = (await previewNotice("w", "t1", { reason: { code: "wording" } }, d))!;
-assert.ok(over.blocks.length === before + 1 && flat(over.blocks).includes("표현을 알기 쉽게"), "미리보기는 준 이유를 쓴다");
+assert.ok(over.blocks.length === before && flat(over.blocks).includes("표현을 알기 쉽게"), "미리보기는 준 이유를 쓴다");
 const { changeNoticeMail } = await import("../src/lib/term-notify");
 const en = changeNoticeMail({ site: "s", itemName: "Terms", effectiveOn: "2027-01-20", withdrawUrl: "u", templateKey: null, reason: { code: "custom", text: "new refunds" } }, "en");
-assert.ok(flat(en.blocks).includes("Reason for the change: new refunds"), "en");
+assert.ok(flat(en.blocks).includes("new refunds"), "en");
 const adc = { site: "s", itemName: "광고", effectiveOn: "2027-01-20", withdrawUrl: "u", templateKey: "marketing_email" };
 assert.equal(flat(changeNoticeMail({ ...adc, reason: { code: "law" } })), flat(changeNoticeMail(adc)), "광고 수신 동의 메일은 그대로");
 const { noticeReason } = await import("../src/lib/term-notice-rule");
