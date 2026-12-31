@@ -1,6 +1,6 @@
 #!/bin/sh
 # 임시 postgres 로 해지 예약 정리(20261225090000)를 시험한다. 실행: sh scripts/test-cancel-clear.sh (postgres 17 필요)
-set -e
+set -eo pipefail
 export LC_ALL=en_US.UTF-8
 D=$(mktemp -d /tmp/pgit.XXXXXX); P=${PGPORT_TEST:-54996}; B=${PG_BIN:-/opt/homebrew/opt/postgresql@17/bin}
 trap '"$B"/pg_ctl -D "$D" -m immediate stop >/dev/null 2>&1; rm -rf "$D"' EXIT
