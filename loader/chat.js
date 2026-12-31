@@ -1,12 +1,12 @@
 /* quiry chat 모듈(/m/chat.js). 코어(core.js)의 data-modules="chat" 로 불리거나, 코어보다 먼저 직접 <script> 로 넣어도 된다(Quiry.m 에 쌓였다가 코어가 등록한다). 코어 없이는 동작하지 않는다.
  * 첫 로드에는 테마 config 한 번만 받는다(캐시가 있으면 캐시로 먼저 그리고 뒤에서 갱신). iframe 은 런처에 손이 가거나(hover, focus, click), Quiry.open 이 불리거나,
- * 이전에 대화한 방문자라 안 읽은 배지가 필요할 때(로드 뒤 유휴 시간)만 만든다. 설정은 코어 태그의 data-launcher, data-position, data-color, data-preview 를 읽는다. */
+ * 이전에 대화한 방문자라 안 읽은 배지가 필요할 때(로드 뒤 유휴 시간)만 만든다. 설정은 코어 태그의 data-launcher, data-position, data-color, data-preview, data-page-query 를 읽는다. */
 (function (w, d) {
   var F = function (c) {
   var A = c.A, base = c.base, ws = c.ws, wk = c.wk;
   var key = "quiry:" + ws + "/" + wk, store = {};
   try { store = JSON.parse(localStorage.getItem(key) || "{}"); } catch (e) {}
-  var pv = c.pv;
+  var pv = c.pv, nq = A("page-query") == "false", rp = { referrerPolicy: nq ? "strict-origin" : "" }; // data-page-query="false": 주소의 쿼리와 해시를 본문에도 Referer 에도 싣지 않는다
   var save = function () { if (!pv) try { localStorage.setItem(key, JSON.stringify(store)); } catch (e) {} };
   var color = A("color") || store.c || "#344FE0";
   var left = (A("position") || store.p) === "left";
@@ -21,7 +21,7 @@
     ".b,.p{display:none}</style>" +
     "<div class='p'></div><button class='l' type='button'><svg class='c' viewBox='0 0 24 24' stroke-width='30' aria-hidden='true'><path transform='matrix(0.0982 0 0 0.0982 -0.37 -11.02)' d='M150,136 V200 A60,60 0 0 0 30,200 A60,60 0 0 0 150,200 V292 C150,352 212,350 212,306 C212,282 182,268 154,262 C180,256 200,240 210,216'/></svg><img class='i' alt=''><span class='b'></span></button>";
   var $ = function (c) { return root.querySelector(c); }, panel = $(".p"), btn = $(".l"), badge = $(".b"), img = $(".i"), cur;
-  badge.style.color = color;
+  badge.style.color = color; Object.assign(img, rp);
   host.setAttribute("data-quiry", "");
   // 런처 위치: 테마(위젯 ready, 테마 편집기 미리보기)가 정한 쪽과 여백
   function place(p, x, y) {
@@ -57,7 +57,7 @@
     // 깜빡임 방지: 캐시(g, v)가 없는 첫 방문은 설정을 받을 때까지 런처를 감춘다(최대 1.5초). 이후 방문은 캐시된 v 로 처음부터 맞게 그린다
     if (store.g == null || (store.v == null && da == null)) { btn.style.visibility = "hidden"; setTimeout(reveal, 1500); }
     img.onload = reveal; // 로고 이미지까지 받은 뒤에 보인다
-    fetch(base + "/api/widget/config?ws=" + encodeURIComponent(ws) + "&w=" + encodeURIComponent(wk)).then(function (r) { return r.json(); }).then(function (c) {
+    fetch(base + "/api/widget/config?ws=" + encodeURIComponent(ws) + "&w=" + encodeURIComponent(wk), rp).then(function (r) { return r.json(); }).then(function (c) {
       apply(c); c.logo || reveal();
     }).catch(reveal);
   }
@@ -67,17 +67,17 @@
   function mount() {
     if (st.frame) return;
     var f = st.frame = d.createElement("iframe");
-    f.title = btn.ariaLabel || "Contact us"; f.allow = "clipboard-write";
+    f.title = btn.ariaLabel || "Contact us"; f.allow = "clipboard-write"; Object.assign(f, rp);
     // quiry link 클릭(처음,마지막)은 해시로 넘긴다(서버 로그에 남기지 않는다). 위젯이 대화 시작, identify 때 서버로 보낸다
     f.src = base + "/w/" + encodeURIComponent(ws) + "/" + encodeURIComponent(wk) + (pv ? "?preview=1" : "") + "#k=" + w.Quiry.k + "&a=" + w.Quiry.a;
     panel.appendChild(f);
-    fetch(base + "/w.css").then(r => r.text()).then(t => { var e = d.createElement("style"); e.textContent = t; root.append(e); });
+    fetch(base + "/w.css", rp).then(r => r.text()).then(t => { var e = d.createElement("style"); e.textContent = t; root.append(e); });
     setTimeout(function () { if (!st.ready && !st.failed) { st.failed = 1; fire("error"); } }, 15000);
   }
   function open(o) {
     o = o || {};
     mount(); st.open = 1; sync();
-    post({ type: "open", spot: o.spot || null, page_url: location.href, conversation_id: o.conversationId || null, key: o.key || null, message: typeof o.message == "string" ? o.message : null });
+    post({ type: "open", spot: o.spot || null, page_url: nq ? location.href.split(/[?#]/)[0] : location.href, conversation_id: o.conversationId || null, key: o.key || null, message: typeof o.message == "string" ? o.message : null });
     badge.style.display = "none";
   }
   function sync() { panel.classList.toggle("on", !!st.open); btn.classList.toggle("o", !!st.open); lb(); }
