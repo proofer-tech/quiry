@@ -25,6 +25,8 @@ alter table credit_packs add column if not exists charge_won int; -- 20261225010
 create function pass(c boolean, m text) returns void language plpgsql as $$ begin if not c then raise exception 'FAIL %', m; end if; raise notice 'PASS %', m; end $$;
 do $$
 declare w uuid; n bigint; r text; rows int;
+  -- 월 상한 시험의 기준 시각. 1일 새벽에는 2시간 앞이 지난달이라 KST 1일 03:00 으로 민다
+  t timestamptz := greatest(now(), (date_trunc('month', now() at time zone 'Asia/Seoul') + interval '3 hours') at time zone 'Asia/Seoul');
 begin
   insert into workspaces default values returning id into w;
   perform credit_monthly(now(), true);
@@ -71,12 +73,12 @@ begin
   perform pass(r = 'processed' and (select status from payments where provider_ref = 'a1') = 'paid' and (select count(*) from payments where provider_ref = 'a1') = 1, '요청 행이 paid 로 바뀌고 한 줄');
   perform pass((select credit_balance from workspaces where id = w) = 550000, '자동 충전 50만 지급');
   -- 월 3회 상한
-  update payments set created_at = now() - interval '2 hours', status = 'paid' where auto;
+  update payments set created_at = t - interval '2 hours', status = 'paid' where auto;
   insert into payments (workspace_id, kind, amount, status, provider_ref, auto) values (w, 'pack', 22000, 'paid', 'a2', true), (w, 'pack', 22000, 'paid', 'a3', true);
   update credit_buckets set remaining = 1000 where workspace_id = w and kind = 'base'; update credit_buckets set remaining = 0 where workspace_id = w and kind = 'pack';
-  perform pass((select count(*) from credit_auto_charge_due()) = 0, '이번 달 3회를 채우면 멈춤');
+  perform pass((select count(*) from credit_auto_charge_due(t)) = 0, '이번 달 3회를 채우면 멈춤');
   delete from payments where provider_ref in ('a2', 'a3');
-  perform pass((select count(*) from credit_auto_charge_due()) = 1, '2회면 다시 대상');
+  perform pass((select count(*) from credit_auto_charge_due(t)) = 1, '2회면 다시 대상');
   -- 급증: 24시간 소비가 평소의 3배 넘음
   insert into credit_ledger (workspace_id, delta, reason, created_at) values (w, -900000, 'consume', now() - interval '1 hour');
   select count(*) into rows from credit_auto_charge_due();
@@ -144,17 +146,15 @@ begin
   -- 통보가 같은 mul_no 로 와도 한 번만
   perform pass(payapp_process(payapp_receive(jsonb_build_object('pay_state','4','mul_no','c1','price','42900','var1', w || ':business'), true)) = 'duplicate', '통보는 duplicate');
   -- 매달 결제: 말일 앵커
-  update workspaces set billing_anchor_day = 31, plan_renews_at = '2027-01-31 10:00+09' where id = w;
-  perform pass((select count(*) from business_charge_due('2027-01-31 09:00+09')) = 0, '갱신일 전에는 대상 아님');
-  perform pass((select cycle from business_charge_due('2027-01-31 10:05+09')) = '2027-01-31', '갱신일이 지나면 대상');
-  j := business_charge_begin(w, '2027-01-31');
-  perform pass(business_charge_begin(w, '2027-01-31') is null, '같은 회차 두 번째 요청 거절');
-  perform pass((select count(*) from business_charge_due('2027-01-31 10:10+09')) = 0, '진행 중인 회차는 대상 아님');
+  update workspaces set billing_anchor_day = 31, plan_renews_at = '2099-01-31 10:00+09' where id = w;
+  perform pass((select count(*) from business_charge_due('2099-01-31 09:00+09')) = 0, '갱신일 전에는 대상 아님');
+  perform pass((select cycle from business_charge_due('2099-01-31 10:05+09')) = '2099-01-31', '갱신일이 지나면 대상');
+  j := business_charge_begin(w, '2099-01-31');
+  perform pass(business_charge_begin(w, '2099-01-31') is null, '같은 회차 두 번째 요청 거절');
+  perform pass((select count(*) from business_charge_due('2099-01-31 10:10+09')) = 0, '진행 중인 회차는 대상 아님');
   res := business_charge_result((j->>'id')::uuid, 'paid', 'c2');
   perform pass(res = 'paid', '갱신 결제 성공');
-  perform pass((select plan_renews_at from workspaces where id = w) = '2027-02-28 10:00+09' or (select plan_renews_at from workspaces where id = w) > now(), '갱신일이 다음 달로 간다');
-  -- 시각이 지금(2026-12)이라 위 값이 과거로 계산돼 현재 기준으로 잡힌 경우를 피하려고 별도로 검증
-  update workspaces set plan_renews_at = now() + interval '1 day' where id = w;
+  perform pass((select plan_renews_at from workspaces where id = w) = '2099-02-28 10:00+09', '갱신일이 다음 달로 간다');
   -- 실패 -> 유예 -> 재시도 간격(1, 3, 5일) -> 유예 만료
   update workspaces set plan_renews_at = now() - interval '1 hour' where id = w;
   select cycle into r from business_charge_due() limit 1;
@@ -178,11 +178,11 @@ begin
   due := credit_billing_expire(now() + interval '7 days 1 hour');
   perform pass(due = 1 and (select plan from workspaces where id = w) = 'free', '유예가 끝나면 Free 로');
   -- 유예 중 재시도가 성공하면 결제일은 밀리지 않고 유예가 풀린다
-  update workspaces set plan = 'business', billing_state = 'past_due', plan_grace_until = now() + interval '3 days', plan_renews_at = '2027-01-31 10:00+09', billing_anchor_day = 31 where id = w;
-  delete from payments where billing_cycle = '2027-01-31';
-  insert into payments (workspace_id, kind, amount, status, billing_cycle) values (w, 'subscription', 42900, 'failed', '2027-01-31');
+  update workspaces set plan = 'business', billing_state = 'past_due', plan_grace_until = now() + interval '3 days', plan_renews_at = '2099-01-31 10:00+09', billing_anchor_day = 31 where id = w;
+  delete from payments where billing_cycle = '2099-01-31';
+  insert into payments (workspace_id, kind, amount, status, billing_cycle) values (w, 'subscription', 42900, 'failed', '2099-01-31');
   update workspaces set plan_grace_until = now() + interval '3 days' where id = w;
-  j := business_charge_begin(w, '2027-01-31');
+  j := business_charge_begin(w, '2099-01-31');
   perform pass(j is not null, '실패한 회차는 다시 열 수 있다');
   perform business_charge_result((j->>'id')::uuid, 'paid', 'c3');
   perform pass((select plan_grace_until from workspaces where id = w) is null and (select billing_state from workspaces where id = w) = 'active', '성공하면 유예 해제');
