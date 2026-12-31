@@ -8,7 +8,8 @@ You can ask a coding AI such as Cursor, Claude Code, or Lovable to read `quiry.m
 
 1. Put the install code in the one place that every page shares. In Next.js, that is before `</body>` in `app/layout.tsx`. The code contains the **workspace** and **key** chosen in Settings > Widgets.
 2. `data-workspace` is required. To use the inquiry widget you also need `data-modules="chat"` and `data-widget`. Optional attributes are `data-launcher="false"` (hide the widget and open only with `Quiry.open()`), `data-position` (`left` or `right`), and `data-color` (launcher color).
-3. You can call `Quiry.open()`, `Quiry.close()`, and `Quiry.identify()` before the script has loaded. Put the first line below ahead of the install code and the calls are queued and run after loading.
+3. If your page addresses carry personal data or tokens in the query (after `?`), add `data-page-query="false"` to the `core.js` tag. The query and the hash (after `#`) are removed from page addresses sent to quiry. In exchange, visit history no longer keeps UTM values or search terms, and reply notification links open the address without the query. If your site sets its referrer policy to `unsafe-url` or `no-referrer-when-downgrade`, also add `referrerpolicy="strict-origin"` to the same tag.
+4. You can call `Quiry.open()`, `Quiry.close()`, and `Quiry.identify()` before the script has loaded. Put the first line below ahead of the install code and the calls are queued and run after loading.
 
 ```
 <script>window.Quiry=window.Quiry||{q:[]};["open","close","identify","onReady","onError","onUnread"].forEach(function(m){Quiry[m]=Quiry[m]||function(){Quiry.q.push([m,arguments])}});</script>

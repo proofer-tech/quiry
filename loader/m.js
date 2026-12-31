@@ -14,7 +14,11 @@
     mods[n] = v; Q[n] = o; held.splice(0).forEach(run);
     if (s.getAttribute("data-preview") == "1") return;
     clearTimeout(rt);
-    rt = setTimeout(function () { navigator.sendBeacon(base + "/api/widget/seen", JSON.stringify({ ws: s.getAttribute("data-workspace"), w: s.getAttribute("data-widget"), modules: mods })); }, 500);
+    rt = setTimeout(function () {
+      var u = base + "/api/widget/seen", b = JSON.stringify({ ws: s.getAttribute("data-workspace"), w: s.getAttribute("data-widget"), modules: mods });
+      // data-page-query="false": Referer 를 origin 까지만 보낸다(core.js 의 send 와 같다)
+      s.getAttribute("data-page-query") == "false" ? fetch(u, { method: "POST", body: b, keepalive: true, mode: "no-cors", credentials: "include", referrerPolicy: "strict-origin" }).catch(function () {}) : navigator.sendBeacon(u, b);
+    }, 500);
   }
   Q.r = run; Q.module = reg;
   Q.m.splice(0).forEach(function (m) { reg.apply(0, m); });
