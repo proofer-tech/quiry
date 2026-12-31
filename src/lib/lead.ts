@@ -1,5 +1,5 @@
 import "server-only";
-import { db, must, rpc } from "@/lib/db";
+import { db, must, readIn, rpc } from "@/lib/db";
 import { normEmail, normPhone } from "@/lib/identity";
 import { t as tr, type Locale } from "@/lib/i18n";
 import type { Activity, ActSvc } from "@/lib/crm-data";
@@ -170,11 +170,21 @@ export const setLocale = (contactId: string, locale: string) => patchContact(con
 export const setName = (contactId: string, name: string, onlyIfEmpty = false) => patchContact(contactId, { name }, onlyIfEmpty);
 
 // ---- 고객 삭제 ----
+// 이 고객에 병합된 모든 고객의 id(자신은 뺀다). 병합은 바로 위 고객만 가리키므로(a -> b -> c) 더 나오지 않을 때까지 한 단계씩 내려간다.
+export async function mergedIds(wsId: string, contactId: string): Promise<string[]> {
+  const seen = new Set([contactId]);
+  for (let level = [contactId]; level.length;) {
+    const rows = await readIn<{ id: string }>(level, (part) => db().from("contacts").select("id").eq("workspace_id", wsId).in("merged_into", part), ["id"]);
+    level = rows.map((r) => r.id).filter((id) => !seen.has(id));
+    level.forEach((id) => seen.add(id));
+  }
+  seen.delete(contactId);
+  return [...seen];
+}
 // 합쳐진 옛 고객까지 지운 것으로 처리한다(soft delete). 먼저 contact.deleted 이벤트를 발행하고 소비자(문의 쪽 정리)를 바로 돌린 뒤 식별값을 지우고 고객 행에는 deleted_at 만 기록한다.
 // 이 함수는 문의 테이블을 직접 지우지 않는다. 지운 개수를 돌려준다.
 export async function deleteContact(wsId: string, contactId: string): Promise<Record<string, number>> {
-  const merged = must(await db().from("contacts").select("id").eq("workspace_id", wsId).eq("merged_into", contactId)) as { id: string }[];
-  const cids = [contactId, ...merged.map((m) => m.id)];
+  const cids = [contactId, ...await mergedIds(wsId, contactId)];
   const counts: Record<string, number> = {};
   const payload = { contact_ids: cids, visibility: "internal" };
   await rpc("emit_event", { p_ws: wsId, p_type: "contact.deleted", p_agg_type: "contact", p_agg_id: contactId, p_actor: { type: "system" }, p_payload: payload });

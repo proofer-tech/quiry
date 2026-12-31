@@ -1,4 +1,4 @@
-import { applyTags, listFieldDefs, listTags, setFieldValues, tagFieldSnapshot } from "@/lib/lead";
+import { applyTags, listFieldDefs, listTags, mergedIds, setFieldValues, tagFieldSnapshot } from "@/lib/lead";
 import "server-only";
 import { z } from "zod";
 import { db, must } from "../db";
@@ -189,8 +189,8 @@ export function registerContactAdmin(server: Srv) {
     if (!own) return notFound(T("mcp.getContact.notFound"));
     await assertOpen(t, a.id);
     if (!a.confirm) {
-      const merged = must(await db().from("contacts").select("id").eq("workspace_id", t.workspaceId).eq("merged_into", a.id)) as { id: string }[];
-      const cids = [a.id, ...merged.map((m) => m.id)];
+      const merged = await mergedIds(t.workspaceId, a.id);
+      const cids = [a.id, ...merged];
       const [conversations, devices, identities] = await Promise.all(["conversations", "devices", "contact_identities"].map((tb) => count(db().from(tb).select("id", head).in("contact_id", cids))));
       return json({ confirm_required: true, message: T("mcp.deleteContact.preview"), id: a.id, merged_contacts: merged.length, conversations, devices, identities });
     }
