@@ -37,7 +37,7 @@
 | `data-launcher="false"` | 오른쪽 아래 런처를 숨기고 코드로만 엽니다 |
 | `data-position="left"` | 런처를 왼쪽에 둡니다. 기본은 테마 설정을 따릅니다 |
 | `data-color="#344FE0"` | 위젯이 뜨기 전 런처 색. 기본은 테마 설정을 따릅니다 |
-| `data-page-query="false"` | quiry 로 보내는 페이지 주소에서 쿼리(`?` 뒤)와 해시(`#` 뒤)를 뺍니다. 사이트의 referrer 정책이 `unsafe-url` 이면 이 태그에 `referrerpolicy="strict-origin"` 도 넣습니다 |
+| `data-page-query="false"` | quiry 로 보내는 페이지 주소에서 쿼리(`?` 뒤)와 해시(`#` 뒤)를 뺍니다. 사이트의 referrer 정책이 `unsafe-url` 이나 `no-referrer-when-downgrade` 면 이 태그에 `referrerpolicy="strict-origin"` 도 넣습니다 |
 
 위젯은 그 위젯에 등록한 도메인(허용 도메인)에서만 뜹니다.
 
