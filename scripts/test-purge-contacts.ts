@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { checkSeed, schemaError, split } from "./purge-schema";
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
@@ -44,7 +45,7 @@ function seed() {
   T = { workspaces: [{ id: "p", slug: "proofer" }, { id: "o", slug: "other" }] };
   for (const t of ["contacts", "contact_identities", "devices", "conversations", "messages", "form_responses", "events", "consents", "consent_events", "send_recipients", "import_changes", "import_contacts", "customer_contacts", "deletion_log"]) T[t] = [];
   person("plain");
-  T.messages.push({ id: "m", conversation_id: "plain-c", event_id: null });
+  T.messages.push({ id: "m", conversation_id: "plain-c" });
   person("merged");
   person("merged-child", "p", { merged_into: "merged" }, false, false);
   person("deep");
@@ -55,10 +56,11 @@ function seed() {
   person("noEvidence", "p", {}, true, false); // 문의로 생겼다는 근거(기기)가 없다
   person("formOnly", "p", {}, false);
   T.form_responses.push(resp("formOnly-r", "formOnly", null, OLD));
+  T.events.push({ id: seq++, workspace_id: "p", type: "conversation.opened", aggregate_id: "plain-c", payload: {} });
+  checkSeed(T);
 }
 
 // ---- 가짜 PostgREST ----
-const split = (s: string) => { const o: string[] = []; let d = 0, b = ""; for (const ch of s) { if (ch === "(") d++; if (ch === ")") d--; if (ch === "," && !d) { o.push(b); b = ""; } else b += ch; } return o.concat(b); };
 const get = (r: Row, c: string) => (c.includes("->>") ? r[c.split("->>")[0]]?.[c.split("->>")[1]] : r[c]);
 const cond = (r: Row, c: string, expr: string): boolean => {
   const [op, ...v] = expr.split("."); const val = v.join("."), x = get(r, c);
@@ -95,6 +97,8 @@ const srv = createServer((req, res) => {
       if (t === "emit_event") T.events.push({ id: seq++, workspace_id: body.p_ws, type: body.p_type, aggregate_id: body.p_agg_id, payload: body.p_payload });
       return res.end("0");
     }
+    const bad = schemaError(u, raw ? body : null);
+    if (bad) { res.statusCode = bad.status; return res.end(JSON.stringify(bad.body)); }
     const rows = T[t];
     if (!rows) return res.end("[]");
     if (req.method === "POST") { rows.push(...[body].flat()); return res.end(JSON.stringify([body].flat())); }
@@ -122,6 +126,7 @@ function checkFinal() {
   for (const id of kept) assert.ok(intact(id), `${id} 는 남겨야 한다`);
   assert.equal(T.contacts.length, PURGE.length + kept.length); // 고객 행은 지우지 않는다
   assert.equal(T.events.filter((e) => e.type === "contact.purge_pending").length, 0);
+  assert.equal(T.events.filter((e) => e.aggregate_id === "plain-c").length, 0); // 대화에 붙은 이벤트
 }
 
 // 1. 정상 실행, 두 번째 실행
@@ -170,6 +175,15 @@ failOn = (m, p, b) => {
 r = await runPurge();
 assert.deepEqual(r.errors.filter((e) => e.startsWith("contact ")), ["contact plain: storage attachments"]);
 assert.ok(intact("plain"));
+failOn = null;
+await runPurge();
+checkFinal();
+
+// 4. 예정 표시를 읽지 못하면 DB 오류 문구 없이 단계 이름만 남고, 다음 실행이 이어 받는다
+seed();
+failOn = (m, p) => m === "GET" && p.endsWith("/events");
+r = await runPurge();
+assert.deepEqual(r.errors.filter((e) => /^(contact|stale)/.test(e)), ["stale_contacts: error"]);
 failOn = null;
 await runPurge();
 checkFinal();

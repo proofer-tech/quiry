@@ -10,15 +10,13 @@ export async function purgeContactConversations(wsId: string, cids: string[]): P
   const convs = (await idsIn("conversations", "contact_id", cids)).map((r) => r.id);
   const notifs = (await idsIn("notifications", "conversation_id", convs)).map((r) => r.id);
   const devs = (await idsIn("devices", "contact_id", cids)).map((r) => r.id);
-  const msgs = await idsIn("messages", "conversation_id", convs, "id,event_id");
-  const events = [...new Set([...msgs.map((m) => m.event_id).filter(Boolean)])];
   // 첨부 파일: 대화마다 <ws>/<대화> 접두어 아래를 지운다. DB 행보다 먼저 지워 실패하면 행이 남아 다시 시도할 수 있다
   for (const cv of convs) add(c, "attachment_files", await removeAttachmentFolder(`${wsId}/${cv}`));
   add(c, "deliveries", await delIn("deliveries", "notification_id", notifs));
   add(c, "notifications", await delIn("notifications", "id", notifs));
   add(c, "verification_codes", await delIn("verification_codes", "device_id", devs));
   add(c, "messages", await delIn("messages", "conversation_id", convs));
-  add(c, "events", await delIn("events", "id", events) + await delIn("events", "aggregate_id", convs));
+  add(c, "events", await delIn("events", "aggregate_id", convs));
   add(c, "conversations", await delIn("conversations", "id", convs));
   add(c, "devices", await delIn("devices", "id", devs));
   return c;

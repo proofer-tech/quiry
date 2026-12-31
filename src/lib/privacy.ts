@@ -525,13 +525,11 @@ export async function purgeStaleChats(): Promise<Counts> {
     if (marked) await markStaleContacts(marked.id, rows, cut); // 지우기 전에. 실패하면 이 대화는 지우지 않고 다음에 다시 한다
     const convs = rows.map((r) => r.id);
     const notifs = (await idsIn("notifications", "conversation_id", convs)).map((r) => r.id);
-    const msgs = await idsIn("messages", "conversation_id", convs, "id,event_id");
-    const events = [...new Set(msgs.map((m) => m.event_id).filter(Boolean))];
     for (const r of rows) add(c, "attachment_files", await removeAttachmentFolder(`${r.workspace_id}/${r.id}`));
     add(c, "deliveries", await delIn("deliveries", "notification_id", notifs));
     add(c, "notifications", await delIn("notifications", "id", notifs));
     add(c, "messages", await delIn("messages", "conversation_id", convs));
-    add(c, "events", await delIn("events", "id", events) + await delIn("events", "aggregate_id", convs));
+    add(c, "events", await delIn("events", "aggregate_id", convs));
     add(c, "form_responses", await delIn("form_responses", "conversation_id", convs));
     add(c, "conversations", await delIn("conversations", "id", convs));
   }
@@ -575,7 +573,7 @@ export async function runPurge(): Promise<{ counts: Counts; errors: string[] }> 
   // 연락처 판정은 대화 파기가 끝까지 된 실행에서만 한다. 중간에 실패하면 함께 지워진 근거(최근 폼 응답 등)를 예정 표시만 갖고 있어, 표시를 모아 둔 채 다음으로 미룬다
   try {
     for (const [k, n] of Object.entries(await purgeStaleChats())) add(counts, `chat_${k}`, n);
-    try { const r = await purgeStaleContacts(); for (const [k, n] of Object.entries(r.counts)) add(counts, k, n); errors.push(...r.errors); } catch (e) { errors.push(`stale_contacts: ${(e as Error).message}`); }
+    try { const r = await purgeStaleContacts(); for (const [k, n] of Object.entries(r.counts)) add(counts, k, n); errors.push(...r.errors); } catch (e) { errors.push(`stale_contacts: ${(e as { code?: string }).code || "error"}`); } // DB 오류 문구에는 값이 섞일 수 있어 오류 코드만 남긴다
   } catch (e) { errors.push(`stale_chats: ${(e as Error).message}`); }
   await step("contact_fields", async () => { const r = await db().rpc("purge_contact_fields"); if (r.error) throw new Error(r.error.message); return (r.data as number) ?? 0; }); // 지운 지 24시간 지난 추가 필드와 값
   await step("processing_log", purgeProcessingLog);
