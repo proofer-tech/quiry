@@ -12,7 +12,7 @@ How to send a newsletter, an announcement or an ad email to your customers. The 
 
 You can create a separate sender for each site. Open a sender under **Senders** in **settings**. Below **Sender name** and **Sender address** you will find **Reply-to address**, **Company name**, **Address** and **Contact**. The reply-to address is where a customer's reply arrives. The other three go into the footer at the bottom of the email.
 
-If you leave a field empty, only that field falls back to the workspace's shared value. You can fill in just the reply-to address and leave the footer empty. Changes apply from the next send.
+If you leave a field empty, only that field falls back to the workspace's shared value. Terms emails are the exception: on a site that your first sender is not linked to, they don't borrow shared values. See [Terms and consent](/docs/term-consent). You can fill in just the reply-to address and leave the footer empty. Changes apply from the next send.
 
 ### Connect a mail domain
 
@@ -102,6 +102,8 @@ Addresses from a file or typed in are kept as customers when you send. Customers
 4. Under **When**, choose **Send now** or **Schedule**. For a schedule, set the time. A time in the past is refused.
 5. Check **Will receive** and **Credits this send needs**, then press **Send to {n}**.
 
+An email gets a site when you schedule or send it. If you then delete or unlink that site's sender and your remaining senders are linked only to other sites, sending and test sends of that email are refused. You see "This site has no sender. Add one under Senders in settings". If this happens after you scheduled, the email is not sent at that time and goes back to a draft.
+
 | Kind | Who gets it | Added automatically |
 |---|---|---|
 | **General** | You can send without consent. Notices such as service status, policy changes and sign-up confirmations | Unsubscribe link, sender details |
@@ -141,7 +143,8 @@ You can do the same jobs with MCP tools. Connecting is in [Check and reply to co
 |---|---|
 | See domains and DNS records | `list_send_domains` |
 | Add, recheck or remove a domain | `add_send_domain` `check_send_domain` `remove_send_domain` |
-| Read and change sender details and the default button color | `get_send_settings` `update_send_settings` |
+| Read and change the workspace's shared sender details and the default button color | `get_send_settings` `update_send_settings` |
+| See, create and edit per-site senders | `list_senders` `create_sender` `update_sender` |
 | Create or edit an email | `create_send` `update_send` |
 | Send a test to members | `send_test` |
 | Send now or schedule | `schedule_send` |
@@ -158,6 +161,6 @@ Tell the AI tool to go in this order.
 5. `schedule_send` without `at` sends right away, and with an ISO 8601 time it schedules. It really sends to customers, so have a person confirm before you ask for it.
 6. After sending, read `delivered`, `opened`, `clicked`, `replied`, `unsubscribed` and clicks by link with `get_send_report`.
 
-If credits fall short, `schedule_send` returns `credit_exhausted`. It is also refused with an error code that starts with `send_` when sender details are empty or Send is off.
+If credits fall short, `schedule_send` returns `credit_exhausted`. It is also refused with an error code that starts with `send_` when sender details are empty or Send is off. A refusal because the site has no sender is `send_sender_required`. Create one for that site with `create_sender`.
 
 Next: [Create terms and consent and add them to your site](/docs/term-consent).
