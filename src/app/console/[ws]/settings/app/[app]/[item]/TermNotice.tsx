@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { t, type Locale } from "@/lib/i18n";
 import { planPath } from "@/lib/base-url";
@@ -65,7 +66,9 @@ export default function TermNotice({ ws, locale, term, partner, manage, sites }:
                   {v ? MAIL_ADDR.term : s.ownAddress ? T("fromOwn", { address: s.ownAddress }) : T("fromOwnNone")}
                 </label>
               ))}
-              <span className="q-muted">{!s.address ? T("fromBlocked") : T(!s.ownAddress ? "fromNoDomain" : "fromNow", { address: s.address })}</span>
+              {s.noSender
+                ? <span className="q-muted">{T("fromNoSender", { address: MAIL_ADDR.term })} <Link href={`/console/${ws}/settings/app/send/sender`} className="q-link">{T("fromAddSender")}</Link></span>
+                : <span className="q-muted">{!s.address ? T("fromBlocked") : T(!s.ownAddress ? "fromNoDomain" : "fromNow", { address: s.address })}</span>}
             </span>
           </div>
         ))}

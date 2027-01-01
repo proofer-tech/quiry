@@ -162,8 +162,8 @@ export const FORM_LANDING_HTML = `
     <div class="wrap grid">
       <div class="txt">
         <span class="kick">코딩 AI로 붙이기</span>
-        <h2 id="fill-t">설치는<br>코딩 AI에게 맡기세요</h2>
-        <p>Cursor, Claude Code, Lovable로 만든 사이트라면 아래 문장을 코딩 AI에 보내세요. 버튼을 누르면 설문이 모달로 열리고 로그인한 회원의 이메일은 미리 채워집니다.</p>
+        <h2 id="fill-t">바이브코딩 사이트에<br>설문 폼 붙이기</h2>
+        <p>Cursor, Claude Code, Lovable로 만든 사이트라면 아래 문장을 코딩 AI에 보내세요. 버튼을 누르면 설문 폼이 모달로 열리고 로그인한 회원의 이메일은 미리 채워집니다.</p>
         <div class="ctabs" role="tablist" aria-label="넣는 방법">
           <button type="button" role="tab" id="ft-ai" aria-selected="true" aria-controls="fp-ai">AI에게 부탁</button>
           <button type="button" role="tab" id="ft-code" aria-selected="false" aria-controls="fp-code" tabindex="-1">코드로 넣기</button>
@@ -265,7 +265,8 @@ export const FORM_LANDING_HTML = `
     <div class="wrap grid">
       <h2 id="faq-t">도입 전에<br>자주 묻는 질문</h2>
       <div>
-        <details open=""><summary>Tally나 구글 설문과 뭐가 다른가요?</summary><p>다른 도구에서는 답변이 시트나 메일에 쌓이고 연락은 따로 해야 합니다. quiry 설문에서는 답변마다 받은 문의에 대화가 열려 그 자리에서 답장하고 답한 사람은 quiry 고객 기록에 연결됩니다. 대신 결제, 서명, 조건 분기 같은 복잡한 설문 기능은 아직 없습니다.</p></details>
+        <details open=""><summary>바이브코딩으로 만든 사이트에 설문 폼은 어떻게 붙이나요?</summary><p>quiry 설문에서 폼을 만들고 코딩 AI에게 설치 문장을 보내면 됩니다. 사이트 버튼을 누를 때 설문이 모달로 열리고, 로그인한 회원의 이메일은 미리 채워집니다. Cursor, Claude Code, Lovable, v0로 만든 사이트에 같은 방법으로 붙입니다. 사이트가 없어도 단독 주소와 QR로 설문을 받을 수 있습니다.</p></details>
+        <details><summary>Tally나 구글 설문과 뭐가 다른가요?</summary><p>다른 도구에서는 답변이 시트나 메일에 쌓이고 연락은 따로 해야 합니다. quiry 설문에서는 답변마다 받은 문의에 대화가 열려 그 자리에서 답장하고 답한 사람은 quiry 고객 기록에 연결됩니다. 대신 결제, 서명, 조건 분기 같은 복잡한 설문 기능은 아직 없습니다.</p></details>
         <details><summary>설문에 답한 고객에게 답장할 수 있나요?</summary><p>네. 받은 문의에서 답장하면 고객이 남긴 이메일로 알림이 가고 고객은 그 링크로 같은 대화에 돌아옵니다.</p></details>
         <details><summary>quiry 문의 위젯 없이도 쓸 수 있나요?</summary><p>단독 주소와 QR은 위젯 없이도 됩니다. 사이트 위에 모달이나 레이어로 띄우려면 quiry 설치 코드의 data-modules 에 form 만 더하면 됩니다. 스크립트를 더 넣지 않아도 됩니다. 버튼에 data-quiry-form 만 달아도 열려서 자바스크립트를 몰라도 괜찮아요.</p></details>
         <details><summary>한 사람이 여러 번 답하지 못하게 할 수 있나요?</summary><p>연락처 인증을 켜면 연락처마다 한 번만 받습니다. 쓰다가 나가도 같은 연락처로 다시 열면 이어서 씁니다.</p></details>

@@ -52,6 +52,14 @@ export const currentUser = cache(async () => {
   });
 });
 
+// 로그인한 계정에 저장된 언어. 로그인하지 않았거나 계정 행이 없으면 null
+export const savedLocale = cache(async (): Promise<Locale | null> => {
+  const u = await currentUser().catch(() => null);
+  if (!u) return null;
+  const { data } = await db().from("accounts").select("locale").eq("id", u.id).maybeSingle();
+  return data ? accountLocale(data.locale) : null;
+});
+
 // 로그인 계정의 accounts 행을 보장한다. 이름과 사진은 처음 만들 때만 채우고, 그 뒤에는 사용자가 바꾼 값을 지키며 이메일만 로그인 계정과 맞춘다.
 export async function ensureAccount(user: { id: string; email?: string | null; user_metadata?: unknown }): Promise<Account> {
   const email = (user.email ?? "").toLowerCase();

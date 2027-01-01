@@ -155,9 +155,37 @@ For a terms item, the contact for objections is the **Reply-to address** of the 
 
 ### Who the automatic terms emails come from
 
-Terms and consent sends three emails by itself: the notice of a change to the terms, the notice of how a consent or withdrawal was handled, and the reconfirmation sent every two years. All three go out under the name of the site the item belongs to. The sender name, the reply address and the footer at the bottom come from the sender linked to that site. The top of the email shows the site icon, or the workspace logo if the site has none (an SVG logo is left out). To send with a different name and reply address per site, create a sender for each site under **Senders** in **settings** and link it. How to fill in the fields is in [Send an email and check the results](/docs/send-newsletter).
+Terms and consent sends three emails by itself: the notice of a change to the terms, the notice of how a consent or withdrawal was handled, and the reconfirmation sent every two years. The sender name, the reply address and the footer at the bottom come from the sender linked to the site the item belongs to. The top of the email shows the site icon, or the workspace logo if the site has none (an SVG logo is left out). How to fill in the fields is in [Send an email and check the results](/docs/send-newsletter).
 
-If you leave a sender's **Reply-to address**, **Company name**, **Address** or **Contact** empty, only that field uses the workspace's shared value. If no sender is linked to the site, the workspace's first sender is used.
+If the linked sender's domain is no longer verified, the values depend on the address the email goes out from (see below). From the workspace's default sending domain, the sender name, reply address and footer are the workspace's shared values, not the linked sender's. From `noreply@term.quiry.me`, they are the linked sender's.
+
+You may leave **Reply-to address**, **Company name**, **Address** or **Contact** empty. An empty field takes the workspace's shared value, which is what you entered for the sender you created first. If you have two or more sites, though, shared values are not borrowed on a site in either of these two cases.
+
+- The sender you created first is linked only to other sites.
+- The sender you created first is not linked to any site, and the earliest-created sender with a verified domain is linked only to other sites.
+
+In those cases the reply address becomes the workspace's reply address for inquiries, set under **Notifications** in **settings**, the company name becomes the workspace name, and address and contact stay empty.
+
+### When no sender is linked to the site
+
+If the site falls under one of the two cases above, the address and name of a sender linked to another site are not used. The email goes out like this.
+
+| Field | Value |
+|---|---|
+| Sending address | `noreply@term.quiry.me` |
+| Sender name | The site's display name |
+| Reply address | The workspace's reply address for inquiries. None if you haven't set one |
+| Company name in the footer | The workspace name |
+| Address and contact in the footer | Empty |
+
+If neither case applies, the email uses the workspace's shared values. That is so when you have only one site or no sender at all. It is also so when neither the sender you created first nor the earliest-created sender with a verified domain is linked to any site, even if you linked a sender created later to another site. The email comes from your verified domain if you have one, and from `noreply@term.quiry.me` if you don't.
+
+To send from an address on your own domain, register a sender for the site.
+
+1. If you have no verified mail domain, [connect a mail domain](/docs/send-newsletter) first.
+2. Under **Senders** in **settings**, select **Add a sender**.
+3. Enter the sender name and address, choose the site, and save. Enter the reply-to address and footer values here too.
+4. Check that the **Sender address** setting below is **Site domain**.
 
 ### Which address terms emails come from
 
@@ -169,12 +197,12 @@ You can send terms emails even if you haven't verified a mail domain. The addres
 | Yes | `noreply@term.quiry.me` | `noreply@term.quiry.me` |
 | No | Either | `noreply@term.quiry.me` |
 
-The verified domain here is the domain of the sender linked to the site, or the workspace's default sending domain if that one isn't available. When mail goes out from `noreply@term.quiry.me`, the sender name, reply address and footer stay the same. A temporary workspace that isn't connected to an account can't use this address.
+The verified domain here is the domain of the sender linked to the site. If no sender is linked, or that sender's domain isn't verified, the workspace's default sending domain is used. It is the domain of the earliest-created sender with a verified domain. It is not used either if that sender is linked only to other sites, or if the site falls under one of the two cases above. When mail goes out from `noreply@term.quiry.me`, the linked sender's name, reply address and footer are used even if their domain is no longer verified. A temporary workspace that isn't connected to an account can't use this address.
 
 Change the address in the console.
 
 1. In **Settings**, under **Terms settings**, open **Auto notices and badge**.
-2. Find the site under **Sender address**. It also shows the address in use now (**Currently sent from**).
+2. Find the site under **Sender address**. It also shows the address in use now (**Currently sent from**). A site that goes out from `noreply@term.quiry.me` because it has no sender says so and shows an **Add a sender** link.
 3. Choose **Site domain** or `noreply@term.quiry.me`. Your choice is saved right away.
 
 To change the address you need permission to view that site's settings and to change workspace settings. It works on any plan. The choice applies to terms emails only. Mail you send from the same site with [Send](/docs/send-newsletter) keeps its address, and Send always needs a verified domain.

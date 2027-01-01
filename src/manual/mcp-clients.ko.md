@@ -34,7 +34,7 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 | 사이트 | `list_sites` `add_site` `delete_site` `update_site_info` `set_site_agent_display` `set_site_intro` `set_site_contact_fields` `set_site_faq` `set_site_theme` `set_site_notify` `set_site_override` `set_site_app_visibility` `set_site_origins` `set_site_page` `rotate_site_identity_secret` |
 | 멤버와 권한 | `list_members` `list_invitations` `invite_member` `cancel_invitation` `set_member_status` `list_permission_groups` `save_permission_group` `delete_permission_group` `assign_member_groups` |
 | 알림 | `list_notification_settings` `save_notification_rules` `set_notify_sites` `save_email_subscription` `update_subscription` `remove_subscription` `send_test_notification` `subscribe_web_push` `unsubscribe_web_push` `set_adapter_enabled` |
-| 발송 | `list_sends` `create_send` `update_send` `send_test` `schedule_send` `cancel_send` `get_send_report` `get_send_settings` `update_send_settings` `list_send_domains` `add_send_domain` `check_send_domain` `remove_send_domain` |
+| 발송 | `list_sends` `create_send` `update_send` `send_test` `schedule_send` `cancel_send` `get_send_report` `get_send_settings` `update_send_settings` `list_senders` `create_sender` `update_sender` `list_send_domains` `add_send_domain` `check_send_domain` `remove_send_domain` |
 | 웹훅 | `add_webhook` `update_webhook_url` `save_webhook_config` `delete_webhook` `preview_webhook` `test_webhook` `list_webhook_deliveries` `reveal_webhook_secret` `rotate_webhook_secret` |
 | 토큰과 앱 | `list_api_tokens` `create_api_token` `update_api_token` `revoke_api_token` `list_oauth_clients` `create_oauth_client` `revoke_oauth_client` `list_connected_apps` `revoke_connected_app` |
 | 내 계정 | `get_my_profile` `save_my_profile` `upload_avatar` `set_presence` `clear_presence` `delete_my_account` |
@@ -43,6 +43,29 @@ claude mcp add --transport http quiry https://quiry.me/api/mcp --header "Authori
 | 약관 항목 | `list_consent_items` `get_consent_item` `create_consent_draft` `update_consent_draft` `publish_consent_text` `notify_consent_text` `preview_consent_notice` `copy_consent_items` `get_term_notice` `update_term_notice` |
 
 발송 메일의 버튼 블록(`btn`)에는 `color`(예: `#3A79E3`)를 넣을 수 있어요. 형식이 틀린 값은 버려지고, 비우면 발송 설정의 기본 버튼 색을 써요. 기본 버튼 색은 `get_send_settings`, `update_send_settings`의 `btn_color`로 읽고 바꿔요. 버튼 글자는 버튼 색에 맞춰 흰색이나 검정으로 정해져요.
+
+사이트별 보내는 사람은 `list_senders`, `create_sender`, `update_sender`로 다뤄요. 읽기는 `send.read`, 만들기와 고치기는 `send.write` 권한이 필요해요(`list_senders`는 `send.write`나 `send.deliver`만 있어도 돼요). 삭제 도구는 없어서 지우기는 콘솔에서 해요.
+
+| 인자 | 뜻 |
+|---|---|
+| `name` | 보내는 이름 |
+| `local_part` | 주소에서 `@` 앞부분 |
+| `domain_id` | 인증한 메일 도메인의 id. `list_send_domains`로 확인해요 |
+| `sites` | 연결할 사이트 id 목록. 하나 이상이어야 해요. id는 `list_sites`로 확인하고, 이 도구에는 `site.settings.read` 권한이 필요해요 |
+| `reply_to` | 답장 받을 주소 |
+| `company`, `footer_address`, `contact` | 꼬리말의 회사 이름, 주소, 연락처 |
+
+`create_sender`에는 `name`, `local_part`, `domain_id`, `sites`를 꼭 넣어요. `update_sender`는 `sender_id`와 바꿀 값만 넘기면 나머지는 그대로예요. `sites`를 넘기면 연결한 사이트 전체가 그 목록으로 바뀌어요. 답장 주소와 꼬리말 값은 빈 문자열을 넘기면 지워져요.
+
+거절되면 이런 오류가 나요.
+
+| 오류 | 까닭 |
+|---|---|
+| `sender_domain_required` | 도메인이 인증 전이거나 이 워크스페이스의 도메인이 아니에요 |
+| `sender_site_taken` | 고른 사이트에 이미 다른 보내는 사람이 있어요 |
+| `sender_forbidden` | 사이트 둘 이상을 한 사람에게 묶는 것은 Business 요금제에서만 돼요 |
+| `sender_not_found` | 이 워크스페이스에 없는 보내는 사람이나 사이트예요 |
+| `sender_invalid` | 이름, 주소 앞부분, 사이트 목록이 비었거나 형식이 틀렸어요 |
 
 `send_test`는 이 워크스페이스 멤버의 주소로만 시험 메일을 보내요. 주소는 `list_members`로 확인해요. 멤버가 아닌 주소가 하나라도 섞이면 아무에게도 가지 않고 `send_not_member` 오류가 나요. 초대를 아직 받아들이지 않은 사람은 `list_members`에 나와도 멤버가 아닌 주소로 봐요. 사람 수 제한은 없고 크레딧은 빠지지 않아요.
 

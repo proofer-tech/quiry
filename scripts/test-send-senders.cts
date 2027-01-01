@@ -5,6 +5,7 @@ const T: Record<string, Row[]> = {
   workspaces: [{ id: "free", plan: "free", send_sender: { name: "옛이름" }, send_from_local: "hi", send_domain_id: "d1" }, { id: "pt", plan: "partner" }, { id: "bz", plan: "business" }, { id: "pk", plan: "free", workspace_app_packs: [{ pack: "send" }] }],
   send_mail_domains: [{ id: "d1", workspace_id: "free", domain: "a.com", status: "verified" }, { id: "d2", workspace_id: "free", domain: "b.com", status: "pending" }, { id: "d3", workspace_id: "pt", domain: "p.com", status: "verified" }, { id: "d4", workspace_id: "bz", domain: "bz.com", status: "verified" }, { id: "d5", workspace_id: "pk", domain: "pk.com", status: "verified" }],
   send_senders: [], send_sender_sites: [],
+  widgets: Object.entries({ free: ["w1", "w2", "w3"], pk: ["k1", "k2"], bz: ["b1", "b2"], pt: ["w2", "w3", "w8", "w9"] }).flatMap(([workspace_id, ids]) => ids.map((id) => ({ id, workspace_id }))),
 };
 let seq = 0;
 function q(table: string) {

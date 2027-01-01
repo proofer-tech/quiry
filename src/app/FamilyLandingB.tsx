@@ -6,7 +6,7 @@ import FamilyThreads from "./FamilyThreads";
 import "./FamilyLandingB.css";
 import PackName, { type PackApp } from "@/components/PackName";
 import { getPlanTable } from "@/lib/plan-table";
-import { chatBaseUrl, formBaseUrl, linkBaseUrl, sendBaseUrl } from "@/lib/base-url";
+import { chatBaseUrl, formBaseUrl, linkBaseUrl, sendBaseUrl, termBaseUrl } from "@/lib/base-url";
 
 // 패밀리 랜딩 아래쪽 절반: AI Native, 쓰던 AI로, 요금, FAQ, 마지막 띠. 화면 정본은 design/snapshot/boards/FamilyLanding.dc.html
 // 움직임(스크롤 등장, 끈 그리기)과 복사 동작은 이 티켓 범위 밖이라 정적이다. 위쪽 절반은 같은 .flb 래퍼 안에서 A1 컴포넌트가 맡는다
@@ -36,9 +36,9 @@ export default function FamilyLandingB({ L }: { L: Locale }) {
   const login = "/login";
   // 개별팩 이름과 가격은 plan-table 표에서 읽는다. 표 값을 바꾸면 이 줄이 따라 바뀐다
   const PACKS = ["chat", "send", "form", "term", "link"].map((c) => getPlanTable().appPacks[c]).filter(Boolean);
-  // 팝오버의 각 줄은 그 앱 랜딩 요금으로 간다. term 랜딩은 아직 없어 링크 없는 줄이고, send 는 영어 랜딩이 없어 한국어로 보낸다
+  // 팝오버의 각 줄은 그 앱 랜딩 요금으로 간다. send 는 영어 랜딩이 없어 한국어로 보낸다
   const en = L === "en" ? "/en" : "";
-  const packHref = (app: string) => ({ chat: `${chatBaseUrl()}${en}/#pricing`, send: `${sendBaseUrl()}/#pricing`, form: `${formBaseUrl()}${en}/#pricing`, link: `${linkBaseUrl()}${en}/#pricing` } as Record<string, string>)[app] ?? "";
+  const packHref = (app: string) => ({ chat: `${chatBaseUrl()}${en}/#pricing`, send: `${sendBaseUrl()}/#pricing`, form: `${formBaseUrl()}${en}/#pricing`, link: `${linkBaseUrl()}${en}/#pricing`, term: `${termBaseUrl()}${en}/#pricing` } as Record<string, string>)[app] ?? "";
   const won = (n: number) => (L === "en" ? `KRW ${n.toLocaleString("en-US")}` : `${n.toLocaleString("ko-KR")}원`);
   return (
     <>

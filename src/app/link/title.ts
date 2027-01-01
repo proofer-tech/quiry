@@ -5,4 +5,4 @@ import { requireAccount } from "@/lib/console-auth";
 export const linkCtx = cache((ws: string) => requireAccount(ws, undefined, { allowLocked: true }));
 
 // 제목 템플릿 브랜드는 계정 언어를 따른다(페이지-제목.md).
-export const linkTemplate = (L: string) => ({ default: L === "en" ? "quiry link" : "quiry 링크", template: L === "en" ? "%s - quiry link" : "%s - quiry 링크" });
+export const linkTemplate = (L: string) => ({ default: L === "en" ? "quiry link" : "콰이어리 링크", template: L === "en" ? "%s - quiry link" : "%s - 콰이어리 링크" });

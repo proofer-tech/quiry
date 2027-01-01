@@ -1,13 +1,21 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { isLocale } from "@/lib/i18n";
 import { anonLocale } from "@/lib/locale";
 import { currentUser } from "@/lib/console-auth";
+import { brandedMeta } from "@/lib/host-brand";
 import { maskIdentity } from "@/lib/identity";
 import { db } from "@/lib/db";
 import ErrorScreen from "@/components/error/ErrorScreen";
 
 export const dynamic = "force-dynamic";
+
+// 화면과 같은 언어로 서비스 이름을 붙인다(루트 틀은 계정 언어를 따른다)
+export async function generateMetadata(): Promise<Metadata> {
+  const c = (await cookies()).get("q_locale")?.value, h = await headers();
+  return brandedMeta(null, h.get("host"), isLocale(c) ? c : anonLocale(h.get("accept-language")));
+}
 
 // 볼 권한이 없는 콘솔 화면(시안 ErrorForbidden). 멤버가 아닌 워크스페이스와 권한 그룹이 막은 화면이 여기로 온다.
 export default async function Forbidden() {

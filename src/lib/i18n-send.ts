@@ -1,7 +1,7 @@
 // quiry 센드(send.quiry.me) 문구. i18n.ts 가 ko, en 사전에 합친다(키 규칙은 i18n.ts 와 같다).
 // 콘솔 화면은 send.console.*, 작성은 send.compose.*, 결과는 send.report.*, 받는 사람 화면은 send.unsub.*. 화면에 '뉴스레터', '구독'이라는 말을 쓰지 않는다.
 export const sendKo: Record<string, string> = {
-  "send.title.brand": "quiry 발송",
+  "send.title.brand": "콰이어리 발송",
   "send.common.noSubject": "(제목 없음)",
   "send.common.delete": "삭제",
   "send.console.product": "발송",
@@ -592,6 +592,7 @@ export const sendKo: Record<string, string> = {
   "send.compose.err.limit": "이번 달 메일 한도를 넘어서 보낼 수 없어요",
   "send.compose.err.credit_short": "크레딧이 모자라서 보내기를 시작할 수 없어요. 충전하면 바로 보낼 수 있어요",
   "send.compose.err.domain_required": "인증된 발송 도메인이 없어요. 설정의 발송 도메인에서 인증해 주세요",
+  "send.compose.err.sender_required": "이 사이트에 보내는 사람이 없어요. 설정의 보내는 사람에서 추가해 주세요",
   "send.compose.err.suspended": "발송이 정지된 상태라 보낼 수 없어요",
   "send.compose.adFooterNote": "아래 줄은 발송이 붙여요. 보내는 사람 정보는 설정에서 바꿔요.",
   "send.compose.err.ad_locked": "약관과 동의가 꺼져 있어서 광고 메일은 고를 수 없어요.",
@@ -1308,6 +1309,7 @@ export const sendEn: Record<string, string> = {
   "send.compose.err.limit": "This goes over your monthly email limit",
   "send.compose.err.credit_short": "Not enough credits to start sending. You can send right after you top up",
   "send.compose.err.domain_required": "There is no verified sending domain. Verify one under sending domains in settings",
+  "send.compose.err.sender_required": "This site has no sender. Add one under Senders in settings",
   "send.compose.err.suspended": "Sending is suspended, so this cannot be sent",
   "send.compose.adFooterNote": "The lines below are added by Send. Change the sender details in settings.",
   "send.compose.err.ad_locked": "Terms & Consent is off, so advertising emails can't be chosen.",
@@ -1386,6 +1388,12 @@ export const sendEn: Record<string, string> = {
   "mcp.get_send_settings.description": "Sender name, reply-to address, default button color (btn_color, #RRGGBB or null), company details and unsubscribe text used for every send. Key: send.read",
   "mcp.update_send_settings.title": "Update Send settings",
   "mcp.update_send_settings.description": "Change only the fields given. btn_color is the default button color new buttons start with (#RRGGBB; null or empty clears it, falling back to #C2410C); other values are rejected. Key: send.write",
+  "mcp.list_senders.title": "List senders",
+  "mcp.list_senders.description": "Senders with name, address (local_part@domain), linked sites, reply-to and company details. One sender per site. An item with id 'legacy' is the old workspace setting shown for reference; it cannot be updated, create a sender instead. Key: send.read",
+  "mcp.create_sender.title": "Create a sender",
+  "mcp.create_sender.description": "Create a sender for one or more sites. domain_id is the id of a verified domain from list_send_domains, sites are site ids from list_sites (each site can have one sender; more than one site per sender needs the Business plan). reply_to, company, footer_address and contact are used in the mail footer; when empty the shared Send settings are used. Errors: sender_domain_required, sender_forbidden, sender_site_taken, sender_invalid, sender_not_found. Key: send.write",
+  "mcp.update_sender.title": "Edit a sender",
+  "mcp.update_sender.description": "Change only the fields given. sites replaces the whole list of linked sites. Empty or null reply_to, company, footer_address or contact clears it. Errors: sender_domain_required, sender_forbidden, sender_site_taken, sender_invalid, sender_not_found. Key: send.write",
   "mcp.list_send_domains.title": "List sender domains",
   "mcp.list_send_domains.description": "Domains verified for sending (status pending, verified or failed) with the DNS records the customer must add. The ownership TXT (_quiry.<domain>, purpose ownership) comes first. txt_state and dkim_state show each check, and reason is txt_unverified or dkim_unverified until verified. Key: send.read",
   "mcp.add_send_domain.title": "Add a sender domain",

@@ -32,6 +32,9 @@ async function check(wsId: string, i: SenderInput, selfId?: string) {
   if (!name || !LOCAL.test(local) || !sites.length) throw new SenderError("invalid");
   const d = must(await db().from("send_mail_domains").select("id,status,domain").eq("workspace_id", wsId).eq("id", i.domain_id).maybeSingle()) as { id: string; status: string; domain: string } | null;
   if (!d || d.status !== "verified") throw new SenderError("domain_required");
+  // 다른 워크스페이스의 사이트는 쓰기 전에 거절한다. DB 외래키는 update 가 옛 연결을 지운 뒤에야 막는다
+  const mine = must(await db().from("widgets").select("id").eq("workspace_id", wsId).in("id", sites)) as { id: string }[];
+  if (mine.length !== sites.length) throw new SenderError("not_found");
   if (sites.length > 1) {
     await loadPlanTable();
     const w = must(await db().from("workspaces").select("plan,plan_override").eq("id", wsId).maybeSingle()) as { plan: string; plan_override: unknown } | null;

@@ -20,7 +20,7 @@ const rows: [string[], WidgetMode, string][] = [
   [HOSTS, "show", "/ /terms /terms/dpa /privacy /en /en/terms /en/privacy /docs /docs/install /claim/tok /login /api/oauth/authorize"],
   [[...sub("term"), ...sub("send"), ...sub("form"), ...sub("link")], "show", "/"],
   // term 호스트의 한 마디 주소는 바깥 페이지가 그대로 열린다. login, claim 이 아닌 콘솔 입구도 그대로다
-  [sub("term"), "show", "/terms /privacy /login"],
+  [sub("term"), "show", "/en /terms /privacy /login"],
   [[...HOSTS, ...sub("term"), ...sub("send"), ...sub("form"), ...sub("link")], "hidden", "/console/acme /console/acme/inbox /Console/acme"],
   // 레일이 없는 화면: 워크스페이스를 고르는 /console, form 과 lead 호스트의 랜딩, 로그인, 초대 수락
   [[...HOSTS, ...sub("term"), ...sub("send"), ...sub("form"), ...sub("link"), ...sub("lead")], "show", "/console /login"],
@@ -29,7 +29,7 @@ const rows: [string[], WidgetMode, string][] = [
   // 대문자로 연 방문자 주소
   [sub("form"), "none", "/F/abc /FORM/F/abc"], [sub("send"), "none", "/U/abc123 /Send/U/abc123"], [HOSTS, "none", "/Send/u/abc123 /Form/f/abc /TERM/p/acme/privacy"],
   [sub("term"), "none", "/TERM/P/acme/privacy /ACME/Privacy"], [sub("link"), "none", "/ABC123 /Console /Link/Go/abc123 /LINK/gone"],
-  [sub("link"), "show", "/en /login /docs /terms"],
+  [sub("link"), "show", "/en /login /docs /terms /privacy"],
   [sub("link"), "hidden", "/console/acme/links /console/acme/links/1 /acme/links"],
   [sub("lead"), "hidden", "/console/acme /console/acme/contacts/1 /lead/acme"],
 ];
@@ -88,7 +88,7 @@ const PAGES: Record<WidgetMode, string> = {
     form form/en form/tally form/[ws] form/[ws]/[site] form/[ws]/[site]/archive form/[ws]/[site]/install form/[ws]/f/[id] form/[ws]/f/[id]/responses form/[ws]/f/[id]/settings
     link link/en link/[ws]/links link/[ws]/links/[id]
     send send/en send/[ws] send/[ws]/s/[id] send/[ws]/s/[id]/archive send/[ws]/sms send/[ws]/templates
-    term term/[ws] term/[ws]/i/[id]`,
+    term term/en term/[ws] term/[ws]/i/[id]`,
 };
 const listed = new Map<string, WidgetMode>();
 for (const [mode, s] of Object.entries(PAGES)) for (const r of s.trim().split(/\s+/)) listed.set(r, mode as WidgetMode);

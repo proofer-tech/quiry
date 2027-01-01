@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import { isLocale, t } from "@/lib/i18n";
 import { anonLocale } from "@/lib/locale";
@@ -6,7 +5,7 @@ import { linkBaseUrl } from "@/lib/base-url";
 import LinkVisit from "@/components/link/LinkVisit";
 import { GLOBE } from "@/components/link/LinkWordmark";
 
-export const metadata: Metadata = { title: { absolute: "quiry link" }, robots: { index: false, follow: false } };
+export { generateMetadata } from "./meta";
 
 // 멈춘 링크, 지운 링크, 없는 링크는 같은 화면(이유를 밝히지 않는다, 시안 LinkGone). 주소 칩에 그 짧은 주소
 export default async function LinkGone() {

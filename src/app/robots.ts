@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { headers } from "next/headers";
-import { CHAT_HOST, CHAT_ORIGIN, DEFAULT_BASE_URL, FORM_HOST, LINK_HOST, SEND_HOST, formBaseUrl, linkOrigin, sendBaseUrl } from "@/lib/base-url";
+import { CHAT_HOST, CHAT_ORIGIN, DEFAULT_BASE_URL, FORM_HOST, LINK_HOST, SEND_HOST, TERM_HOST, formBaseUrl, linkOrigin, sendBaseUrl, termBaseUrl } from "@/lib/base-url";
 
 // link 호스트는 랜딩(/ 와 /en)만 열고 짧은 주소(/<hash>)는 막지 않는다. 호스트를 읽으므로 요청마다 만든다.
 export default async function robots(): Promise<MetadataRoute.Robots> {
@@ -10,6 +10,13 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     return {
       rules: { userAgent: "*", allow: "/", disallow: ["/console", "/u/", "/login", "/api"] },
       sitemap: `${sendBaseUrl()}/sitemap.xml`,
+    };
+  }
+  // term 호스트: 랜딩과 고객사 공개 약관(/<ws>/...)은 연다. 워크스페이스 주소가 login, api 로 시작할 수 있어 접두어를 닫아서 막는다
+  if (TERM_HOST.test(host)) {
+    return {
+      rules: { userAgent: "*", allow: "/", disallow: ["/console$", "/console/", "/console?", "/login$", "/login/", "/login?", "/api$", "/api/"] },
+      sitemap: `${termBaseUrl()}/sitemap.xml`,
     };
   }
   if (LINK_HOST.test(host)) {

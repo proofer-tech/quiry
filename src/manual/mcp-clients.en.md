@@ -34,7 +34,7 @@ Anything you can do in the console, you can also do through MCP. Permissions are
 | Sites | `list_sites` `add_site` `delete_site` `update_site_info` `set_site_agent_display` `set_site_intro` `set_site_contact_fields` `set_site_faq` `set_site_theme` `set_site_notify` `set_site_override` `set_site_app_visibility` `set_site_origins` `set_site_page` `rotate_site_identity_secret` |
 | Members and permissions | `list_members` `list_invitations` `invite_member` `cancel_invitation` `set_member_status` `list_permission_groups` `save_permission_group` `delete_permission_group` `assign_member_groups` |
 | Notifications | `list_notification_settings` `save_notification_rules` `set_notify_sites` `save_email_subscription` `update_subscription` `remove_subscription` `send_test_notification` `subscribe_web_push` `unsubscribe_web_push` `set_adapter_enabled` |
-| Send | `list_sends` `create_send` `update_send` `send_test` `schedule_send` `cancel_send` `get_send_report` `get_send_settings` `update_send_settings` `list_send_domains` `add_send_domain` `check_send_domain` `remove_send_domain` |
+| Send | `list_sends` `create_send` `update_send` `send_test` `schedule_send` `cancel_send` `get_send_report` `get_send_settings` `update_send_settings` `list_senders` `create_sender` `update_sender` `list_send_domains` `add_send_domain` `check_send_domain` `remove_send_domain` |
 | Webhooks | `add_webhook` `update_webhook_url` `save_webhook_config` `delete_webhook` `preview_webhook` `test_webhook` `list_webhook_deliveries` `reveal_webhook_secret` `rotate_webhook_secret` |
 | Tokens and apps | `list_api_tokens` `create_api_token` `update_api_token` `revoke_api_token` `list_oauth_clients` `create_oauth_client` `revoke_oauth_client` `list_connected_apps` `revoke_connected_app` |
 | My account | `get_my_profile` `save_my_profile` `upload_avatar` `set_presence` `clear_presence` `delete_my_account` |
@@ -43,6 +43,29 @@ Anything you can do in the console, you can also do through MCP. Permissions are
 | Terms items | `list_consent_items` `get_consent_item` `create_consent_draft` `update_consent_draft` `publish_consent_text` `notify_consent_text` `preview_consent_notice` `copy_consent_items` `get_term_notice` `update_term_notice` |
 
 A Send button block (`btn`) can take `color` (for example `#3A79E3`). Invalid values are dropped, and without it the default button color from Send settings is used. Read and change the default with `btn_color` in `get_send_settings` and `update_send_settings`. Button text turns white or black to match the button color.
+
+Per-site senders are handled with `list_senders`, `create_sender` and `update_sender`. Reading needs `send.read`, and creating and editing need `send.write` (`list_senders` also works with only `send.write` or `send.deliver`). There is no delete tool, so delete senders in the console.
+
+| Argument | Meaning |
+|---|---|
+| `name` | Sender name |
+| `local_part` | The part of the address before `@` |
+| `domain_id` | Id of a verified mail domain. Find it with `list_send_domains` |
+| `sites` | Ids of the sites to link, at least one. Find them with `list_sites`, which needs `site.settings.read` |
+| `reply_to` | Reply-to address |
+| `company`, `footer_address`, `contact` | Company name, address and contact in the footer |
+
+`create_sender` requires `name`, `local_part`, `domain_id` and `sites`. For `update_sender`, pass `sender_id` and only the values to change; the rest stay. Passing `sites` replaces the whole list of linked sites. Pass an empty string to clear the reply address or a footer value.
+
+A refused call returns one of these errors.
+
+| Error | Reason |
+|---|---|
+| `sender_domain_required` | The domain is not verified yet, or it isn't this workspace's domain |
+| `sender_site_taken` | A chosen site already has another sender |
+| `sender_forbidden` | Linking two or more sites to one sender needs the Business plan |
+| `sender_not_found` | The sender or a site isn't in this workspace |
+| `sender_invalid` | The name, local part or site list is empty or malformed |
 
 `send_test` sends a test email only to addresses of members of this workspace. Check the addresses with `list_members`. If even one address is not a member's, nothing goes to anyone and you get a `send_not_member` error. Someone who has not accepted their invitation yet counts as not a member, even though `list_members` shows them. There is no limit on the number of members, and no credits are used.
 

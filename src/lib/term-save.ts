@@ -10,15 +10,15 @@ import { enableNeeds, servicesOn } from "./services-on";
 
 // 사이트별 보내는 주소를 보고 바꿀 수 있는 사이트의 권한. 콘솔 설정의 사이트 목록(visibleSites)과 같은 판정이다
 const SITE_KEY = "site.settings.read";
-export type TermFromSite = { id: string; key: string; name: string; term: boolean; address: string | null; ownAddress: string | null };
-// 콘솔 통지 화면과 MCP get_term_notice 가 같이 읽는다. term 은 저장한 선택, address 는 지금 실제로 나가는 From 주소다
+export type TermFromSite = { id: string; key: string; name: string; term: boolean; address: string | null; ownAddress: string | null; noSender: boolean };
+// 콘솔 통지 화면과 MCP get_term_notice 가 같이 읽는다. term 은 저장한 선택, address 는 지금 실제로 나가는 From 주소다. noSender 는 연결한 보내는 사람 없이 term 주소로 나가는 사이트다
 // ponytail: 사이트마다 noticeFromSite 를 부른다. 사이트가 수십 개를 넘으면 한 번에 읽는다
 export async function termFromSites(ctx: ConsoleCtx, settings: unknown): Promise<TermFromSite[]> {
   const [sites, ids] = await Promise.all([termSites(ctx.workspace.id), accountSiteIds(ctx, [SITE_KEY])]);
   const allowed = new Set(ids);
   return Promise.all(sites.filter((s) => allowed.has(s.id)).map(async (s) => {
     const f = await noticeFromSite(ctx.workspace.id, s.id);
-    return { id: s.id, key: s.key, name: s.name, term: termFromChosen(settings, s.id), address: f.address, ownAddress: f.ownAddress };
+    return { id: s.id, key: s.key, name: s.name, term: termFromChosen(settings, s.id), address: f.address, ownAddress: f.ownAddress, noSender: f.term && !f.linked };
   }));
 }
 

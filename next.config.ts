@@ -75,6 +75,7 @@ const config: NextConfig = {
     const tskip = "(?!(?:_next|api|login|auth|console|brand|brands|fonts|landing|avatars|c|w|m|term)(?:/|$))[^/.]+";
     const term = [
       { source: "/", destination: "/term" },
+      { source: "/en", destination: "/term/en" },
       // 콘솔은 /console/<ws> 아래로 묶는다(/console 자체는 공용 워크스페이스 입구가 그대로 연다)
       { source: "/console/:ws", destination: "/term/:ws" },
       { source: "/console/:ws/i/:id", destination: "/term/:ws/i/:id" },

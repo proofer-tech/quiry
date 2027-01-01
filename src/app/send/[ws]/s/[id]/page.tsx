@@ -5,7 +5,7 @@ import { currentUser, requirePermission } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
 import { listTemplates } from "@/lib/send-templates";
 import { featureAvailable, servicesOn } from "@/lib/services-on";
-import { cleanAudience, getSend, loadSendWs, noticesOf, recipientMail, reportOf, type Report } from "@/lib/send-data";
+import { cleanAudience, getSend, loadSendWs, noticesOf, recipientMail, reportOf, senderChoices, type Report } from "@/lib/send-data";
 import { listSenders } from "@/lib/send-senders";
 import { visibleSites } from "@/lib/settings/sites";
 import { linkBaseUrl, sendBaseUrl } from "@/lib/base-url";
@@ -55,12 +55,12 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     if (!ctx.can("send.write")) redirect(`/console/${slug}`);
     const opened = tpl ? (await listTemplates(ctx.workspace.id, "mail")).find((x) => x.id === tpl && !x.system) : undefined;
     const [rows, sites, members] = await Promise.all([listSenders(ctx.workspace.id), visibleSites(ctx), membersOf(ctx)]);
-    const senders = rows.map((x) => {
+    const senders = (await senderChoices(ctx.workspace.id, rows, s.widget_id ?? null)).map(({ row: x, site: widgetId, on, own }) => {
       const site = sites.find((v) => x.sites.includes(v.id)) ?? sites[0];
-      return { key: x.id, name: x.name || x.local_part, sub: x.address, icon: site?.icon ?? null, href: "#" };
+      return { key: x.id, name: x.name || x.local_part, sub: x.address, icon: site?.icon ?? null, href: "#", widgetId, on, own };
     });
     return (
-      <Composer mailRate={(await loadCreditRates()).send_mail} credits={await rpc<number | null>("credit_available", { p_ws: ctx.workspace.id }).then((v) => (v == null ? null : Number(v))).catch(() => null)} ws={slug} senders={senders} id={s.id} subject={s.subject} preheader={s.preheader} purpose={s.purpose} adLocked={!featureAvailable("send.ad", servicesOn(ctx.workspace.settings))} blocks={s.blocks} audience={s.audience.mode ? cleanAudience(s.audience) : s.audience}
+      <Composer mailRate={(await loadCreditRates()).send_mail} credits={await rpc<number | null>("credit_available", { p_ws: ctx.workspace.id }).then((v) => (v == null ? null : Number(v))).catch(() => null)} ws={slug} senders={senders} widgetId={s.widget_id ?? null} id={s.id} subject={s.subject} preheader={s.preheader} purpose={s.purpose} adLocked={!featureAvailable("send.ad", servicesOn(ctx.workspace.settings))} blocks={s.blocks} audience={s.audience.mode ? cleanAudience(s.audience) : s.audience}
         sender={sw.sender} brandName={ctx.workspace.name} hideBrand={sw.hide_brand} linkOn={sw.link_enabled} canDeliver={ctx.can("send.deliver")} members={members.sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email, L))} meId={ctx.account.id}
         T={labels(L, "send.compose", COMPOSE_LABELS)} locale={L} sites={(await visibleSites(ctx)).map((x) => ({ key: x.key, name: x.name, sub: x.domain, icon: x.icon, href: "#" }))} tpl={opened ? { id: opened.id, name: opened.name } : null} />
     );

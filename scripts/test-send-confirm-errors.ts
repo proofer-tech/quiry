@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const sd = readFileSync("src/lib/send-data.ts", "utf8"), i18n = readFileSync("src/lib/i18n-send.ts", "utf8"), lb = readFileSync("src/app/send/labels.ts", "utf8");
 const codes = /constructor\(public code: ([^,]+),/.exec(sd)![1].match(/"(\w+)"/g)!.map((c) => c.slice(1, -1));
 // 확정 화면에서 사람이 풀 수 있는 코드(나머지는 check 로 묶이거나 확정 경로에서 나지 않는다)
-for (const c of ["not_found", "not_draft", "disabled", "no_recipients", "past", "domain_required", "suspended", "ad_ack", "limit"]) {
+for (const c of ["not_found", "not_draft", "disabled", "no_recipients", "past", "domain_required", "suspended", "ad_ack", "limit", "sender_required"]) {
   assert.ok(codes.includes(c), c);
   assert.ok(i18n.includes(`"send.compose.err.${c}"`), `문구 없음 ${c}`);
   assert.ok(lb.includes(`"err.${c}"`), `labels 없음 ${c}`);

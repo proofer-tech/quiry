@@ -5,6 +5,7 @@ const q = (table: string) => {
   const b: Record<string, unknown> = {};
   for (const k of ["select", "eq", "is", "order", "limit"]) b[k] = () => b;
   b.maybeSingle = b.single = async () => ({ data: table === "workspaces" ? state.ws : table === "send_suspensions" ? null : { id: "s1", workspace_id: "w1" }, error: null });
+  b.then = (f: (r: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(f); // 목록 조회는 빈 목록
   return b;
 };
 const dbPath = require.resolve("../src/lib/db");

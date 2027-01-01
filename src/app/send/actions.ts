@@ -50,7 +50,7 @@ export async function deleteSendAction(ws: string, id: string): Promise<void> {
 }
 
 export type SaveResult = { ok: true; at: string } | { ok: false; code: string };
-export async function saveDraftAction(ws: string, id: string, patch: { subject?: string; preheader?: string; purpose?: string | null; blocks?: unknown; audience?: unknown }): Promise<SaveResult> {
+export async function saveDraftAction(ws: string, id: string, patch: { subject?: string; preheader?: string; purpose?: string | null; widget_id?: string | null; blocks?: unknown; audience?: unknown }): Promise<SaveResult> {
   const ctx = await guard(ws, "send.write");
   if (!ctx) return { ok: false, code: "auth" };
   // 약관과 동의가 꺼져 있으면 광고는 고를 수 없다(서버에서도 거절)

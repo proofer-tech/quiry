@@ -4,6 +4,7 @@ import { cancelSend, confirmSend, createSend, getSend, listSends, loadSendWs, re
 import { isHex, type Sender } from "../send-blocks";
 import { domainOut } from "../send-domain-dns";
 import { type DomainRow, addDomain, checkDomain, domainErrorStatus, listDomains, removeDomain } from "../send-domains";
+import { createSender, listSenders, updateSender, SenderError, type SenderInput, type SenderRow } from "../send-senders";
 import { auditMcp, err, json, mcpCtx, notFound, T, tokOf, requireKey, requireAnyKey, type Srv, type Tok } from "./guard";
 
 // quiry 센드 도구(콘솔 send.quiry.me 와 같은 기능): 발송 목록, 만들기, 고치기, 테스트 발송, 예약과 지금 보내기, 예약 취소, 결과 조회.
@@ -148,6 +149,51 @@ export function registerSend(server: Srv) {
     await auditMcp(t, "workspace.settings_updated", "workspace", t.workspaceId, { keys: ["send_sender"] });
     return json(senderOut(s));
   });
+
+  // 보내는 사람(콘솔 SendSenders 와 같은 send_senders): 이름, 주소, 사이트, 답장 주소와 회사 정보. 읽기는 send.read, 만들기와 고치기는 send.write. 삭제 도구는 두지 않는다
+  const senderRow = ({ workspace_id: _w, ...s }: SenderRow) => s;
+  const SENDER = {
+    name: z.string().max(60), local_part: z.string().max(64), domain_id: z.string().uuid(), sites: z.array(z.string().uuid()).min(1).max(100),
+    reply_to: z.string().max(254).nullable().optional(), company: z.string().max(100).nullable().optional(),
+    footer_address: z.string().max(200).nullable().optional(), contact: z.string().max(100).nullable().optional(),
+  };
+  // 콘솔 saveSenderCard 와 같다: 첫 보내는 사람의 이름은 옛 from_name 에도 써서 옛 값을 읽는 발송 경로가 같은 이름을 쓴다
+  const saveRow = async (t: Tok, save: () => Promise<SenderRow>) => {
+    try {
+      const s = await save();
+      if ((await listSenders(t.workspaceId))[0]?.id === s.id) await saveSender(t.workspaceId, { from_name: s.name });
+      await auditMcp(t, "workspace.settings_updated", "workspace", t.workspaceId, { keys: ["send_sender"], sender_id: s.id });
+      return json(senderRow(s));
+    } catch (e) {
+      if (e instanceof SenderError) return err(JSON.stringify({ error: e.message }));
+      throw e;
+    }
+  };
+  reg("list_senders", {}, async (_a: unknown, ctx: unknown) => {
+    const t = tokOf(ctx);
+    const no = requireAnyKey(t, ["send.read", "send.write", "send.deliver"]);
+    if (no) return no;
+    return json({ senders: (await listSenders(t.workspaceId)).map(senderRow) });
+  });
+  reg("create_sender", SENDER, async (a: SenderInput, ctx: unknown) => {
+    const t = tokOf(ctx);
+    const no = requireKey(t, "send.write");
+    if (no) return no;
+    return saveRow(t, () => createSender(t.workspaceId, a));
+  });
+  // 준 칸만 바꾼다. updateSender 는 이름, 주소, 도메인, 사이트를 모두 받으므로 빠진 값은 지금 값으로 채운다
+  reg("update_sender", { sender_id: z.string().uuid(), ...SENDER, name: SENDER.name.optional(), local_part: SENDER.local_part.optional(), domain_id: SENDER.domain_id.optional(), sites: SENDER.sites.optional() },
+    async ({ sender_id, ...patch }: Partial<SenderInput> & { sender_id: string }, ctx: unknown) => {
+      const t = tokOf(ctx);
+      const no = requireKey(t, "send.write");
+      if (no) return no;
+      return saveRow(t, async () => {
+        const cur = (await listSenders(t.workspaceId)).find((s) => s.id === sender_id);
+        if (!cur) throw new SenderError("not_found");
+        const { name, local_part, domain_id, sites } = cur;
+        return updateSender(t.workspaceId, sender_id, { name, local_part, domain_id, sites, ...patch });
+      });
+    });
 
   // 보내는 도메인: 목록과 DNS 레코드, 추가, 확인, 삭제. 읽기는 send.read, 나머지는 send.write.
   const domainTool = (name: string, shape: z.ZodRawShape, keys: string[], run: (t: Tok, domain: string) => Promise<unknown>) =>
