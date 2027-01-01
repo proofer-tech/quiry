@@ -44,7 +44,7 @@ stub("../src/lib/db", { db: () => ({ from: q }), must: (r: any) => r.data, rpc, 
 const sitesOfWs = (ws: string) => T.widgets.filter((x) => x.workspace_id === ws).map((x) => ({ id: x.id, key: x.id, name: x.display_name }));
 stub("../src/lib/consent-items", { termSites: async (ws: string) => sitesOfWs(ws), getItem: async () => null });
 stub("../src/lib/site-scope", { accountSiteIds: async (ctx: Row) => sitesOfWs(ctx.workspace.id).map((s) => s.id), canSite: async () => true });
-const { dispatchSend, noticeFromSite, loadSendWs, wsOfSend, groupFrom, fromAddr, termTenant } = require("../src/lib/send-data");
+const { dispatchSend, recipientInfo, noticeFromSite, loadSendWs, wsOfSend, groupFrom, fromAddr, termTenant } = require("../src/lib/send-data");
 const { previewNotice } = require("../src/lib/term-notify");
 const { termFromSites } = require("../src/lib/term-save");
 termTenant.ensure = async (ws: string) => `ws-${ws}`;
@@ -132,4 +132,23 @@ const ALPHA = /알파|alpha/;
   const m = (await send("w", "change", "wb"))!;
   ok(m.from === head("베타", TERM) && !ALPHA.test(blob(m)), "풀린 두 번째 사람은 term 주소로 나가고 F 의 값이 없다");
   ok(!!(await loadSendWs("w")).send_domain, "일반 발송의 바탕 값은 그대로");
+
+  // 메일의 수신 거부 링크가 여는 화면(recipientInfo). 토큰 형식에 맞게 받는 사람 id 를 바꾼다
+  T.send_sender_sites = T.send_sender_sites.filter((l) => l.sender_id !== "s2");
+  const page = async (ws: string, kind: string, widget: string | null) => {
+    await send(ws, kind, widget);
+    const rec = T.send_recipients[T.send_recipients.length - 1];
+    rec.id = `tok${String(n).padStart(16, "0")}`; rec.workspace_id = ws;
+    T.sends[T.sends.length - 1].group_kind = kind || null;
+    return recipientInfo(rec.id);
+  };
+  for (const ws of ["w", "e"]) for (const kind of KINDS) {
+    const b = await page(ws, kind, `${ws}b`);
+    ok(b.workspace === "나몰" && b.sender.company === "워크스페이스" && !ALPHA.test(JSON.stringify([b.workspace, b.sender])), `${ws}: B 의 ${kind} 수신 거부 화면에 A 의 이름과 꼬리말이 없다`);
+  }
+  // A 의 약관 메일과 일반 발송(사이트 B 포함)의 화면은 워크스페이스 공통 값 그대로다
+  for (const [kind, widget] of [...KINDS.map((k) => [k, "wa"]), ["", "wa"], ["", "wb"]]) {
+    const a = await page("w", kind, widget);
+    ok(a.workspace === "알파이름" && a.sender === COMMON, `w/${widget}: ${kind || "일반 발송"} 수신 거부 화면은 그대로`);
+  }
 })().catch((e) => { console.error(e); process.exit(1); });

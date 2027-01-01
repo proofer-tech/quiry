@@ -906,9 +906,12 @@ export async function listRecipients(wsId: string, id: string, f: { q?: string; 
 export type UnsubInfo = { workspace: string; email: string; off: boolean; offAt: string | null; sender: Sender } | null;
 export async function recipientInfo(token: string): Promise<UnsubInfo> {
   if (!/^[A-Za-z0-9]{16,24}$/.test(token)) return null;
-  const r = must(await db().from("send_recipients").select("workspace_id,email,unsub_at,contact_id").eq("id", token).maybeSingle()) as { workspace_id: string; email: string; unsub_at: string | null; contact_id: string | null } | null;
+  const r = must(await db().from("send_recipients").select("workspace_id,send_id,email,unsub_at,contact_id").eq("id", token).maybeSingle()) as { workspace_id: string; send_id: string; email: string; unsub_at: string | null; contact_id: string | null } | null;
   if (!r) return null;
-  const ws = await loadSendWs(r.workspace_id);
+  // 약관 메일이 남의 값을 덮고 나갔으면 이 화면도 발송과 같은 ws 를 쓴다. 그 밖은 워크스페이스 공통 값 그대로다
+  const s = must(await db().from("sends").select("group_kind,widget_id").eq("workspace_id", r.workspace_id).eq("id", r.send_id).maybeSingle()) as Pick<SendRow, "group_kind" | "widget_id"> | null;
+  const foreign = !!s?.group_kind && !!s.widget_id && (await noticeFromSite(r.workspace_id, s.widget_id)).foreign;
+  const ws = foreign ? await wsOfSend({ ...s!, workspace_id: r.workspace_id }) : await loadSendWs(r.workspace_id);
   let off = !!r.unsub_at; let offAt = r.unsub_at;
   if (r.contact_id) {
     const c = must(await db().from("contacts").select("send_mail_off_at").eq("id", r.contact_id).maybeSingle()) as { send_mail_off_at: string | null } | null;
