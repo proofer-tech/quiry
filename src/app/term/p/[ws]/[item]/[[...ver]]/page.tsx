@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { brandedMeta } from "@/lib/host-brand";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { t, pickLocale, INTL_LOCALE, type Locale } from "@/lib/i18n";
@@ -26,7 +27,8 @@ const locale = async () => pickLocale((await headers()).get("accept-language"));
 export async function generateMetadata({ params }: { params: Promise<P> }): Promise<Metadata> {
   const { ws, item } = await params;
   const d = await loadPubTerm(decodeURIComponent(ws), item);
-  return { title: d ? `${d.item.name} | ${d.ws.name}` : t(await locale(), "term.page.title"), ...(d?.ws.logoUrl && { icons: { icon: d.ws.logoUrl } }), robots: { index: !!d, follow: !!d } };
+  const L = await locale();
+  return { ...brandedMeta(d ? `${d.item.name} | ${d.ws.name}` : t(L, "term.page.title"), (await headers()).get("host"), L), ...(d?.ws.logoUrl && { icons: { icon: d.ws.logoUrl } }), robots: { index: !!d, follow: !!d } };
 }
 
 export default async function Page({ params, searchParams }: { params: Promise<P>; searchParams: Promise<{ vs?: string; embed?: string }> }) {

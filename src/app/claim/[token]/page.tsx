@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { db, must } from "@/lib/db";
 import { t } from "@/lib/i18n";
 import { anonLocale } from "@/lib/locale";
+import { brandedMeta } from "@/lib/host-brand";
 import { currentUser } from "@/lib/console-auth";
 import { claimPeek } from "@/lib/claimable";
 import { CLAIMABLE } from "@/lib/claimable-config";
@@ -12,7 +13,10 @@ import "@/app/login/login.css";
 import "../claim.css";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: { absolute: "quiry" }, robots: { index: false, follow: false }, referrer: "no-referrer" };
+export async function generateMetadata(): Promise<Metadata> {
+  const h = await headers();
+  return { ...brandedMeta(null, h.get("host"), anonLocale(h.get("accept-language"))), robots: { index: false, follow: false }, referrer: "no-referrer" };
+}
 
 const ICON = {
   lock: <><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,

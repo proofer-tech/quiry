@@ -12,7 +12,7 @@ import "./landing.css";
 
 export const dynamic = "force-dynamic";
 
-const TITLE = "고객 기록에서 받는 사람을 골라 메일 보내기 - quiry 발송";
+const TITLE = "고객 기록에서 받는 사람을 골라 메일 보내기 - 콰이어리 발송";
 const DESC = "고객 기록에서 받는 사람을 골라 메일을 보내요. 열람과 클릭을 보고, 답장은 받은 문의로 들어와요.";
 // send.quiry.me 공유 미리보기 1200x630. public/og-send.png 를 바꾸면 v 값을 올린다.
 const OG_IMAGE_SEND = { url: "https://send.quiry.me/og-send.png?v=20261220", width: 1200, height: 630 };

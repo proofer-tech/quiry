@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { brandedMeta } from "@/lib/host-brand";
 import { t } from "@/lib/i18n";
 import { notFound, redirect } from "next/navigation";
 import { headers } from "next/headers";
@@ -24,8 +25,9 @@ export async function siteMetadata(site: string): Promise<Metadata> {
   if (!found || "redirect" in found) return {};
   const ctx = await loadWidget(found.ws, found.widget).catch(() => null);
   if (!ctx) return {};
-  const locale = widgetLocale(siteOf(ctx), (await headers()).get("accept-language"));
-  return { title: t(locale, "app.siteTitle", { name: ctx.widget.display_name || ctx.widget.name }) };
+  const h = await headers();
+  const locale = widgetLocale(siteOf(ctx), h.get("accept-language"));
+  return brandedMeta(t(locale, "app.siteTitle", { name: ctx.widget.display_name || ctx.widget.name }), h.get("host"), locale);
 }
 
 // /c/:site 와 /c/:site/:conversation 의 공통 본체. 로그인 없이 열리고, 위젯과 같은 방문자 흐름(익명 세션)이다.

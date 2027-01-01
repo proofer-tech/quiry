@@ -4,7 +4,7 @@ export const termKo: Record<string, string> = {
   "settings.permissions.term_read.hint": "약관 버전과 동의 항목, 고객 상세의 동의 이력, 동의 내역 CSV, 동의 조회 API를 쓸 수 있어요",
   "settings.permissions.term_write.label": "약관과 동의 작성",
   "settings.permissions.term_write.hint": "약관과 동의 항목을 고치고 배포하며, 동의를 직접 입력하고 동의 기록 API를 쓸 수 있어요",
-  "term.title.brand": "quiry 약관과 동의",
+  "term.title.brand": "콰이어리 약관과 동의",
   "term.docTitle": "약관과 동의",
   "term.rail.label": "quiry 약관과 동의 메뉴",
   "term.rail.logo": "{workspace}, quiry 홈",

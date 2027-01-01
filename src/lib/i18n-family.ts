@@ -1,6 +1,6 @@
 // quiry.me 패밀리 랜딩(FamilyLanding) 문구. 한국어는 시안 design/snapshot/boards/FamilyLanding.dc.html 그대로다. i18n.ts 가 ko, en 사전에 합친다.
 export const familyKo: Record<string, string> = {
-  "fl.title": "quiry - 흩어진 고객을 한 사람으로",
+  "fl.title": "콰이어리 - 흩어진 고객을 한 사람으로",
   "fl.nav.home": "quiry 처음으로",
   "fl.nav.label": "주요 메뉴",
   "fl.nav.apps": "앱",

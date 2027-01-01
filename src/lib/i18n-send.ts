@@ -1,7 +1,7 @@
 // quiry 센드(send.quiry.me) 문구. i18n.ts 가 ko, en 사전에 합친다(키 규칙은 i18n.ts 와 같다).
 // 콘솔 화면은 send.console.*, 작성은 send.compose.*, 결과는 send.report.*, 받는 사람 화면은 send.unsub.*. 화면에 '뉴스레터', '구독'이라는 말을 쓰지 않는다.
 export const sendKo: Record<string, string> = {
-  "send.title.brand": "quiry 발송",
+  "send.title.brand": "콰이어리 발송",
   "send.common.noSubject": "(제목 없음)",
   "send.common.delete": "삭제",
   "send.console.product": "발송",

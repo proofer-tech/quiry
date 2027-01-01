@@ -55,9 +55,9 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const store = await cookies(), h = await headers();
   const c = store.get("q_locale")?.value;
   const L = isLocale(c) ? c : anonLocale(h.get("accept-language"));
-  // 본문이 포털을 그리는 조건(portalReady)과 같으므로 탭 제목도 family.title. cache 라 같은 요청에서 한 번만 조회한다
+  // 본문이 포털을 그리는 조건(portalReady)과 같으므로 탭 제목도 패밀리. cache 라 같은 요청에서 한 번만 조회한다
   const user = isFamilyHost(h.get("host")) && plain(await searchParams) ? await currentUser() : null;
-  if (user && (await portalReady(user.id, store.get("q_last_ws")?.value ?? ""))) return { title: t(L, "family.title") };
+  if (user && (await portalReady(user.id, store.get("q_last_ws")?.value ?? ""))) return { title: t(L, "family.tabTitle") };
   return { title: t(L, "console.workspaces.list") };
 }
 

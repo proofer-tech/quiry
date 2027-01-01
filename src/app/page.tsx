@@ -13,6 +13,7 @@ const isChat = async () => CHAT_HOST.test((await headers()).get("host") ?? "");
 export async function generateMetadata(): Promise<Metadata> {
   return (await isChat()) ? meta("ko") : {
     title: t("ko", "fl.title"),
+    openGraph: { siteName: t("ko", "title.name.quiry") },
     // 루트 레이아웃 기본값이 noindex 라 공개 랜딩은 여기서 연다. canonical 은 sitemap.ts 의 quiry.me 주소와 같다
     robots: { index: true, follow: true },
     alternates: { canonical: DEFAULT_BASE_URL },

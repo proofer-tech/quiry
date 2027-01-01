@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { brandedMeta } from "@/lib/host-brand";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { t, pickLocale, INTL_LOCALE } from "@/lib/i18n";
@@ -11,8 +12,9 @@ export const dynamic = "force-dynamic";
 // 공개 약관 목록: 배포한 버전이 있는 항목만 이름순으로. 항목 페이지와 같은 머리줄과 토큰을 쓴다.
 export async function generateMetadata({ params }: { params: Promise<{ ws: string }> }): Promise<Metadata> {
   const d = await loadPubList(decodeURIComponent((await params).ws));
-  const L = pickLocale((await headers()).get("accept-language"));
-  return { title: d ? t(L, "term.pub.list.title", { name: d.ws.name }) : t(L, "term.page.title"), ...(d?.ws.logoUrl && { icons: { icon: d.ws.logoUrl } }), robots: { index: !!d, follow: !!d } };
+  const h = await headers();
+  const L = pickLocale(h.get("accept-language"));
+  return { ...brandedMeta(d ? t(L, "term.pub.list.title", { name: d.ws.name }) : t(L, "term.page.title"), h.get("host"), L), ...(d?.ws.logoUrl && { icons: { icon: d.ws.logoUrl } }), robots: { index: !!d, follow: !!d } };
 }
 
 export default async function Page({ params }: { params: Promise<{ ws: string }> }) {
