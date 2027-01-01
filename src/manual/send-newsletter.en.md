@@ -6,13 +6,21 @@ How to send a newsletter, an announcement or an ad email to your customers. The 
 
 1. Send opens at send.quiry.me. If you see a notice instead of the list, turn on quiry Send under **Integrations** in **settings**. While it is off, sending and test sends are refused.
 2. Email goes out from an address on your own verified domain. Connect a domain first. [Terms emails](/docs/term-consent) go out from a quiry address without one, but the mail you create here needs a verified domain.
-3. Fill in the sender details. Without company, address and contact you can't send. They are added to the bottom of every email.
+3. Fill in the sender details under **Sender details** on the writing screen. Without company, address and contact you can't send. They are added to the bottom of every email.
 
 ### Give each sender its own reply address and footer
 
 You can create a separate sender for each site. Open a sender under **Senders** in **settings**. Below **Sender name** and **Sender address** you will find **Reply-to address**, **Company name**, **Address** and **Contact**. The reply-to address is where a customer's reply arrives. The other three go into the footer at the bottom of the email.
 
-If you leave a field empty, only that field falls back to the workspace's shared value. Terms emails are the exception: on a site that your first sender is not linked to, they don't borrow shared values. See [Terms and consent](/docs/term-consent). You can fill in just the reply-to address and leave the footer empty. Changes apply from the next send.
+Where these four fields are used depends on the email.
+
+| Email | Name, reply address and footer |
+|---|---|
+| General or ad email from the sender you created first | The workspace's shared values. The reply-to address, company name, address and contact on that sender are not used. Edit them under **Sender details** on the writing screen |
+| General or ad email from another sender | The fields of the sender you picked |
+| [Terms emails](/docs/term-consent) | The fields of the sender linked to the site |
+
+In the last two cases, only the fields you leave empty take the workspace's shared value. There is one exception. If you have two or more sites and your first sender is linked only to other sites, shared values are not borrowed. The company name becomes the workspace name, the reply address becomes the workspace's reply address for inquiries (if set), and address and contact stay empty. General and ad emails need company, address and contact, so in this case be sure to fill in **Address** and **Contact** on that sender. Changes apply from the next send.
 
 ### Connect a mail domain
 
@@ -22,7 +30,7 @@ If you leave a field empty, only that field falls back to the workspace's shared
 4. Add the rest of the **DNS records** from the table. **Copy all** copies them in one go. Hosts that support automatic setup, such as Cloudflare, Vercel and GoDaddy, show their own button.
 5. Press **Check now** after adding them. They are also checked automatically four times a day, and it can take minutes to a day. Next to the status you can see whether the TXT and DKIM are each found.
 
-When the status becomes **Verified**, you're done. The ownership TXT and the three DKIM rows are required, and DMARC is recommended. If the records of a verified domain disappear, sending on that domain stops, and it reopens once you restore them. Before verification, **Send a test** still goes out from a quiry address.
+When the status becomes **Verified**, you're done. The ownership TXT and the three DKIM rows are required, and DMARC is recommended. If the records of a verified domain disappear, sending on that domain stops, and it reopens once you restore them. For an email left on your first sender, **Send a test** goes out from a quiry address even before verification. For an email with another sender picked, the test also goes out from that sender's address, so its domain must be verified.
 
 > Free allows 1 domain.
 
@@ -82,6 +90,17 @@ Only members with the **Write in Send** permission can import and undo. It works
 
 Your changes are saved automatically. Links in the body become quiry links, so clicks are recorded, only while quiry links are turned on. If they are off, links stay as they are and **Clicks by link** stays empty.
 
+### Choose the sender
+
+On the writing screen, press the **From** field below **Preview text** and pick a sender from the list. The name and footer in the preview change to that sender's, and your choice is saved automatically. If you pick anyone other than your first sender, the test send and the real send also use that sender's sending address and reply address.
+
+If you don't pick one, the email goes out as the sender you created first. The address is theirs, or, if its domain is not verified, that of the next sender on a verified domain. The name, reply address and footer are the shared values in the table above.
+
+- The list shows your first sender and senders linked to a site. If someone is missing, link them to a site under **Manage senders** at the bottom of the list.
+- When you pick another sender, their site becomes the site of the email. Ad consent and unsubscribes are checked for that site. For a sender linked to several sites, it is one of them.
+- While another sender is picked, **Sender details** takes you to the Senders screen in settings.
+- An email made with **Copy and write new** starts over. The sender you picked is not copied.
+
 ### Choose recipients
 
 Press **Choose recipients** to see three ways.
@@ -102,7 +121,7 @@ Addresses from a file or typed in are kept as customers when you send. Customers
 4. Under **When**, choose **Send now** or **Schedule**. For a schedule, set the time. A time in the past is refused.
 5. Check **Will receive** and **Credits this send needs**, then press **Send to {n}**.
 
-An email gets a site when you schedule or send it. If you then delete or unlink that site's sender and your remaining senders are linked only to other sites, sending and test sends of that email are refused. You see "This site has no sender. Add one under Senders in settings". If this happens after you scheduled, the email is not sent at that time and goes back to a draft.
+An email gets a site when you schedule or send it. If you then delete or unlink that site's sender and your remaining senders are linked only to other sites, sending and test sends of that email are refused. You see "This site has no sender. Add one under Senders in settings". An email with a sender other than your first one is also refused if the domain of that sender's address is no longer verified. You see "There is no verified sending domain. Verify one under sending domains in settings". The email is not sent from another address instead. If either happens after you scheduled, the email is not sent at that time and goes back to a draft.
 
 | Kind | Who gets it | Added automatically |
 |---|---|---|
@@ -161,6 +180,8 @@ Tell the AI tool to go in this order.
 5. `schedule_send` without `at` sends right away, and with an ISO 8601 time it schedules. It really sends to customers, so have a person confirm before you ask for it.
 6. After sending, read `delivered`, `opened`, `clicked`, `replied`, `unsubscribed` and clicks by link with `get_send_report`.
 
-If credits fall short, `schedule_send` returns `credit_exhausted`. It is also refused with an error code that starts with `send_` when sender details are empty or Send is off. A refusal because the site has no sender is `send_sender_required`. Create one for that site with `create_sender`.
+MCP tools can't pick a sender. An email made with `create_send` goes out as the sender you created first. To send as someone else, pick them on the writing screen in the console.
+
+If credits fall short, `schedule_send` returns `credit_exhausted`. It is also refused with an error code that starts with `send_` when sender details are empty or Send is off. A refusal because the site has no sender is `send_sender_required`. Create one for that site with `create_sender`. A refusal because the picked sender's domain is no longer verified is `send_domain_required`.
 
 Next: [Create terms and consent and add them to your site](/docs/term-consent).
