@@ -89,7 +89,8 @@ const ALPHA = /알파|alpha/;
     ok(!ALPHA.test(blob(pv.mail)), `${ws}: B 의 변경 고지 미리보기에도 A 의 값이 없다`);
     const row = await same(ws, `${ws}b`);
     ok(row.ownAddress === null, `${ws}: B 의 site_domain_address 는 null`);
-    await same(ws, `${ws}a`);
+    ok(row.noSender === true, `${ws}: B 는 보내는 사람 없이 term 주소(설정 화면의 안내 대상)`);
+    ok((await same(ws, `${ws}a`)).noSender === false, `${ws}: 연결한 A 에는 안내가 없다`);
     const names = (await noticeFromSite(ws, `${ws}b`)).names;
     ok(names.site === "나몰" && names.company === "워크스페이스", `${ws}: B 의 names 는 사이트 표시 이름과 워크스페이스 이름`);
   }
