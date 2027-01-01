@@ -48,7 +48,7 @@ function Body({ T, ws, id, members, meId, beforeSend, onSent }: { T: Record<stri
     try {
       if (!(await beforeSend())) return setErr(T.saveFail);
       const r = await testSendAction(ws, id, to);
-      if (!r.ok) return setErr(r.code === "disabled" ? T.errDisabled : r.code === "not_member" ? T.testNotMember : T.errTest);
+      if (!r.ok) return setErr(r.code === "disabled" ? T.errDisabled : r.code === "not_member" ? T.testNotMember : r.code === "sender_required" ? T["err.sender_required"] : T.errTest);
       onSent(r.sent < to.length ? f(T.testPartial, { n: to.length, sent: r.sent }) : to.length === 1 ? f(T.testSent, { to: to[0] }) : f(T.testSentMany, { n: to.length }));
     } catch { setErr(T.errTest); } finally { setBusy(false); }
   };

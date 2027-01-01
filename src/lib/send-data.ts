@@ -40,7 +40,7 @@ const COLS = "id,workspace_id,kind,status,subject,preheader,purpose,blocks,audie
 export type GroupKind = "change" | "reconfirm" | "result";
 
 export class SendError extends Error {
-  constructor(public code: "not_found" | "not_draft" | "not_scheduled" | "disabled" | "no_recipients" | "check" | "past" | "forbidden_sender" | "domain_required" | "system_locked" | "suspended" | "invalid" | "ad_ack" | "limit" | "credit_short" | "not_member" | "imported", public checks: SendCheck[] = []) { super(`send_${code}`); }
+  constructor(public code: "not_found" | "not_draft" | "not_scheduled" | "disabled" | "no_recipients" | "check" | "past" | "forbidden_sender" | "domain_required" | "system_locked" | "suspended" | "invalid" | "ad_ack" | "limit" | "credit_short" | "not_member" | "imported" | "sender_required", public checks: SendCheck[] = []) { super(`send_${code}`); }
 }
 const actorJson = (a: SendActor) => a;
 
@@ -76,6 +76,12 @@ async function foreignTo(wsId: string, widgetId: string): Promise<{ values: bool
   const f = sitesOf(ss[0].id), v = sitesOf(ss.find((s) => ds.some((d) => d.id === s.domain_id))?.id);
   const values = !f.includes(widgetId) && (f.length > 0 || (v.length > 0 && !v.includes(widgetId)));
   return { values, address: values && !v.includes(widgetId) };
+}
+// 일반, 광고 발송: 고른 사이트에 연결한 보내는 사람이 없고 첫 보내는 사람의 값이 남의 값이면 보내지 않는다(term 주소로 바꾸지 않는다)
+async function senderMissing(s: Pick<SendRow, "workspace_id" | "group_kind" | "widget_id">): Promise<boolean> {
+  if (s.group_kind || !s.widget_id) return false;
+  const linked = must(await db().from("send_sender_sites").select("sender_id").eq("workspace_id", s.workspace_id).eq("widget_id", s.widget_id).limit(1)) as unknown[];
+  return !linked.length && (await foreignTo(s.workspace_id, s.widget_id)).values;
 }
 export async function noticeFromSite(wsId: string, widgetId: string | null): Promise<NoticeFrom> {
   const ws = await loadSendWs(wsId);
@@ -524,6 +530,7 @@ export async function sendTest(wsId: string, id: string, to: string[], L: Locale
   if (s.import_id) throw new SendError("imported"); // 본문이 없다. 메일을 먼저 보내고 기록하므로 DB 거절로는 늦다
   const ws = await loadSendWs(wsId);
   if (!ws.send_enabled) throw new SendError("disabled");
+  if (await senderMissing(s)) throw new SendError("sender_required");
   const list = [...new Set(to.map((x) => x.trim().toLowerCase()))];
   // ponytail: PostgREST 응답 상한(1000행)까지만 읽는다. 멤버가 그보다 많아지면 나눠 읽는다
   const rows = must(await db().from("memberships").select("accounts(email)").eq("workspace_id", wsId).eq("status", "active")) as unknown as { accounts: { email: string | null } | null }[];
@@ -648,6 +655,7 @@ export async function confirmSend(wsId: string, actor: SendActor, id: string, at
   if (!ws.send_enabled) throw new SendError("disabled");
   if ((await claimableState(ws)) !== "none") throw new SendError("system_locked"); // 임시 워크스페이스는 계정에 연결하기 전까지 발송과 문자를 막는다
   if (!ws.send_domain) throw new SendError("domain_required");
+  if (await senderMissing(s)) throw new SendError("sender_required");
   if ((await sendStatus(wsId))?.blocked) throw new SendError("suspended"); // 정지 중에는 화면과 무관하게 서버가 거절한다
   const miss = checksOf(s, ws);
   // 일반과 광고 중 하나를 꼭 골라야 한다(기본값 없음). 광고는 약관과 동의가 켜져 있어야 한다(send.ad)
@@ -695,10 +703,10 @@ async function stage<T>(name: string, f: () => Promise<T>): Promise<T> {
 }
 // 예약 취소. 일반 발송은 임시 저장으로 돌아가고, 약관 변경 고지(change)는 지워지면서 그 판이 고지 없음으로 돌아간다.
 // 재확인과 처리 결과 통지는 받는 사람이 계속 쌓이는 묶음이라 손으로 취소하지 않는다
-export async function cancelSend(wsId: string, actor: SendActor, id: string) {
+export async function cancelSend(wsId: string, actor: SendActor, id: string, reason = "operator") {
   const s = await getSend(wsId, id);
   if (s?.group_kind && s.group_kind !== "change") throw new SendError("invalid");
-  const r = await db().rpc("cmd_send_cancel", { p_ws: wsId, p_actor: actorJson(actor), p_id: id, p_reason: "operator" });
+  const r = await db().rpc("cmd_send_cancel", { p_ws: wsId, p_actor: actorJson(actor), p_id: id, p_reason: reason });
   if (r.error) throw mapRpc(r.error);
 }
 
@@ -745,7 +753,7 @@ export async function recipientMail(wsId: string, sendId: string, recipientId?: 
 export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enqueue = enqueueDispatch, now: () => number = Date.now): Promise<"idle" | "waiting" | "more" | "done"> {
   const started = now();
   // 발송 일시중지 워크스페이스: 발송 행을 건드리지 않고 큐에 남겨 둔다
-  const pre = must(await db().from("sends").select("workspace_id,group_kind,widget_id").eq("id", id).maybeSingle()) as Pick<SendRow, "workspace_id" | "group_kind" | "widget_id"> | null;
+  const pre = must(await db().from("sends").select("workspace_id,group_kind,widget_id,status,scheduled_at").eq("id", id).maybeSingle()) as Pick<SendRow, "workspace_id" | "group_kind" | "widget_id" | "status" | "scheduled_at"> | null;
   let termWs: SendWs | null = null;
   if (pre) {
     const p = must(await db().from("workspaces").select("send_paused,send_pause_reason").eq("id", pre.workspace_id).maybeSingle()) as { send_paused: boolean | null; send_pause_reason?: string | null } | null;
@@ -760,6 +768,13 @@ export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enque
     if ((q.count ?? 0) > 0 && Number(await rpc<number>("credit_short", { p_ws: pre.workspace_id, p_meter: "send_mail", p_qty: 1 })) > 0) return "waiting";
     // 위반 정지는 열린 정지 기록이 있는 동안 막는다(SES 쪽 재개가 send_paused 를 풀어도 풀리지 않는다)
     if (must(await db().from("send_suspensions").select("id").eq("workspace_id", pre.workspace_id).is("released_at", null).maybeSingle())) return "waiting";
+  }
+  // 예약한 뒤에 보내는 사람이 없어진 발송: 예약 시각에 임시 저장으로 돌리고 이유를 send.canceled 이벤트에 남긴다. 이미 보내는 중이면 아래에서 남은 사람을 건너뛴다
+  const blocked = !!pre && (await senderMissing(pre));
+  if (blocked) console.error("send sender_required", JSON.stringify({ send: id, ws: pre.workspace_id }));
+  if (blocked && pre.status === "scheduled" && pre.scheduled_at && Date.parse(pre.scheduled_at) <= now()) {
+    await cancelSend(pre.workspace_id, { type: "system" }, id, "sender_required");
+    return "idle";
   }
   const begun = await rpc<boolean>("cmd_send_begin", { p_id: id });
   const sr = must(await db().from("sends").select(COLS).eq("id", id).maybeSingle()) as SendRow | null;
@@ -802,6 +817,7 @@ export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enque
     const vs = await varsFor(sr.workspace_id, rows.map((r) => ({ ...r, name: cur.contacts.find((x) => x.id === r.contact_id)?.name ?? r.name })), rows.flatMap((r) => mailTexts(mailOf(sr, r))));
     await Promise.all(rows.map(async (r, k) => {
       if (!(await rpc<boolean>("cmd_send_claim", { p_recipient: r.id }))) return;
+      if (blocked) { await rpc("cmd_send_mark", { p_recipient: r.id, p_status: "skipped", p_provider: null, p_error: "sender_required" }); return; }
       const c = cur.contacts.find((x) => x.id === r.contact_id);
       const ident = cur.idents.find((x) => x.contact_id === r.contact_id && x.value.toLowerCase() === r.email.toLowerCase());
       if (c?.send_mail_off_at || ident?.bounced_at) { await rpc("cmd_send_mark", { p_recipient: r.id, p_status: "skipped", p_provider: null, p_error: c?.send_mail_off_at ? "off" : "bounced" }); return; }
