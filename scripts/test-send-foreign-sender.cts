@@ -191,8 +191,11 @@ const ALPHA = /알파|alpha/;
     const b = await page(ws, kind, `${ws}b`);
     ok(b.workspace === "나몰" && b.sender.company === "워크스페이스" && !ALPHA.test(JSON.stringify([b.workspace, b.sender])), `${ws}: B 의 ${kind} 수신 거부 화면에 A 의 이름과 꼬리말이 없다`);
   }
-  // A 의 약관 메일과 일반 발송(사이트 B 포함)의 화면은 워크스페이스 공통 값 그대로다
-  for (const [kind, widget] of [...KINDS.map((k) => [k, "wa"]), ["", "wa"], ["", "wb"]]) {
+  // A 의 일반 발송 화면은 첫 보내는 사람 A 의 칸이다
+  const g = await page("w", "", "wa");
+  ok(g.workspace === "알파사람" && g.sender.company === "알파법인" && g.sender.reply_to === "me@alpha.test", "w/wa: 일반 발송 수신 거부 화면은 첫 사람의 값");
+  // A 의 약관 메일과, 거절 대상인 사이트 B 의 일반 발송 화면은 워크스페이스 공통 값 그대로다
+  for (const [kind, widget] of [...KINDS.map((k) => [k, "wa"]), ["", "wb"]]) {
     const a = await page("w", kind, widget);
     ok(a.workspace === "알파이름" && a.sender === COMMON, `w/${widget}: ${kind || "일반 발송"} 수신 거부 화면은 그대로`);
   }

@@ -77,7 +77,7 @@ async function foreignTo(wsId: string, widgetId: string): Promise<{ values: bool
   const values = !f.includes(widgetId) && (f.length > 0 || (v.length > 0 && !v.includes(widgetId)));
   return { values, address: (values || v.length > 0) && !v.includes(widgetId) };
 }
-// 작성 화면에서 고른 보내는 사람: sends.widget_id 사이트에 연결한 사람이 첫 보내는 사람이 아닐 때만 돌려준다. 첫 사람(기본값)은 워크스페이스 값 그대로다
+// 작성 화면에서 고른 보내는 사람: sends.widget_id 사이트에 연결한 사람이 첫 보내는 사람이 아닐 때만 돌려준다. 첫 사람(기본값)은 주소를 sendFromOf 가 고르고 값은 withFirstSender 가 채운다
 async function pickedSender(s: Pick<SendRow, "workspace_id" | "group_kind" | "widget_id">): Promise<{ local: string; domain: string | null } | null> {
   if (s.group_kind || !s.widget_id) return null;
   const l = (must(await db().from("send_sender_sites").select("sender_id").eq("workspace_id", s.workspace_id).eq("widget_id", s.widget_id).limit(1)) as { sender_id: string }[])[0];
@@ -721,14 +721,14 @@ export async function confirmSend(wsId: string, actor: SendActor, id: string, at
   await stage("enqueue", () => enqueue(id, at ? (at.getTime() - Date.now()) / 1000 : 0)); // 이 시점에 이미 scheduled 이므로 로그의 단계로 구분한다
   return { ...res, excluded };
 }
-// 작성 화면의 보내는 사람 선택지. site 는 고르면 sends.widget_id 에 저장할 값(첫 사람은 기본값이라 null), own 은 첫 사람이 아닐 때 실제 발송에 쓰는 이름과 꼬리말이다.
+// 작성 화면의 보내는 사람 선택지. site 는 고르면 sends.widget_id 에 저장할 값(첫 사람은 기본값이라 null), own 은 실제 발송에 쓰는 이름과 꼬리말이다(send_senders 행이 없는 옛 항목은 null).
 // ponytail: 사이트로 저장해서 연결이 풀린 사람은 고를 수 없고, 사이트를 여러 개 연결한 사람은 첫 사이트 기준으로 동의를 거른다. 필요해지면 sends 에 sender_id 를 둔다
 export async function senderChoices<R extends { id: string; sites: string[] }>(wsId: string, rows: R[], widgetId: string | null): Promise<{ row: R; site: string | null; on: boolean; own: Sender | null }[]> {
   const list = rows.filter((x, i) => i === 0 || x.sites.length);
   const chosen = list.find((x) => widgetId && x.sites.includes(widgetId)) ?? list[0];
   return Promise.all(list.map(async (x, i) => {
     const site = widgetId && x.sites.includes(widgetId) ? widgetId : i ? x.sites[0] : null;
-    return { row: x, site, on: x === chosen, own: i ? (await wsOfSend({ workspace_id: wsId, group_kind: null, widget_id: site })).sender : null };
+    return { row: x, site, on: x === chosen, own: x.id !== "legacy" ? (await wsOfSend({ workspace_id: wsId, group_kind: null, widget_id: site })).sender : null };
   }));
 }
 // 예상 못한 예외는 어느 단계에서 났는지 메시지 앞에 붙여 로그에서 구분한다(SendError 는 코드가 이미 단계를 말한다)
@@ -755,7 +755,12 @@ export async function wsOfSend(s: Pick<SendRow, "workspace_id" | "group_kind" | 
   const ws = await loadSendWs(s.workspace_id);
   if (!s.group_kind) {
     const p = await pickedSender(s);
-    if (!p) return (await senderBlock(s)) === "domain_required" ? noFrom(ws) : ws;
+    if (!p) {
+      const block = await senderBlock(s);
+      if (block === "sender_required") return ws; // 첫 사람의 값이 남의 값인 사이트다. 발송은 거절된다
+      const own = await withFirstSender(ws);
+      return block ? noFrom(own) : own;
+    }
     // 빈 칸을 채우는 기준(남의 값은 쓰지 않는다)은 약관 메일과 같다
     const n = await noticeFromSite(s.workspace_id, s.widget_id!);
     return { ...ws, send_domain: p.domain, send_from_local: p.local, sender: { ...n.footer, reply_to: n.replyTo ?? undefined } };
@@ -763,6 +768,13 @@ export async function wsOfSend(s: Pick<SendRow, "workspace_id" | "group_kind" | 
   const f = await noticeFromSite(s.workspace_id, s.widget_id ?? null);
   if (s.widget_id) return withNoticeFrom(ws, f);
   return f.term ? withTermFrom(ws) : f.domain ? ws : noFrom(ws);
+}
+// 일반, 광고 발송의 첫 보내는 사람: 자기 칸을 먼저 쓰고 비운 칸만 워크스페이스 공통 값을 쓴다. 보내는 사람이 없으면 공통 값 그대로다
+async function withFirstSender(ws: SendWs): Promise<SendWs> {
+  const x = (must(await db().from("send_senders").select("*").eq("workspace_id", ws.id).order("created_at", { ascending: true }).limit(1)) as { name: string; reply_to?: string | null; company?: string | null; address?: string | null; contact?: string | null }[])[0];
+  if (!x) return ws;
+  const c = ws.sender;
+  return { ...ws, sender: { ...c, from_name: x.name || c.from_name, reply_to: x.reply_to || c.reply_to, company: x.company || c.company, address: x.address || c.address, contact: x.contact || c.contact } };
 }
 // 약관 항목 화면의 처리 결과, 재확인 미리보기: 실제 발송과 같은 ws 로 From 을, 같은 names 로 제목과 표를 만든다. 보낼 주소가 없으면 address 는 null
 export async function groupFrom(wsId: string, widgetId: string | null, kind: GroupKind): Promise<{ name: string; address: string | null; sender: Sender; names: NoticeNames }> {

@@ -38,7 +38,7 @@ export default function Composer(p: Props) {
   const [fromKey, setFromKey] = useState((p.senders.find((x) => x.on) ?? p.senders[0])?.key ?? "");
   const [widgetId, setWidgetId] = useState(p.widgetId);
   const fromItem = p.senders.find((x) => x.key === fromKey) ?? p.senders[0];
-  const own = fromItem?.own ?? null; // 첫 사람이 아닌 보내는 사람의 실제 발송 값
+  const own = fromItem?.own ?? null; // 고른 보내는 사람의 실제 발송 값. 보내는 사람이 없는 워크스페이스는 null
   const sender = own ?? common;
   const fromName = (own ? own.from_name : fromItem?.name || common.from_name) || p.brandName;
   const pickFrom = (key: string) => { setFromKey(key); setWidgetId(p.senders.find((x) => x.key === key)?.widgetId ?? null); };

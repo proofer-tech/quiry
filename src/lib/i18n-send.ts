@@ -715,6 +715,8 @@ export const sendKo: Record<string, string> = {
   "send.compose.tplFileNote": "받는 사람 파일의 열로 만든 치환자(행사 날짜, 좌석 번호)는 템플릿에 이름만 남아요. 다음에 쓸 때 같은 이름의 열이 있는 파일을 올리면 이어져요.",
   "send.compose.tplDone": "템플릿으로 저장했어요",
   "send.compose.tplFail": "템플릿을 저장하지 못했어요. 잠시 뒤에 다시 해 주세요",
+  "mcp.get_send_settings.description": "기본 버튼 색(btn_color, #RRGGBB 또는 null), 수신 거부 문구, 워크스페이스 공통 보내는 사람 값(from_name, reply_to, company, address, contact)을 봅니다. 공통 reply_to, company, address, contact 는 보내는 사람(list_senders)의 칸이 비었을 때만 쓰이고, from_name 은 보내는 사람이 없을 때(보내는 사람을 아직 만들지 않았거나, 연결한 사람이 없는 사이트의 약관 메일)만 쓰입니다. 키: send.read",
+  "mcp.update_send_settings.description": "준 항목만 바꿉니다. reply_to, company, address, contact 는 워크스페이스 공통 값이라 보내는 사람의 칸이 비었을 때만 쓰이고(그 칸은 update_sender 로 고칩니다), from_name 은 보내는 사람이 없을 때만 쓰입니다. btn_color 는 새 버튼의 기본 색입니다(#RRGGBB, null 이나 빈 값이면 지우고 #C2410C 를 씁니다). 다른 값은 거절합니다. 키: send.write",
 };
 
 export const sendEn: Record<string, string> = {
@@ -1385,9 +1387,9 @@ export const sendEn: Record<string, string> = {
   "mcp.update_send.title": "Edit a draft send",
   "mcp.update_send.description": "Edit subject, preheader, blocks or audience of a draft. A btn block may set color (#RRGGBB); invalid colors are dropped. Scheduled or sent emails cannot be edited. Key: send.write",
   "mcp.get_send_settings.title": "Get Send settings",
-  "mcp.get_send_settings.description": "Sender name, reply-to address, default button color (btn_color, #RRGGBB or null), company details and unsubscribe text used for every send. Key: send.read",
+  "mcp.get_send_settings.description": "Default button color (btn_color, #RRGGBB or null), unsubscribe text, and the workspace-shared sender details (from_name, reply_to, company, address, contact). A shared reply_to, company, address or contact is used only when the field of the sender (list_senders) is empty; from_name is used only when no sender applies (no sender yet, or a terms notice for a site with no linked sender). Key: send.read",
   "mcp.update_send_settings.title": "Update Send settings",
-  "mcp.update_send_settings.description": "Change only the fields given. btn_color is the default button color new buttons start with (#RRGGBB; null or empty clears it, falling back to #C2410C); other values are rejected. Key: send.write",
+  "mcp.update_send_settings.description": "Change only the fields given. reply_to, company, address and contact are workspace-shared values used only when the sender's own field is empty (edit those with update_sender); from_name is used only when no sender applies. btn_color is the default button color new buttons start with (#RRGGBB; null or empty clears it, falling back to #C2410C); other values are rejected. Key: send.write",
   "mcp.list_senders.title": "List senders",
   "mcp.list_senders.description": "Senders with name, address (local_part@domain), linked sites, reply-to and company details. One sender per site. An item with id 'legacy' is the old workspace setting shown for reference; it cannot be updated, create a sender instead. Key: send.read",
   "mcp.create_sender.title": "Create a sender",
