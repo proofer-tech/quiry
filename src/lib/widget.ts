@@ -16,6 +16,7 @@ import { widgetLocale } from "./locale";
 import { signedView } from "./reply";
 import { agentSubject, effectiveSite, mailFrom, siteSettings, type SiteRow } from "./site-view";
 import { hideBrandOf } from "@/lib/brand";
+import { MAIL_ADDR } from "./mail-addr";
 import { loadPlanTable } from "./plan-load";
 
 export class HttpError extends Error {
@@ -132,7 +133,7 @@ export async function startVerification(v: Visitor, kind: "email" | "phone", val
   const subj = subjectOf(v);
   const brand = subj.theme.name;
   const logo = (subj.theme.logo.light as string | null) ?? null;
-  const addr = (process.env.MAIL_FROM ?? "").match(/<([^>]+)>/)?.[1] ?? "noreply@no-reply.proofer.tech";
+  const addr = MAIL_ADDR.chat;
   const digits = [...code].map((d) => `<td width="52" height="64" align="center" valign="middle" style="width:52px;height:64px;border-radius:10px;border:1px solid #E9EBF2;background:#F6F7FA;color:#0B1020;font-size:28px;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace">${esc(d)}</td><td width="8"></td>`).join("");
   await sendMail({
     to: value, workspaceId: v.workspace.id,

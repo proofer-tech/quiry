@@ -5,6 +5,7 @@ import { deliver } from "../../send-deliver";
 import { systemMail, type SystemMail } from "../../system-mail";
 import { DEFAULT_LOCALE, isLocale, t, tn, type Locale } from "../../i18n";
 import { mailFrom } from "../../site-view";
+import { MAIL_ADDR } from "../../mail-addr";
 import type { Adapter } from "../types";
 import { issueOffCode, offUrl } from "../off";
 
@@ -14,6 +15,9 @@ const faviconBox = (m: { favicon: string | null } | null, site: string) =>
   m?.favicon ? `<img src="${esc(m.favicon)}" alt="" width="16" height="16" style="vertical-align:-3px;margin-right:6px;border-radius:4px;border:0">`
     : `<span style="display:inline-block;width:16px;height:16px;border-radius:4px;background:#EEF2FF;color:#0020B6;font-size:11px;line-height:16px;text-align:center;margin-right:6px">${esc([...site][0] ?? "")}</span>`;
 const siteCell = (m: MailCtx) => `${faviconBox(m, m.site)}${noLink(m.site || "-")}`;
+
+// "이름 <주소>" 나 이름만 적은 값에서 이름을 꺼낸다. 주소만 적었으면 빈 값이다
+const displayName = (v: unknown) => { const s = typeof v === "string" ? v : ""; return s.includes("<") ? s.split("<")[0] : s.includes("@") ? "" : s; };
 
 // 메일 어댑터. 운영자용과 고객용 문구를 나눈다.
 export const emailAdapter: Adapter = {
@@ -29,9 +33,9 @@ export const emailAdapter: Adapter = {
     const m = (p.mail ?? null) as MailCtx | null;
     const brand = { name: p.workspace_name, logo: m?.logo ?? null };
     const now = new Date().toISOString();
-    const addr = (process.env.MAIL_FROM ?? "noreply@no-reply.proofer.tech").match(/<([^>]+)>/)?.[1] ?? process.env.MAIL_FROM ?? "noreply@no-reply.proofer.tech";
-    // 사이트의 알림 메일 설정(보내는 이름, 답장 주소)이 먼저, 없으면 어댑터 설정
-    let subject: string, html: string, text: string, tpl: SystemMail | null = null, from = (config.from as string | undefined) ?? (n.audience === "contact" ? mailFrom({ mail_from_name: p.mail_from_name as string | null }, addr) : undefined);
+    // 문의 메일의 주소는 늘 chat 이다. 어댑터 설정의 from 은 표시 이름만 읽고, 없으면 사이트의 보내는 이름을 쓴다
+    const addr = MAIL_ADDR.chat;
+    let subject: string, html: string, text: string, tpl: SystemMail | null = null, from = mailFrom({ mail_from_name: displayName(config.from) }, addr) ?? (n.audience === "contact" ? mailFrom({ mail_from_name: p.mail_from_name as string | null }, addr) : `${t(L, "mail.shell.fromName")} <${addr}>`);
     // 고객 메일만 사이트의 답장 주소를 쓴다. 운영자 알림은 보내는 이름 기본값(quiry)이고 Reply-To 가 없다
     const replyTo = n.audience === "contact" ? (p.mail_reply_to as string | null) || (config.replyTo as string | undefined) : (config.replyTo as string | undefined);
     if (n.audience === "contact") {
