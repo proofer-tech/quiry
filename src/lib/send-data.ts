@@ -59,7 +59,9 @@ async function sendFromOf(wsId: string, legacyDomainId: string | null, legacyLoc
 }
 // 고지 메일의 보내는 사람: 항목이 속한 사이트의 이름과, 그 사이트에 연결한 보내는 사람. 연결이 없거나 도메인이 verified 가 아니면 워크스페이스 첫 보내는 사람(null 이면 호출자가 그대로 쓴다)
 // 약관 메일의 From 주소도 여기서 정한다: 쓸 수 있는 인증 도메인이 없거나 사이트가 골랐으면 noreply@term.quiry.me(term=true). 임시 워크스페이스는 term 주소를 쓰지 않는다
-export type NoticeFrom = { site: string; widgetId: string | null; name: string | null; address: string | null; replyTo: string | null; domain: string | null; local: string | null; footer: Sender; linked: boolean; term: boolean; ownAddress: string | null; logo?: string | null };
+// 처리 결과, 재확인 메일의 제목과 표에 쓰는 이름과 회사. 보내는 사람을 연결한 사이트만 사이트 값이고 나머지는 워크스페이스 값이다
+export type NoticeNames = { site: string; company?: string };
+export type NoticeFrom = { site: string; widgetId: string | null; name: string | null; address: string | null; replyTo: string | null; domain: string | null; local: string | null; footer: Sender; linked: boolean; term: boolean; ownAddress: string | null; logo?: string | null; names: NoticeNames };
 export async function noticeFromSite(wsId: string, widgetId: string | null): Promise<NoticeFrom> {
   const ws = await loadSendWs(wsId);
   const wg = widgetId ? (must(await db().from("widgets").select("name,display_name,favicon_url,favicon_png").eq("workspace_id", wsId).eq("id", widgetId).maybeSingle()) as { name: string | null; display_name: string | null; favicon_url?: string | null; favicon_png?: string | null } | null) : null;
@@ -92,7 +94,8 @@ export async function noticeFromSite(wsId: string, widgetId: string | null): Pro
     const l = th?.theme?.logo?.light;
     if (typeof l === "string" && /^https:\/\/.+\.(png|jpe?g|webp)$/i.test(l)) logo = l;
   }
-  return { site, widgetId, name, address, replyTo, domain, local, footer, linked: !!sender, term, ownAddress, logo };
+  const names: NoticeNames = sender ? { site, company: footer.company } : { site: ws.name, company: ws.sender.company };
+  return { site, widgetId, name, address, replyTo, domain, local, footer, linked: !!sender, term, ownAddress, logo, names };
 }
 export async function noticeFromItem(wsId: string, itemId: string): Promise<NoticeFrom> {
   const it = must(await db().from("consent_items").select("widget_id").eq("workspace_id", wsId).eq("id", itemId).maybeSingle()) as { widget_id: string | null } | null;
@@ -693,10 +696,10 @@ export async function wsOfSend(s: Pick<SendRow, "workspace_id" | "group_kind" | 
   if (s.widget_id && (s.group_kind === "change" || f.linked)) return withNoticeFrom(ws, f);
   return f.term ? withTermFrom(ws) : ws;
 }
-// 약관 항목 화면의 처리 결과, 재확인 미리보기: 실제 발송과 같은 ws 로 From 을 만든다. 보낼 주소가 없으면 address 는 null
-export async function groupFrom(wsId: string, widgetId: string | null, kind: GroupKind): Promise<{ name: string; address: string | null; sender: Sender }> {
-  const ws = await wsOfSend({ workspace_id: wsId, group_kind: kind, widget_id: widgetId });
-  return { name: fromName(ws), address: ws.send_domain ? fromAddr(ws) : null, sender: ws.sender };
+// 약관 항목 화면의 처리 결과, 재확인 미리보기: 실제 발송과 같은 ws 로 From 을, 같은 names 로 제목과 표를 만든다. 보낼 주소가 없으면 address 는 null
+export async function groupFrom(wsId: string, widgetId: string | null, kind: GroupKind): Promise<{ name: string; address: string | null; sender: Sender; names: NoticeNames }> {
+  const [ws, { names }] = await Promise.all([wsOfSend({ workspace_id: wsId, group_kind: kind, widget_id: widgetId }), noticeFromSite(wsId, widgetId)]);
+  return { name: fromName(ws), address: ws.send_domain ? fromAddr(ws) : null, sender: ws.sender, names };
 }
 // noreply@term.quiry.me 로 보내기 전의 tenant 연결. 시험에서는 termTenant.ensure 를 바꿔 끼운다
 export const termTenant = { ensure: async (wsId: string): Promise<string> => (await import("./ses-tenant")).ensureTermTenant(wsId) };

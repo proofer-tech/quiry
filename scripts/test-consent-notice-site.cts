@@ -1,5 +1,10 @@
 // 처리 결과 통지와 2년 재확인이 항목이 속한 사이트의 이름과 보내는 사람으로 나가는지(db 를 메모리 가짜로, SES 는 주입한 가짜).
-// 실행: NODE_OPTIONS=--conditions=react-server SUPABASE_SECRET_KEY=x npx -y tsx scripts/test-consent-notice-site.cts
+// 실행: SUPABASE_SECRET_KEY=x npx -y tsx scripts/test-consent-notice-site.cts
+// 화면까지 그리므로 react-server 조건 없이 돌린다: server-only 는 빈 모듈로 바꾼다
+const stub = (path: string, over: Row) => { const p = require.resolve(path); require.cache[p] = { id: p, filename: p, loaded: true, exports: over } as never; };
+stub("server-only", {});
+require.extensions[".css"] = () => {};
+stub("next/navigation", { notFound: () => { throw new Error("notFound"); }, redirect: (u: string) => { throw new Error(u); }, useRouter: () => ({}) });
 process.env.PUBLIC_BASE_URL ??= "https://quiry.me";
 const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); process.exit(1); } console.log("PASS", m); };
 type Row = Record<string, any>;
@@ -57,6 +62,12 @@ require.cache[dbPath]!.exports = { db: () => ({ from: (t: string) => { const b =
 const { runResultNotices, noticeWorkspace } = require("../src/lib/consent-result-job");
 const { reconfirmDaily } = require("../src/lib/consent-reconfirm-job");
 const { dispatchSend, termTenant } = require("../src/lib/send-data");
+// 항목 화면: 로그인과 항목 조회만 가짜로 바꾸고 안내 메일 탭은 실제 코드로 그린다
+stub("../src/lib/console-auth", { currentUser: async () => ({ id: "u" }), requirePermission: async () => {} });
+stub("../src/app/term/title", { termCtx: async (id: string) => ({ locale: "ko", can: () => true, workspace: T.workspaces.find((w) => w.id === id) }) });
+stub("../src/lib/consent-items", { listItems: async () => [], getDraft: async () => null, termSites: async () => [], getItem: async (_w: string, id: string) => ({ item: { ...T.consent_items.find((i) => i.id === id), name: "이메일 광고성 정보 수신" }, versions: [] }) });
+const { renderToStaticMarkup } = require("react-dom/server");
+const ItemPage = require("../src/app/term/[ws]/i/[id]/page").default;
 
 (async () => {
   // 사이트 g1(연결), g2(연결 없음), g3(연결)의 동의자와 다른 워크스페이스의 동의자
@@ -77,6 +88,18 @@ const { dispatchSend, termTenant } = require("../src/lib/send-data");
   const wid = (arr: Row[], ws: string) => arr.filter((x) => x.workspace_id === ws).map((x) => x.widget_id ?? "").sort().join(",");
   ok(wid(rs, "w") === "g1,g2,g3" && wid(cs, "w") === "g1,g2,g3", "같은 주기(결과)와 같은 달(재확인)에 걸린 세 사이트(연결 없는 사이트 포함)는 그룹 발송이 사이트별이고 각각 widget_id 를 가진다");
   ok(new Set(T.sends.map((x) => `${x.workspace_id}/${x.group_kind}/${x.group_key}`)).size === T.sends.length && T.sends.every((x) => x.group_key.length <= 80), "그룹 키가 겹치지 않고 80자 안이다");
+  // 항목 화면(page.tsx)을 그대로 그려, 미리보기의 제목과 보내는 쪽 줄이 실제로 쌓인 메일과 같은지 본다
+  const plain = (h: string) => h.replace(/<[^>]*>/g, "").trim();
+  for (const [ws, item, widget, site, company] of [["w", "i1", "g1", "quiry", "프루퍼 주식회사"], ["w", "i3", "g3", "독스", "프루퍼 주식회사"], ["w", "i2", "g2", "with CTO", "with CTO 주식회사"], ["x", "ix", "gx", "다른 워크스페이스", "타사"]])
+    for (const [kind, tab] of [["result", "result"], ["reconfirm", "re"]]) {
+      const rec = T.send_recipients.find((r) => r.send_id === T.sends.find((x) => x.workspace_id === ws && x.group_kind === kind && x.widget_id === widget)!.id)!;
+      const html: string = renderToStaticMarkup(await ItemPage({ params: Promise.resolve({ ws, id: item }), searchParams: Promise.resolve({ tab }) }));
+      const subject = plain(html.match(/class="td-nh"><b>(.*?)<\/b>/)![1]);
+      ok(subject === rec.subject && subject.startsWith(`[${site}] `), `${ws}/${widget}: ${kind} 미리보기 제목이 발송과 같다(${subject})`);
+      if (kind !== "result") continue;
+      const sender = plain(html.match(/class="td-math">.*?<span>보내는 쪽<\/span><span>(.*?)<\/span>/)![1]);
+      ok(sender === rec.blocks[1].runs[1].text && sender === `${site} (${company})`, `${ws}/${widget}: 미리보기 보내는 쪽 줄이 발송과 같다(${sender})`);
+    }
   const mails: Row[] = []; process.on("unhandledRejection", console.error);
   for (const x of T.sends) (await dispatchSend(x.id, async (m: any) => { mails.push({ ...m, ws: x.workspace_id, kind: x.group_kind, widget: x.widget_id }); return { id: "m" + mails.length }; }, async () => {}));
   const of = (kind: string, widget: string | null, ws = "w") => mails.filter((m) => m.kind === kind && m.widget === widget && m.ws === ws);

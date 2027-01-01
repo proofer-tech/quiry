@@ -62,8 +62,7 @@ async function noticeItem(w: Ws, ws: Awaited<ReturnType<typeof loadSendWs>>, gat
   const L = "ko" as const;
   // 항목이 속한 사이트의 이름, 보내는 사람, 꼬리말을 쓴다. 보내는 사람을 연결하지 않은 사이트는 예전처럼 워크스페이스 값이다
   const wid = (must(await db().from("consent_items").select("widget_id").eq("workspace_id", w.id).eq("id", item.id).maybeSingle()) as { widget_id: string | null } | null)?.widget_id ?? null;
-  const nf = wid ? await noticeFromSite(w.id, wid) : null;
-  const site = nf?.linked ? nf.site : ws.name, company = nf?.linked ? nf.footer.company : ws.sender.company;
+  const { site, company } = (await noticeFromSite(w.id, wid)).names;
   const labels = { sender: t(L, "term.n.tbl.sender"), request: t(L, "term.n.tbl.request"), requestedOn: t(L, "term.n.tbl.on"), result: t(L, "term.n.tbl.result") };
   const items: (GroupItem & { event: EventLite & { contact_id: string } })[] = [];
   for (const e of due) {

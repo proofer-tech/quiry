@@ -75,8 +75,8 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     const when = readNotice(ctx.workspace.settings);
     const write = ctx.can("term.write") && !ctx.workspace.locked_at;
     const fills = ["site", "name", "consent", "optout"];
-    const filled = fillNotice(key, tpl, { site: ctx.workspace.name, requestLabel: t(L, "term.n.tbl.reqName"), requestedOn: new Date(), resultLabel: t(L, "term.n.tbl.resName"), labels: { sender: t(L, "term.n.tbl.sender"), request: t(L, "term.n.tbl.request"), requestedOn: t(L, "term.n.tbl.on"), result: t(L, "term.n.tbl.result") } });
     const sw = await groupFrom(ctx.workspace.id, item.widget_id, k === "re" ? "reconfirm" : "result");
+    const filled = fillNotice(key, tpl, { ...sw.names, requestLabel: t(L, "term.n.tbl.reqName"), requestedOn: new Date(), resultLabel: t(L, "term.n.tbl.resName"), labels: { sender: t(L, "term.n.tbl.sender"), request: t(L, "term.n.tbl.request"), requestedOn: t(L, "term.n.tbl.on"), result: t(L, "term.n.tbl.result") } });
     const para = (b: (typeof filled.blocks)[number]) => ("runs" in b ? b.runs.map((r) => r.text).join("") : "");
     const nRows = k === "re" ? 0 : 4; // fillNotice 가 첫 문단 뒤에 보내는 쪽 표 네 줄을 넣는다
     const rows = filled.blocks.slice(1, 1 + nRows).map((b) => ("runs" in b ? [b.runs[0].text.trim(), b.runs[1]?.text ?? ""] : ["", ""]));
