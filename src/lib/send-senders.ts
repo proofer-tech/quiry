@@ -24,6 +24,18 @@ function footCols(i: SenderInput) {
   }
   return o;
 }
+// 워크스페이스 공통 값(send_sender)의 네 항목은 맨 처음 만든 보내는 사람의 칸이다. 그 사람을 저장할 때 들어온 칸만 같은 값으로 맞춘다(null 이면 지운다)
+async function isFirst(wsId: string, id: string) {
+  const rows = must(await db().from("send_senders").select("id").eq("workspace_id", wsId).order("created_at", { ascending: true })) as { id: string }[];
+  return rows[0]?.id === id;
+}
+async function shareFoot(wsId: string, foot: Record<string, string | null>) {
+  if (!Object.keys(foot).length) return;
+  const w = must(await db().from("workspaces").select("send_sender").eq("id", wsId).maybeSingle()) as { send_sender: Record<string, unknown> | null } | null;
+  const s = { ...(w?.send_sender ?? {}) };
+  for (const [k, v] of Object.entries(foot)) if (v) s[k] = v; else delete s[k];
+  must(await db().from("workspaces").update({ send_sender: s }).eq("id", wsId).select("id"));
+}
 const LOCAL = /^[a-z0-9](?:[a-z0-9._+-]{0,62}[a-z0-9])?$/;
 async function check(wsId: string, i: SenderInput, selfId?: string) {
   if (i.channel === "sms") throw new SenderError("sms_unavailable"); // 문자 발신은 발송사 확정 전까지 막는다
@@ -72,6 +84,7 @@ export async function createSender(wsId: string, i: SenderInput): Promise<Sender
   const c = await check(wsId, i);
   const r = must(await db().from("send_senders").insert({ workspace_id: wsId, name: c.name, local_part: c.local, domain_id: i.domain_id, ...c.foot }).select("*").maybeSingle()) as Raw;
   try { await setSites(wsId, r.id, c.sites); } catch (e) { await db().from("send_senders").delete().eq("id", r.id); throw e; }
+  if (await isFirst(wsId, r.id)) await shareFoot(wsId, c.foot);
   return (await load(wsId, [r]))[0];
 }
 
@@ -81,9 +94,16 @@ export async function updateSender(wsId: string, id: string, i: SenderInput): Pr
   const c = await check(wsId, i, id);
   const r = must(await db().from("send_senders").update({ name: c.name, local_part: c.local, domain_id: i.domain_id, ...c.foot }).eq("id", id).select("*").maybeSingle()) as Raw;
   await setSites(wsId, id, c.sites);
+  if (await isFirst(wsId, id)) await shareFoot(wsId, c.foot);
   return (await load(wsId, [r]))[0];
 }
 
+// 맨 처음 사람을 지우면 공통 값 가운데 그 사람의 칸과 같은 값도 지운다. 다른 값은 남는다
 export async function deleteSender(wsId: string, id: string): Promise<void> {
+  const first = (await isFirst(wsId, id)) ? (must(await db().from("send_senders").select("*").eq("workspace_id", wsId).eq("id", id).maybeSingle()) as Raw) : null;
   must(await db().from("send_senders").delete().eq("workspace_id", wsId).eq("id", id).select("id"));
+  if (!first) return;
+  const w = must(await db().from("workspaces").select("send_sender").eq("id", wsId).maybeSingle()) as { send_sender: Record<string, unknown> | null } | null;
+  const same = (["reply_to", "company", "address", "contact"] as const).filter((k) => first[k] && w?.send_sender?.[k] === first[k]);
+  await shareFoot(wsId, Object.fromEntries(same.map((k) => [k, null])));
 }
