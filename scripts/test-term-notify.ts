@@ -6,11 +6,13 @@ import { renderMail } from "../src/lib/send-blocks";
 const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); process.exit(1); } console.log("PASS", m); };
 const d = (s: string) => new Date(s);
 
-// 규칙: 시행일 7일 전(불리한 변경은 30일 전) 오전 10시(한국 시각)
+// 규칙: 시행일 8일 전(불리한 변경은 31일 전) 오전 10시(한국 시각). 알릴 수 있는 마지막 날은 7일(30일) 전
 const a = noticeSchedule("2026-12-23", false, d("2026-12-15T12:00:00+09:00"));
-ok(a.ok && a.at.toISOString() === d("2026-12-16T10:00:00+09:00").toISOString(), "시행일 12-23 은 12-16 오전 10시");
+ok(a.ok && a.notifyOn === "2026-12-16" && a.at.toISOString() === d("2026-12-15T12:00:00+09:00").toISOString(), "시행일 12-23 은 12-15 10시가 기본이고 지났으면 지금");
+ok(noticeSchedule("2026-12-23", false, d("2026-12-01T12:00:00+09:00")).at.toISOString() === d("2026-12-15T10:00:00+09:00").toISOString(), "시행일 8일 전 오전 10시");
 const b = noticeSchedule("2027-01-15", true, d("2026-12-15T12:00:00+09:00"));
-ok(b.ok && b.notifyOn === "2026-12-16", "불리한 변경은 30일 전");
+ok(b.ok && b.notifyOn === "2026-12-16", "불리한 변경의 마지막 날은 30일 전");
+ok(noticeSchedule("2027-01-15", true, d("2026-12-01T12:00:00+09:00")).at.toISOString() === d("2026-12-15T10:00:00+09:00").toISOString(), "불리한 변경은 31일 전 오전 10시");
 ok(!noticeSchedule("2026-12-22", false, d("2026-12-16T09:00:00+09:00")).ok, "시행일이 7일보다 가까우면 고를 수 없다");
 ok(!noticeSchedule("2026-12-23", true, d("2026-12-16T09:00:00+09:00")).ok, "불리한 변경은 30일보다 가까우면 고를 수 없다");
 const c = noticeSchedule("2026-12-23", false, d("2026-12-16T15:00:00+09:00"));
@@ -55,21 +57,22 @@ ok(out.includes('href="https://send.quiry.me/u/abc"') && out.includes("vs=2026-1
 const MSG = "지금 파트너로 쓰고 계셔서 요금과 결제에 관한 내용은 해당하지 않습니다. 새로 결제하실 것 없이 지금처럼 쓰시면 됩니다.\n- Business 요금제의 요금, 크레딧을 새로 두었습니다. (파트너는 해당 없음)\n- 자세한 내용은 [안내](https://quiry.me/a)와 https://quiry.me/b 에 있습니다. <b>x</b>";
 const base = { site: "프루퍼", itemName: "이용약관", effectiveOn: "2026-12-23", compareUrl: "https://term.quiry.me/w/i1/v?vs=u", withdrawUrl: "https://send.quiry.me/u/abc", fullUrl: "https://term.quiry.me/w/i1/v", contact: "help@x.co" };
 const flat = (m: { blocks: { type: string; runs?: { text: string }[]; items?: { text: string }[][] }[] }) => m.blocks.map((b) => b.runs ? b.runs.map((r) => r.text).join("") : (b.items ?? []).map((i) => i.map((r) => r.text).join("")).join("|")).join("\n");
-const tm = changeNoticeMail({ ...base, templateKey: "privacy" });
+const tm = changeNoticeMail({ ...base, templateKey: null });
 const txt = flat(tm as never);
 ok(txt.includes("2026. 12. 23") && txt.includes("시행일까지 거부 의사를 밝히지 않으시면 바뀐 약관에 동의하신 것으로 봅니다") && txt.includes("help@x.co") && !txt.includes("수신 동의 철회"), "약관 항목: 시행일, 동의 간주, 거부 연락처, 철회 문장 없음");
 const hrefs = JSON.stringify(tm.blocks);
 ok(hrefs.includes("https://term.quiry.me/w/i1/v\"") && hrefs.includes("vs=u") && !hrefs.includes("/u/abc"), "약관 항목: 전문 링크, 비교 링크, 철회 링크 없음");
-ok(changeNoticeMail({ ...base, templateKey: null }).blocks.length === tm.blocks.length, "template_key null 도 약관 항목");
+const pv = flat(changeNoticeMail({ ...base, templateKey: "privacy" }) as never);
+ok(!pv.includes("동의하신 것으로 봅니다") && pv.includes("새로 동의하신 경우에만 적용됩니다") && pv.includes("help@x.co"), "개인정보 동의 항목: 간주 문구 없이 새 동의가 필요하다고 적는다");
 const ad1 = changeNoticeMail({ ...base, templateKey: "marketing_email" }), ad0 = changeNoticeMail({ ...base });
 ok(JSON.stringify(ad1) === JSON.stringify(ad0) && ad1.blocks.length === 1 && JSON.stringify(ad1).includes("수신 동의 철회"), "광고 수신 동의 항목은 기존과 같다(블록 하나, 철회 링크)");
-const wm = changeNoticeMail({ ...base, templateKey: "privacy", message: MSG });
+const wm = changeNoticeMail({ ...base, templateKey: null, message: MSG });
 ok(wm.blocks.length === tm.blocks.length + 2 && wm.blocks[3].type === "p" && wm.blocks[4].type === "ul" && JSON.stringify([...wm.blocks.slice(0, 3), ...wm.blocks.slice(5)]) === JSON.stringify(tm.blocks), "안내문: 문단과 목록이 시행일 요약 바로 아래에 들어간다");
 const lg = (logo?: string) => renderMail({ subject: "s", preheader: "", blocks: tm.blocks, name: null, nameFallback: "x", sender: {}, brandName: "프루퍼", logo, unsubUrl: "https://u", replyNote: "", unsubLabel: "u", sentByLabel: null }).html;
 ok(lg("https://quiry.me/api/favicon/x?s=96").includes('<img src="https://quiry.me/api/favicon/x?s=96"') && !lg().includes("<img"), "머리글 로고: 있으면 이름 앞에 그린다");
 const ul = wm.blocks[4].type === "ul" ? wm.blocks[4].items : [];
 ok(ul.length === 2 && ul[1].some((r) => r.href === "https://quiry.me/a" && r.text === "안내") && ul[1].some((r) => r.href === "https://quiry.me/b") && ul[1].some((r) => r.text.includes("<b>x</b>") && !r.href), "목록 항목, 마크다운 링크, 맨 주소 링크, HTML 은 글자 그대로");
-ok(JSON.stringify(changeNoticeMail({ ...base, templateKey: "privacy", message: "  \n " }).blocks) === JSON.stringify(tm.blocks), "안내문이 비면 기본 문구만");
+ok(JSON.stringify(changeNoticeMail({ ...base, templateKey: null, message: "  \n " }).blocks) === JSON.stringify(tm.blocks), "안내문이 비면 기본 문구만");
 
 // 비교 대상: 받는 사람이 마지막으로 동의한 판(요구 b57365ec). 같은 시행일의 앞 판은 쓰지 않는다
 import { pickCompare, previewCompare } from "../src/lib/term-notify";

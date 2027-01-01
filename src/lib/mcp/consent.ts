@@ -42,6 +42,12 @@ async function siteDeps(t: ReturnType<typeof tokOf>, key: string | undefined, it
   return { deps };
 }
 
+// 개인정보 수집, 이용 동의(privacy)는 바뀐 내용을 새로 동의받아야 한다는 표시. 게시, 고지, 미리보기 결과에 붙인다
+async function reconsent(wsId: string, itemId: string | undefined): Promise<{ reconsent_required?: true; reconsent_note?: string }> {
+  const i = itemId ? must(await db().from("consent_items").select("template_key").eq("workspace_id", wsId).eq("id", itemId).maybeSingle()) as { template_key: string | null } | null : null;
+  return i?.template_key === "privacy" ? { reconsent_required: true, reconsent_note: T("mcp.consent.reconsentNote") } : {};
+}
+
 export function registerConsent(server: Srv) {
   server.registerTool("get_consent_status", {
     title: T("mcp.getConsentStatus.title"),
@@ -149,7 +155,8 @@ export function registerConsent(server: Srv) {
         const v = { n: String(n) };
         return err(`notify_required: ${tr("ko", "mcp.publishConsentText.notifyRequired", v)} ${T("mcp.publishConsentText.notifyRequired", v)}`);
       }
-      const r = await cmdConsent<{ notify_at?: string | null }>(t.workspaceId, t.accountId, "text_publish", { text_id: a.text_id, deploy_note: note, ...(a.effective_on ? { effective_on: a.effective_on } : {}), ...(a.posted_on ? { posted_on: a.posted_on } : {}), notify: to, unfavorable: to === "consenters" && a.unfavorable === true, ...(a.notice_message?.trim() ? { notice_message: a.notice_message.trim() } : {}), ...reasonArgs(r0) });
+      const r0p = await cmdConsent<{ item_id?: string; notify_at?: string | null }>(t.workspaceId, t.accountId, "text_publish", { text_id: a.text_id, deploy_note: note, ...(a.effective_on ? { effective_on: a.effective_on } : {}), ...(a.posted_on ? { posted_on: a.posted_on } : {}), notify: to, unfavorable: to === "consenters" && a.unfavorable === true, ...(a.notice_message?.trim() ? { notice_message: a.notice_message.trim() } : {}), ...reasonArgs(r0) });
+      const r = { ...r0p, ...(await reconsent(t.workspaceId, r0p.item_id)) };
       if (to !== "consenters" || !r.notify_at) return json(r);
       // 배포는 끝났다. 예약이 실패하면 배포를 되돌리지 않고 알린다(콘솔과 같다)
       try { return json({ ...r, notice: await scheduleNotice(t.workspaceId, { type: "token", id: t.apiTokenId, via: "mcp" }, a.text_id) }); } catch { return json({ ...r, notice: null, warn: "notify_schedule_failed" }); }
@@ -169,7 +176,8 @@ export function registerConsent(server: Srv) {
     try {
       const latest = await replacedBy(t.workspaceId, a.text_id);
       if (latest) return err(`text_superseded: ${latest}`);
-      const r = await cmdConsent<Record<string, unknown>>(t.workspaceId, t.accountId, "text_notify", { text_id: a.text_id, unfavorable: a.unfavorable === true, ...(a.send_at ? { send_at: a.send_at } : {}), ...(a.message?.trim() ? { notice_message: a.message.trim() } : {}), ...reasonArgs(r0) });
+      const done = await cmdConsent<Record<string, unknown>>(t.workspaceId, t.accountId, "text_notify", { text_id: a.text_id, unfavorable: a.unfavorable === true, ...(a.send_at ? { send_at: a.send_at } : {}), ...(a.message?.trim() ? { notice_message: a.message.trim() } : {}), ...reasonArgs(r0) });
+      const r = { ...done, ...(await reconsent(t.workspaceId, done.item_id as string | undefined)) };
       try { return json({ ...r, notice: await scheduleNotice(t.workspaceId, { type: "token", id: t.apiTokenId, via: "mcp" }, a.text_id) }); } catch { return json({ ...r, notice: null, warn: "notify_schedule_failed" }); }
     } catch (e) { return fail(e); }
   });
@@ -184,7 +192,9 @@ export function registerConsent(server: Srv) {
     const r0 = noticeReason(a.reason, a.reason_text);
     if (r0 === "invalid") return err("notice_reason_invalid");
     const p = await previewNotice(t.workspaceId, a.text_id, { ...(a.message !== undefined ? { message: a.message.trim() || null } : {}), ...(r0 ? { reason: r0 } : {}) });
-    return p ? json(p) : err(T("mcp.error.notFound"));
+    if (!p) return err(T("mcp.error.notFound"));
+    const tx = must(await db().from("consent_texts").select("item_id").eq("workspace_id", t.workspaceId).eq("id", a.text_id).maybeSingle()) as { item_id: string } | null;
+    return json({ ...p, ...(await reconsent(t.workspaceId, tx?.item_id)) });
   });
 
   server.registerTool("copy_consent_items", {

@@ -10,6 +10,7 @@ import { hideBrandOf } from "./brand";
 import { t, type Locale } from "./i18n";
 import { MAIL_DOMAIN } from "./mail-addr";
 import { termFromChosen } from "./term-settings";
+import { AD_KEYS as AD_ITEM_KEYS } from "./consent-items-keys";
 import { noticeSchedule } from "./term-notice-rule";
 import { versionName } from "./term-version";
 import { cleanBlocks, fillVarsText, hasConsentAsk, linkUrls, promoWord, preflight, renderMail, withPurpose, type Block, type Sender, type SendCheck } from "./send-blocks";
@@ -311,7 +312,7 @@ type CRow = { id: string; name: string | null; send_mail_off_at: string | null }
 type IRow = { contact_id: string; value: string; verified_at: string | null; bounced_at: string | null };
 
 // 고객 묶음을 받는 사람으로 가린다: 메일 받기를 끈 고객(off)과 쓸 수 있는 주소가 없는 고객(bounced)을 센다
-function classify(contacts: CRow[], idents: IRow[], needEmail: boolean): Resolved {
+function classify(contacts: CRow[], idents: IRow[], needEmail: boolean, legal = false): Resolved {
   const by = new Map<string, IRow[]>();
   for (const i of idents) by.set(i.contact_id, [...(by.get(i.contact_id) ?? []), i]);
   const out: Resolved = { items: [], matched: 0, off: 0, bounced: 0 };
@@ -321,7 +322,7 @@ function classify(contacts: CRow[], idents: IRow[], needEmail: boolean): Resolve
     if (!ids.length && needEmail) continue;
     if (!ids.length) continue; // 메일을 보내려면 주소가 있어야 한다
     out.matched++;
-    if (c.send_mail_off_at) { out.off++; continue; }
+    if (c.send_mail_off_at && !legal) { out.off++; continue; } // legal: 법정 안내는 메일을 끈 고객에게도 보낸다
     const ok = ids.find((i) => !i.bounced_at);
     if (!ok) { out.bounced++; continue; }
     const key = ok.value.toLowerCase();
@@ -851,6 +852,7 @@ export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enque
     }
   }
   deliver ??= await wsDeliver(sr.workspace_id);
+  const evenOff = await sendsDespiteMailOff(sr);
   const L: Locale = "ko";
   const map = Object.fromEntries(Object.entries(sr.links ?? {}).map(([u, l]) => [u, shortUrl(l.hash)]));
   let carry = false, cleared = false, unknown = FALLBACK_BATCH;
@@ -872,7 +874,8 @@ export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enque
       if (blocked) { await rpc("cmd_send_mark", { p_recipient: r.id, p_status: "skipped", p_provider: null, p_error: blocked }); return; }
       const c = cur.contacts.find((x) => x.id === r.contact_id);
       const ident = cur.idents.find((x) => x.contact_id === r.contact_id && x.value.toLowerCase() === r.email.toLowerCase());
-      if (c?.send_mail_off_at || ident?.bounced_at) { await rpc("cmd_send_mark", { p_recipient: r.id, p_status: "skipped", p_provider: null, p_error: c?.send_mail_off_at ? "off" : "bounced" }); return; }
+      const off = !!c?.send_mail_off_at && !evenOff;
+      if (off || ident?.bounced_at) { await rpc("cmd_send_mark", { p_recipient: r.id, p_status: "skipped", p_provider: null, p_error: off ? "off" : "bounced" }); return; }
       await creditHold(sr.workspace_id, r.id);
       try {
         const unsubUrl = `${sendBaseUrl()}/u/${r.id}`;
@@ -1087,12 +1090,24 @@ export async function addGroupRecipients(wsId: string, actor: SendActor, input: 
   await enqueue(r.send_id, input.sendAt ? Math.max(0, (input.sendAt.getTime() - Date.now()) / 1000) : 0);
   return r;
 }
-// 항목에 지금 동의한 고객 중 메일을 받을 수 있는 사람(변경 알림 대상). 메일을 끈 고객과 쓸 주소가 없는 고객은 빠진다
+// 메일을 끈 고객에게도 가야 하는 법정 안내인가: 처리 결과 통지와, 광고 수신 동의가 아닌 약관 항목의 변경 고지.
+// 일반과 광고 발송, 2년 재확인, 광고 수신 동의 항목의 변경 고지는 메일 끄기를 따른다. 반송 주소는 어느 경우에도 뺀다
+const itemIsLegal = async (wsId: string, itemId: string): Promise<boolean> => {
+  const i = must(await db().from("consent_items").select("template_key").eq("workspace_id", wsId).eq("id", itemId).maybeSingle()) as { template_key: string | null } | null;
+  return !!i && !AD_ITEM_KEYS.includes(i.template_key ?? "");
+};
+export async function sendsDespiteMailOff(s: { workspace_id: string; group_kind: GroupKind | null; group_key: string | null }): Promise<boolean> {
+  if (s.group_kind === "result") return true;
+  if (s.group_kind !== "change" || !/^[0-9a-f-]{36}$/i.test(s.group_key ?? "")) return false;
+  const tx = must(await db().from("consent_texts").select("item_id").eq("workspace_id", s.workspace_id).eq("id", s.group_key!).maybeSingle()) as { item_id: string } | null;
+  return !!tx && itemIsLegal(s.workspace_id, tx.item_id);
+}
+// 항목에 지금 동의한 고객 중 메일을 받을 수 있는 사람(변경 알림 대상). 쓸 주소가 없는 고객은 빠지고, 광고 수신 동의 항목은 메일을 끈 고객도 빠진다
 export async function consenterItems(wsId: string, itemId: string): Promise<GroupItem[]> {
   const ids = await readAll<{ contact_id: string; text_id: string | null }>(() => db().from("consents").select("contact_id,text_id").eq("workspace_id", wsId).eq("item_id", itemId).eq("status", "granted"), ["contact_id"]);
   const textOf = new Map(ids.map((r) => [r.contact_id, r.text_id]));
   const { contacts, idents } = await loadContacts(wsId, [...textOf.keys()]);
-  return classify(contacts, idents, true).items.map((i) => ({ contact_id: i.contact_id, email: i.email, name: i.name, text_id: textOf.get(i.contact_id ?? "") ?? null }));
+  return classify(contacts, idents, true, await itemIsLegal(wsId, itemId)).items.map((i) => ({ contact_id: i.contact_id, email: i.email, name: i.name, text_id: textOf.get(i.contact_id ?? "") ?? null }));
 }
 // 알림 발송에 쌓인 받는 사람 전체를 안내 기록(kind=change)으로 남긴다
 export const recordChangeNotices = (wsId: string, actor: SendActor, sendId: string, textId: string, itemId: string) =>

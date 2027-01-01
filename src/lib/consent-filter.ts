@@ -38,13 +38,15 @@ export function consentState(row: ConsentRow | undefined, latestTextId: string |
 export type ConsentFacts = {
   channelOfItem: ConsentChannel | null; latestTextId: string | null; versionOfText: Map<string, string>;
   rowOf: (contactId: string) => ConsentRow | undefined; // 조건 항목에 대한 고객의 기록
+  flagged?: { has(contactId: string): boolean }; // 2년 재확인이나 처리 결과 통지를 직접 챙겨야 하는 고객(consent-due.ts)
 };
 
 export function consentMatch(c: ConsentCond, f: ConsentFacts, contact: { id: string; sites: string[] }): boolean {
   if (c.channels.length && (!f.channelOfItem || !c.channels.includes(f.channelOfItem))) return false;
   if (c.site && !contact.sites.includes(c.site)) return false;
   const row = f.rowOf(contact.id);
-  if (c.statuses.length && !c.statuses.includes(consentState(row, f.latestTextId))) return false;
+  // '재확인 필요'는 지금 상태와 겹칠 수 있다(동의했거나 철회했는데 챙길 것이 남은 고객)
+  if (c.statuses.length && !c.statuses.includes(consentState(row, f.latestTextId)) && !(c.statuses.includes("reconfirm") && f.flagged?.has(contact.id))) return false;
   if (c.version && (!row?.text_id || f.versionOfText.get(row.text_id) !== c.version)) return false;
   return true;
 }

@@ -9,6 +9,7 @@ import { displayIdentity, identityMatches, phoneNeedle } from "./identity";
 import { linkActivities, type LinkActivity } from "./contact-link-activity";
 import { termSites } from "./consent-items";
 import { listFieldDefs, listTags, type FieldDef, type Tag } from "./lead";
+import { consentDue } from "./consent-due";
 import { CHANNEL_OF, CONSENT_STATUSES, consentMatch, type ConsentCond, type ConsentChannel, type ConsentFacts, type ConsentStatus } from "./consent-filter";
 import { isTermsName } from "./import-consent";
 
@@ -210,6 +211,7 @@ export async function contactsIndex(ctx: ConsoleCtx, f: ContactQuery, opt: { lim
       channelOfItem: itemRows[0]?.template_key ? CHANNEL_OF[itemRows[0].template_key] ?? null : null,
       latestTextId: textRows[0]?.id ?? null, versionOfText: new Map(textRows.map((x) => [x.id, x.version])),
       rowOf: (id) => byContact.get(id),
+      flagged: new Set([...(await consentDue(wsId, [itemId])).keys()].map((k) => k.split(":")[0])),
     };
   }
 
@@ -303,6 +305,7 @@ export async function pageParams(ctx: ConsoleCtx, f: ContactQuery, defsP: Promis
   const q = f.q?.trim().toLowerCase();
   const now = Date.now();
   const ago = (days: number | undefined) => (days ? new Date(now - days * DAY).toISOString() : null);
+  const flagged = f.consent ? [...new Set([...(await consentDue(ctx.workspace.id, [f.consent.item])).keys()].map((k) => k.split(":")[0]))] : [];
   return {
     contact_sites: cscope, conv: scope?.db ?? null, account: ctx.account.id, pii, send: servicesOn(ctx.workspace.settings).send,
     // 가져오기 조건: uuid 가 아니면 없는 id 로 본다
@@ -313,7 +316,7 @@ export async function pageParams(ctx: ConsoleCtx, f: ContactQuery, defsP: Promis
     tags: f.tags ?? [], tag_all: !!f.tagAll,
     fields: defs.filter((d) => f.fields?.[d.id]).map((d) => { const v = f.fields![d.id]; const [a, b] = v.includes("..") ? v.split("..") : [v, v]; return { id: d.id, kind: d.kind, v, a, b }; }),
     seen_after: ago(f.seen ? SEEN[f.seen] : undefined), first_after: ago(f.first ? FIRST[f.first] : undefined), new_after: ago(7),
-    consent: f.consent ?? null, drafts: !!f.drafts, sort: f.sort ?? "seen", locale: ctx.locale, unnamed: tr(ctx.locale, "console.common.unnamedCustomer"),
+    consent: f.consent ?? null, consent_flagged: flagged, drafts: !!f.drafts, sort: f.sort ?? "seen", locale: ctx.locale, unnamed: tr(ctx.locale, "console.common.unnamedCustomer"),
   };
 }
 

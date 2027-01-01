@@ -6,15 +6,15 @@ import NoticePreview, { ReasonField, reasonInput, type PvT, type WhyT } from "./
 import { noticeDays, noticeSchedule, notifyByDefault, type PriorVer } from "@/lib/term-notice-rule";
 
 // 배포 버튼과 모달(TermItemPublish). 버튼에는 버전 이름이 없고 모달에서 배포 메모(필수)와 책임 확인을 받는다.
-type Txt = Record<"btn" | "title" | "item" | "ver" | "eff" | "effHint" | "note" | "req" | "ph" | "hint" | "agree" | "cancel" | "close" | "err.invalid" | "err.forbidden" | "err.fail" | "err.too_close" | "warn.notify" | "btnNotify" | "nt.label" | "nt.none" | "nt.noneHint" | "nt.yes" | "nt.yesHint" | "nt.to" | "nt.toV" | "nt.when" | "nt.whenV" | "nt.how" | "nt.howV" | "nt.unf" | "nt.unfHint" | "nt.pv" | "nt.foot" | "nt.saved" | "nt.off" | "nt.msg" | "nt.msgHint" | "nt.msgPh" | "err.too_long", string> & { pv: PvT; why: WhyT };
+type Txt = Record<"btn" | "title" | "item" | "ver" | "eff" | "effHint" | "note" | "req" | "ph" | "hint" | "agree" | "cancel" | "close" | "err.invalid" | "err.forbidden" | "err.fail" | "err.too_close" | "warn.notify" | "btnNotify" | "nt.label" | "nt.none" | "nt.noneHint" | "nt.yes" | "nt.yesHint" | "nt.to" | "nt.toV" | "nt.when" | "nt.whenV" | "nt.how" | "nt.howV" | "nt.unf" | "nt.unfHint" | "nt.pv" | "nt.foot" | "nt.saved" | "nt.privacy" | "nt.off" | "nt.msg" | "nt.msgHint" | "nt.msgPh" | "err.too_long", string> & { pv: PvT; why: WhyT };
 
-export default function PublishButton({ ws, textId, itemName, version, effectiveOn, liveNote, can, consenters, prior, ad, site, today, lang, T }: { ws: string; textId: string; itemName: string; version: string; effectiveOn: string; liveNote: string | null; can: boolean; consenters: number; prior: PriorVer[]; ad: boolean; site: string; today: string; lang: string; T: Txt }) {
+export default function PublishButton({ ws, textId, itemName, version, effectiveOn, liveNote, can, consenters, prior, ad, privacy, site, today, lang, T }: { ws: string; textId: string; itemName: string; version: string; effectiveOn: string; liveNote: string | null; can: boolean; consenters: number; prior: PriorVer[]; ad: boolean; privacy: boolean; site: string; today: string; lang: string; T: Txt }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const [eff, setEff] = useState(effectiveOn), [note, setNote] = useState(""), [agree, setAgree] = useState(false), [err, setErr] = useState<string | null>(null);
   const [pick, setNt] = useState<boolean | null>(null), [unf, setUnf] = useState(false), [msg, setMsg] = useState("");
   const [why, setWhy] = useState({ code: "", text: "" });
   const [busy, run] = useTransition();
-  // 보낼 날은 시행일 7일 전(불리한 변경은 30일 전) 오전 10시. 서버도 같은 규칙으로 다시 확인한다
+  // 보낼 날은 시행일 8일 전(불리한 변경은 31일 전) 오전 10시, 알릴 수 있는 마지막 날은 7일(30일) 전. 서버도 같은 규칙으로 다시 확인한다
   const days = noticeDays(unf), sch = eff ? noticeSchedule(eff, unf, new Date()) : null;
   const can7 = !!eff && noticeSchedule(eff, false, new Date()).ok;
   // 사용자가 고르기 전에는 시행일에 따라 기본값이 바뀐다
@@ -50,7 +50,7 @@ export default function PublishButton({ ws, textId, itemName, version, effective
               <div className="td-nt-more">
                 <dl className="td-math">
                   <div><dt>{T["nt.to"]}</dt><dd className="sd-num">{T["nt.toV"].replace("{n}", consenters.toLocaleString(lang === "en" ? "en-US" : "ko-KR"))}</dd></div>
-                  <div><dt>{T["nt.when"]}</dt><dd className="sd-num">{sch?.ok ? T["nt.whenV"].replace("{at}", fmt(sch.at)).replace("{d}", String(days)) : T["nt.off"].replace("{d}", String(days)).replace("{on}", earliest(days))}</dd></div>
+                  <div><dt>{T["nt.when"]}</dt><dd className="sd-num">{sch?.ok ? T["nt.whenV"].replace("{at}", fmt(sch.at)).replace("{d}", String(Math.round((Date.parse(eff) - Date.parse(new Date(sch.at.getTime() + 9 * 3600_000).toISOString().slice(0, 10))) / 86400_000))) : T["nt.off"].replace("{d}", String(days)).replace("{on}", earliest(days))}</dd></div>
                   <div><dt>{T["nt.how"]}</dt><dd>{T["nt.howV"].replace("{site}", site)}</dd></div>
                 </dl>
                 <label className="td-agree" style={{ background: "transparent", padding: 0 }}><input type="checkbox" checked={unf} onChange={(e) => setUnf(e.target.checked)} /><span>{T["nt.unf"]} <span className="sd-muted">{T["nt.unfHint"].replace("{on}", earliest(30))}</span></span></label>
@@ -61,6 +61,7 @@ export default function PublishButton({ ws, textId, itemName, version, effective
                 <NoticePreview ws={ws} textId={textId} message={msg} reason={reasonInput(why)} effectiveOn={eff} lang={lang} T={{ ...T.pv, label: T["nt.pv"] }} />
                 <p className="td-tiny">{T["nt.foot"]}</p>
               </div>)}
+            {privacy && <small className="td-err">{T["nt.privacy"]}</small>}
             <small>{T["nt.saved"]}</small>
           </div>
           <label className="td-agree"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /><span>{T.agree}</span></label>

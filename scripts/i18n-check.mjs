@@ -69,6 +69,7 @@ const EXCLUDE = {
   "src/app/api/payapp/notify/route.ts": [1, PG],
   "src/lib/notify/operator.ts": [5, OPS],
   "src/lib/payapp-alert.ts": [4, OPS],
+  "src/lib/send-watch.ts": [6, OPS],
   "src/app/send/actions.ts": [1, OPS],
 };
 

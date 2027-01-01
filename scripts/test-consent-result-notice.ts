@@ -1,5 +1,5 @@
 // 처리 결과 자동 통지 규칙 시험. 실행: npx -y tsx scripts/test-consent-result-notice.ts
-import { DAY, dueEvents, oneDaily, noticeCycleKey, noticeDueAt, noticeGate, noticeRecipientId } from "../src/lib/consent-result-notice";
+import { DAY, dueEvents, bundleDue, RESULT_ITEM_KEYS, noticeCycleKey, noticeDueAt, noticeGate, noticeRecipientId } from "../src/lib/consent-result-notice";
 
 const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); process.exit(1); } console.log("PASS", m); };
 const at = (s: string) => new Date(s);
@@ -29,9 +29,17 @@ ok(noticeGate({ settings: on(), plan: "free", sendEnabled: true }) === null, "Pa
 ok(noticeGate({ settings: on(), plan: "partner", sendEnabled: false }) === null, "발송이 꺼져 있으면 안 보낸다");
 ok(noticeGate({ settings: { term: { auto_notice: { on: true } } }, plan: "partner", sendEnabled: true }) === null, "켠 시각이 없으면 안 보낸다");
 
-// 같은 연락처 하루 1통
-const E = (id: number, c: string) => ({ id, contact_id: c, kind: "granted" as const, occurred_at: "2026-12-10T00:00:00Z" });
-const all = [E(1, "a"), E(2, "a"), E(3, "b"), E(4, "c")];
-ok(oneDaily(all, all, new Set()).map((e) => e.id).join() === "2,3,4", "한 연락처의 이벤트 둘은 최근 것 하나만");
-ok(oneDaily(all, all, new Set(["a"])).map((e) => e.id).join() === "3,4", "24시간 안에 보낸 연락처는 오늘 건너뛴다");
-ok(oneDaily([E(1, "a")], [E(1, "a"), E(2, "a")], new Set()).length === 0, "더 새 이벤트가 있는 옛 이벤트는 보내지 않는다");
+// 한 고객의 여러 항목은 한 통, 하루 1통 상한이 다른 항목의 통지를 빠뜨리지 않는다
+ok(["marketing_email", "marketing_sms", "night_ad"].every((k) => RESULT_ITEM_KEYS.includes(k)), "통지 대상은 메일, 문자, 야간 광고 동의");
+const E = (id: number, c: string, item: string, on = "2026-12-10T00:00:00Z") => ({ id, contact_id: c, item_id: item, kind: "granted" as const, occurred_at: on });
+const ids = (b: { id: number }[][]) => b.map((x) => x.map((e) => e.id).join("+")).join();
+const g = { when: "now" as const, since: at("2026-12-01T00:00:00Z") }, t1 = at("2026-12-10T01:00:00Z");
+const three = [E(1, "a", "mail"), E(2, "a", "sms"), E(3, "a", "night")];
+ok(ids(bundleDue(three, new Set(), g, t1, new Set())) === "1+2+3", "함께 동의한 세 항목은 한 통");
+ok(ids(bundleDue([...three, E(4, "a", "sms")], new Set(), g, t1, new Set())) === "1+3+4", "항목마다 가장 새 이벤트만");
+ok(ids(bundleDue(three, new Set([1]), g, t1, new Set())) === "2+3", "이미 보낸 이벤트는 다시 싣지 않고 다른 항목은 남는다");
+ok(ids(bundleDue(three, new Set(), g, t1, new Set(["a"]))) === "", "24시간 안에 보낸 고객은 다음 날");
+ok(ids(bundleDue(three, new Set(), g, at("2026-12-22T00:00:00Z"), new Set(["a"]))) === "1+2+3", "기한이 가까우면 상한을 보지 않는다");
+const d7 = { when: "d7" as const, since: g.since };
+ok(ids(bundleDue([E(1, "a", "mail"), E(2, "a", "sms", "2026-12-10T00:00:05Z")], new Set(), d7, at("2026-12-17T00:00:00Z"), new Set())) === "1+2", "7일 뒤 설정에서 하나가 때가 되면 남은 항목도 같이");
+

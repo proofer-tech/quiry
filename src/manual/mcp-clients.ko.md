@@ -198,14 +198,14 @@ Free 한도를 넘으면 `{ "error": "over_limit", "after": 1001, "limit": 1000 
 알리지 않고 배포한 판에는 나중에 `notify_consent_text`로 고지를 붙여요. 시행일이 지나지 않은 판에만 되고, 한 판에 한 번이에요. 이미 알렸다면 `notice_exists` 오류가 나요. 시행일이 같은 판을 더 나중에 게시했다면 옛 판에는 붙일 수 없어요. 이때는 `text_superseded: 20270131-2`처럼 최신 판 이름이 담긴 오류가 나니, `get_consent_item`의 `versions`에서 그 판의 `id`를 찾아 `text_id`로 넘겨 다시 불러요.
 
 - `text_id`: 배포한 문구 id예요.
-- `unfavorable`: 고객에게 불리한 변경이면 `true`예요. 보내는 날짜가 시행일 30일 전 기준이 돼요.
-- `send_at`: `now` 또는 ISO 시각이에요. 비우면 시행일 7일 전(불리한 변경은 30일 전) 오전 10시(한국 시각)예요. 이 시각보다 늦게 잡으면 `notify_too_close` 오류가 나요. 지난 시각을 넣으면 지금 보내요.
+- `unfavorable`: 고객에게 불리한 변경이면 `true`예요. 보내는 날짜가 시행일 31일 전 기준이 돼요(알릴 수 있는 마지막 날은 30일 전이에요).
+- `send_at`: `now` 또는 ISO 시각이에요. 비우면 시행일 8일 전(불리한 변경은 31일 전) 오전 10시(한국 시각)이고, 그 시각이 지났으면 지금이에요. 이 시각보다 늦게 잡으면 `notify_too_close` 오류가 나요. 지난 시각을 넣으면 지금 보내요.
 - `message`: 고객 안내문이에요. 형식은 `notice_message`와 같아요.
 - `reason`, `reason_text`: 바뀌는 이유예요. 배포할 때와 값이 같아요. 이미 게시한 판에도 여기서 줄 수 있어요.
 
 보내기 전에 `preview_consent_notice`로 메일을 확인해요. `text_id`와 `unfavorable`, `message`, `reason`, `reason_text`를 넘기면 제목, 본문, 보내는 사람, 받는 사람 수를 돌려줘요. 저장하거나 보내지는 않아요. 이 도구는 `term.read` 권한만 있으면 돼요. `message`를 비우면 저장된 안내문으로 만들어요.
 
-약관 항목(개인정보, 이용약관, 직접 만든 항목)과 광고 수신 동의 항목(마케팅 메일, 마케팅 문자, 야간 광고)은 메일 문구가 달라요. 약관 항목에는 시행일, 바뀌는 이유(정했을 때), 바뀐 조항 제목, 새 약관 전문 링크, 시행일까지 거부하지 않으면 동의한 것으로 본다는 문장, 거부 연락처가 들어가요. 수신 동의 철회 문장은 광고 수신 동의 항목에만 있어요.
+약관 항목(개인정보, 이용약관, 직접 만든 항목)과 광고 수신 동의 항목(마케팅 메일, 마케팅 문자, 야간 광고)은 메일 문구가 달라요. 약관 항목에는 시행일, 바뀌는 이유(정했을 때), 바뀐 조항 제목, 새 약관 전문 링크, 시행일까지 거부하지 않으면 동의한 것으로 본다는 문장, 거부 연락처가 들어가요. 개인정보 수집·이용 동의(`privacy`) 항목에는 이 간주 문장 대신 새로 동의해야 적용된다는 문장이 들어가고, `publish_consent_text`, `notify_consent_text`, `preview_consent_notice` 결과에 `reconsent_required`가 붙어요. 수신 동의 철회 문장은 광고 수신 동의 항목에만 있어요.
 
 > 배포는 되돌릴 수 없어요. 배포한 문구는 고칠 수 없으니, 고쳐야 하면 새 초안을 만들어 다시 배포해요.
 
@@ -233,8 +233,8 @@ Free 한도를 넘으면 `{ "error": "over_limit", "after": 1001, "limit": 1000 
 `update_term_notice`의 `show_quiry`, `auto_notice`, `reconfirm`, `with_send`는 `true`나 `false`예요. 보내는 주소는 `site`(사이트 키)와 `from`(`site_domain` 또는 `term`)을 함께 넘겨 사이트 하나씩 바꿔요. `show_quiry`, `auto_notice`, `reconfirm`, 또는 `site`와 `from` 가운데 하나는 꼭 넘겨야 하고, 넘긴 항목만 바뀌어요. 바뀌면 `list_events`에 `workspace.settings_updated`가 한 줄 남아요.
 
 - `show_quiry`: 약관 화면에 quiry 표시를 보일지 정해요. 끄려면 Business+나 term 개별팩이 필요해요.
-- `auto_notice`: 광고 메일 수신 동의(`marketing_email`)를 받거나 철회하면 그 처리 결과를 고객에게 메일로 알릴지 정해요. 콘솔의 **처리 결과 통지**예요. 약관을 배포하는 것과는 상관없어요.
-- `reconfirm`: 광고 메일 수신에 동의한 지 2년이 되는 고객에게 재확인 안내를 보낼지 정해요.
+- `auto_notice`: 광고 메일(`marketing_email`), 광고 문자(`marketing_sms`), 야간 광고(`night_ad`) 수신 동의를 받거나 철회하면 그 처리 결과를 고객에게 메일로 알릴지 정해요. 콘솔의 **처리 결과 통지**예요. 약관을 배포하는 것과는 상관없어요.
+- `reconfirm`: 위 세 항목에 동의한 날부터 2년마다 고객에게 재확인 안내를 보낼지 정해요.
 - `with_send`: 발송이 꺼져 있을 때 발송도 함께 켤지 정해요.
 - `site`, `from`: 한 사이트의 약관 메일 보내는 주소를 정해요. `site_domain`이어도 인증한 도메인이 없으면 `noreply@term.quiry.me`로 나가요. 요금제와는 상관없고 토큰에 그 사이트의 `site.settings.read` 권한이 있어야 해요. 없는 사이트나 권한 밖 사이트는 `site_not_found`로 거절해요.
 

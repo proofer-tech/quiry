@@ -30,7 +30,7 @@ function q(table: string) {
   const run = () => { let r = (T[table] ?? []).filter((x) => f.every((g) => g(x))); if (ord) r = [...r].sort((a, b) => String(a[ord!]).localeCompare(String(b[ord!]))); return r.slice(0, lim); };
   const b: any = {
     select: (_c?: string, o?: any) => { head = !!o?.head; return b; }, order: (c: string) => { ord = c; return b; }, limit: (n: number) => { lim = Number.isFinite(n) ? n : Infinity; return b; },
-    eq: (k: string, v: any) => { f.push((r) => r[k] === v); return b; }, in: (k: string, v: any[]) => { f.push((r) => v.includes(r[k])); return b; },
+    eq: (k: string, v: any) => { f.push((r) => r[k] === v); return b; }, in: (k: string, v: any[]) => { f.push((r) => v.map(String).includes(String(r[k]))); return b; },
     gte: (k: string, v: any) => { f.push((r) => String(r[k]) >= String(v)); return b; }, is: (k: string, v: any) => { f.push((r) => (r[k] ?? null) === v); return b; },
     not: (k: string, _o: string, v: any) => { f.push((r) => (k.includes("->") ? true : (r[k] ?? null) !== v)); return b; },
     or: () => b, update: (p: Row) => { upd = p; return b; },
@@ -50,6 +50,7 @@ const rpc = async (fn: string, a: Row) => {
     groupAdds.push({ key: a.p_key, ws: a.p_ws, send: s.id });
     return { send_id: s.id, created: true, added: a.p_items.length };
   }
+  if (fn === "cmd_consent_notice_many") { T.consent_notices.push(...a.p_rows.map((r: Row) => ({ ...r, workspace_id: a.p_ws }))); return a.p_rows.length; }
   if (fn === "cmd_send_begin" || fn === "cmd_send_claim") return true;
   if (fn === "credit_short" || fn === "consume_credit") return 0;
   if (fn === "cmd_send_mark") { const r = T.send_recipients.find((x) => x.id === a.p_recipient); if (r) r.status = a.p_status; return null; }
@@ -58,7 +59,7 @@ const rpc = async (fn: string, a: Row) => {
 const sendRec = q("send_recipients");
 const origFrom = q;
 const dbPath = require.resolve("../src/lib/db"); require("../src/lib/db");
-require.cache[dbPath]!.exports = { db: () => ({ from: (t: string) => { const b = origFrom(t); if (t === "send_recipients") { const sel = b.select; b.select = (c: string, o: any) => { sel(c, o); return b; }; } return b; }, rpc: async (fn: string, a: Row) => ({ data: await rpc(fn, a), error: null }) }), must: (r: any) => r.data, rpc, readIn: async (ids: any[], make: (p: any[]) => any) => (await make(ids)).data };
+require.cache[dbPath]!.exports = { db: () => ({ from: (t: string) => { const b = origFrom(t); if (t === "send_recipients") { const sel = b.select; b.select = (c: string, o: any) => { sel(c, o); return b; }; } return b; }, rpc: async (fn: string, a: Row) => ({ data: await rpc(fn, a), error: null }) }), must: (r: any) => r.data, rpc, readIn: async (ids: any[], make: (p: any[]) => any) => (await make(ids)).data, readAll: async (make: () => any) => (await make()).data };
 const { runResultNotices, noticeWorkspace } = require("../src/lib/consent-result-job");
 const { reconfirmDaily } = require("../src/lib/consent-reconfirm-job");
 const { dispatchSend, termTenant } = require("../src/lib/send-data");

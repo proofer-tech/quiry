@@ -109,8 +109,8 @@ Imported consent keeps the file name, where it was collected and the column used
 
 If you published without notifying, you can still notify later, as long as the effective date hasn't passed. A version past its effective date and an unpublished draft can't take a notice.
 
-- **When it goes out**: 10:00 a.m. Korea time, 7 days before the effective date, or 30 days before if the change is unfavorable to customers. Sending earlier than that is fine. If you set the time yourself with `now` or a date, it has to fall between now and that rule time.
-- **Who gets it**: one email for each customer who agreed and has an email address. Customers without an email are skipped.
+- **When it goes out**: 10:00 a.m. Korea time, 8 days before the effective date, or 31 days before if the change is unfavorable to customers. This is one day ahead of the last day you can still notify (7 days, or 30 for unfavorable changes). If that time has passed, it goes out right away. Notices already scheduled or sent keep their time. If you set the time yourself with `now` or a date, it has to fall between now and that rule time.
+- **Who gets it**: one email for each customer who agreed and has an email address. Customers without an email address or whose address bounced are skipped. A notice for a terms item also reaches customers who turned on **Stop all email**; a notice for an ad-consent item does not.
 - **Once only**: a version takes one notice. Attaching a second one returns a `notice_exists` error. The body, effective date and version stay as they are.
 
 ### Notify when you publish
@@ -149,9 +149,20 @@ The message is stored together with the notice record.
 |---|---|---|
 | Which items | Personal data collection and use, terms of service, items you created | Marketing email, marketing SMS, night-time ads |
 | What the email has | Your message, effective date, reason for the change, changed clauses with the text that differs, links to the full new terms and a comparison, a contact for objections | A note that the consent text changed and a link to withdraw consent |
-| Deemed consent | "If you do not object by the effective date, you are deemed to have agreed to the changed terms." | None |
+| Deemed consent | "If you do not object by the effective date, you are deemed to have agreed to the changed terms." Not included for the personal data consent item | None |
+
+For the **personal data collection and use** (`privacy`) item, the change needs new consent from each customer. The email says the change applies only if they consent again, and that what they agreed to before stays in effect otherwise. A notice alone does not apply the change, so collect consent to the new text in your sign-up form or service.
 
 For a terms item, the contact for objections is the **Reply-to address** of the sender of that notice, or the sending address if there is no reply address. When the sending address is `noreply@term.quiry.me`, which can't receive replies, the **Contact** in the footer is used first, and that address appears only if there is no contact either.
+
+### Result notices and 2-year reconfirmation
+
+These apply to marketing email (`marketing_email`), marketing SMS (`marketing_sms`) and night-time ad (`night_ad`) consents. Turn them on with Business+ or the term app pack. Text sending is not available yet, so all three are handled by email.
+
+- **Result notice**: sent when a consent or withdrawal is recorded. Several items from one customer go in one email. It also reaches customers who turned on **Stop all email**, including those who withdrew with the unsubscribe link.
+- **Reconfirmation**: sent every 2 years from the consent date (year 2, 4, 6 and so on). Consenting again restarts the count. An imported consent that is already more than 2 years old is not sent right away; it starts at the next due date. Customers who turned on **Stop all email** don't get it.
+- The unsubscribe link in these two emails withdraws marketing email consent and any marketing SMS or night-time ad consent listed in that email.
+- **Customers who could not be reached**: choose **Needs reconfirmation** in the consent filter of the customer list to find customers without an email address or whose mail failed, and tell them yourself.
 
 ### Who the automatic terms emails come from
 

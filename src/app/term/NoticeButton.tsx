@@ -10,13 +10,13 @@ type Txt = Record<"btn" | "title" | "unf" | "when" | "rule" | "now" | "at" | "go
 const KST = 9 * 3600_000;
 const toLocal = (d: Date) => new Date(d.getTime() + KST).toISOString().slice(0, 16);
 
-export default function NoticeButton({ ws, textId, effectiveOn, lang, T, E, P, hint, ph, Y }: { ws: string; textId: string; effectiveOn: string; lang: string; T: Txt; E: Record<string, string>; P: PvT; hint: string; ph: string; Y?: WhyT }) {
+export default function NoticeButton({ ws, textId, effectiveOn, lang, T, E, P, hint, ph, Y, note }: { ws: string; textId: string; effectiveOn: string; lang: string; T: Txt; E: Record<string, string>; P: PvT; hint: string; ph: string; Y?: WhyT; note?: string }) {
   const dlg = useRef<HTMLDialogElement>(null);
   const [unf, setUnf] = useState(false), [msg, setMsg] = useState(""), [when, setWhen] = useState<"rule" | "now" | "at">("rule"), [at, setAt] = useState("");
   const [why, setWhy] = useState({ code: "", text: "" });
   const [err, setErr] = useState<string | null>(null), [busy, run] = useTransition();
   const now = new Date(), sch = noticeSchedule(effectiveOn, unf, now), unfOff = !noticeSchedule(effectiveOn, true, now).ok;
-  const w = when; // 시행일 7일 전이 지난 판에는 버튼을 열지 않고, 30일 전이 지났으면 불리한 변경을 고를 수 없다
+  const w = when; // 시행일 7일 전 날짜가 지난 판에는 버튼을 열지 않고, 30일 전 날짜가 지났으면 불리한 변경을 고를 수 없다
   const fmt = (d: Date) => new Intl.DateTimeFormat(lang === "en" ? "en-US" : "ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", weekday: "short", hour: "numeric", minute: "2-digit" }).format(d);
   const sendAt = w === "now" ? "now" : w === "at" && at ? new Date(`${at}:00+09:00`).toISOString() : undefined;
   const ok = !busy && (w !== "at" || !!at) && (why.code !== "custom" || !!why.text.trim());
@@ -27,6 +27,7 @@ export default function NoticeButton({ ws, textId, effectiveOn, lang, T, E, P, h
         <form onSubmit={(e) => { e.preventDefault(); if (!ok) return; run(async () => { const r = await noticeTextAction(ws, textId, { unfavorable: unf, sendAt, message: msg, reason: why.code, reasonText: reasonInput(why).text }); if (r.ok) { setErr(null); dlg.current?.close(); } else setErr((E[`err.${r.error === "too_close" ? "late" : r.error}`] ?? E["err.fail"]).replaceAll("{latest}", "latest" in r ? r.latest : "")); }); }}>
           <div className="td-mh"><h2 id={`td-ex-${textId}`}>{T.title}</h2></div>
           <div className="td-mb">
+            {note && <p className="td-err">{note}</p>}
             <label className="td-agree" style={{ background: "transparent", padding: 0 }}><input type="checkbox" checked={unf} disabled={unfOff} onChange={(e) => setUnf(e.target.checked)} /><span>{T.unf}{unfOff && <> <span className="sd-muted">{T.unfOff}</span></>}</span></label>
             <div className="td-f" role="radiogroup" aria-label={T.when}><span>{T.when}</span>
               <div className="td-ex-when">

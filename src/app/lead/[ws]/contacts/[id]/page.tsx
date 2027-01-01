@@ -1,3 +1,6 @@
+import { consentDue, type Due } from "@/lib/consent-due";
+import { dueOn } from "@/lib/consent-reconfirm";
+import { AD_KEYS } from "@/lib/consent-items-keys";
 import Link from "next/link";
 import { baseUrl } from "@/lib/base-url";
 import { fmtPhone } from "@/lib/identity";
@@ -35,7 +38,6 @@ export const dynamic = "force-dynamic";
 
 const STATUS: Record<string, string> = { open: "console.common.status.open", snoozed: "console.common.status.snoozed", closed: "console.common.status.closed" };
 const TABS = [["overview", "console.contactDetail.tab.overview"], ["activity", "console.contactDetail.tab.activity"], ["consent", "console.consent.tab"]] as const;
-const AD_KEYS = ["marketing_email", "marketing_sms", "night_ad"];
 const ACT_ICON: Record<Activity["kind"], React.ComponentProps<typeof Icon>["name"]> = {
   start: "message", reply: "message", notice: "mail", status: "check", assign: "user", identity: "user", merge: "user", edit: "pencil", tag: "pencil", field: "pencil", link: "chain", form: "file",
 };
@@ -160,6 +162,7 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
 
   const cs = tab === "consent" ? await contactConsent(ctx.workspace.id, contact.id) : null;
   if (cs) await logConsentView(ctx, contact.id);
+  const pending = cs ? await consentDue(ctx.workspace.id, cs.items.map((i) => i.id), { contactId: contact.id }) : new Map<string, Due>();
   const ConsentTab = () => {
     if (!cs) return null;
     const C = (k: string, v?: Record<string, string>) => t(L, `console.consent.${k}`, v);
@@ -167,9 +170,11 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
     const byKey = (sid: string, k: string) => cs.items.find((i) => i.widget_id === sid && i.template_key === k);
     const stOf = (sid: string, k: string) => { const it = byKey(sid, k); return it ? cs.status.get(it.id) : undefined; };
     const chip = (on: boolean | undefined, due?: boolean) => due && on ? <span className="q-chip dot danger">{C("reconfirm")}</span> : <span className={`q-chip dot ${on ? "success" : "danger"}`}>{C(on ? "on" : "off")}</span>;
-    // 재확인은 처음 동의한 날 기준 2년마다다. 안내 발송 기록과 반송 상태는 저장하지 않아 날짜만 본다
-    const nextOf = (iso?: string) => { if (!iso) return null; const d = new Date(iso); d.setFullYear(d.getFullYear() + 2); return d; };
+    // 재확인은 지금 동의한 날 기준 2년마다다. 안내가 안 나간 기한은 pending 이 알려 준다
+    const dueOf = (itemId?: string) => pending.get(`${contact.id}:${itemId}`)?.reconfirm;
+    const dayOf = (ymd: string) => fmtShort(`${ymd}T00:00:00+09:00`, L);
     const dateOf = (iso?: string) => (iso ? fmtShort(iso, L) : C("none"));
+    const unsent = cs.items.filter((i) => pending.get(`${contact.id}:${i.id}`)?.result);
     // 사이트별로 묶는다: 고객이 속한 사이트 + 동의 기록이 있는 사이트(없으면 항목이 있는 모든 사이트)
     const withRec = new Set(cs.items.filter((i) => cs.status.has(i.id)).map((i) => i.widget_id));
     const known = new Set(ov.sites.map((s) => s.id));
@@ -185,10 +190,11 @@ export default async function ContactPage({ params, searchParams }: { params: Pr
       </span></div>
       <div className="q-table-wrap"><table className="q-table">
         <thead><tr>{["site", "channel", "ad", "night", "first", "next"].map((k) => <th key={k}>{C(`col.${k}`)}</th>)}</tr></thead>
-        <tbody>{sites.flatMap((s) => (["mail", "sms"] as const).map((ch) => { const ad = stOf(s.id, ch === "mail" ? "marketing_email" : "marketing_sms"); const it = byKey(s.id, ch === "mail" ? "marketing_email" : "marketing_sms"); const night = stOf(s.id, "night_ad")?.status === "granted"; const nx = nextOf(it ? cs.first.get(it.id) : undefined); const due = !!nx && nx.getTime() < Date.now();
+        <tbody>{sites.flatMap((s) => (["mail", "sms"] as const).map((ch) => { const ad = stOf(s.id, ch === "mail" ? "marketing_email" : "marketing_sms"); const it = byKey(s.id, ch === "mail" ? "marketing_email" : "marketing_sms"); const night = stOf(s.id, "night_ad")?.status === "granted"; const cur = it ? cs.status.get(it.id) : undefined; const p = dueOf(it?.id); const nx = p?.on ?? (cur?.status === "granted" ? dueOn(new Date(cur.at), new Date()) : null);
           const on = ad?.status === "granted"; const dash = <td className="q-none">{C("none")}</td>; // 동의가 없는 줄은 야간, 처음 동의, 다음 재확인이 '-' 로 흐리게 보인다(시안 LeadConsent)
-          return <tr key={`${s.id}${ch}`}><td><b><span className="q-site"><SiteIcon src={s.favicon} name={s.name} />{s.name}</span></b></td><td>{C(`ch.${ch}`)}</td><td>{chip(on, due)}</td>{on ? <><td>{chip(night)}</td><td className="num">{dateOf(it ? cs.first.get(it.id) : undefined)}</td><td className="num">{nx ? (due ? C("passed", { date: fmtShort(nx.toISOString(), L) }) : fmtShort(nx.toISOString(), L)) : C("none")}</td></> : <>{dash}{dash}{dash}</>}</tr>; }))}</tbody>
+          return <tr key={`${s.id}${ch}`}><td><b><span className="q-site"><SiteIcon src={s.favicon} name={s.name} />{s.name}</span></b></td><td>{C(`ch.${ch}`)}</td><td>{chip(on, !!p)}</td>{on ? <><td>{chip(night, !!dueOf(byKey(s.id, "night_ad")?.id))}</td><td className="num">{dateOf(it ? cs.first.get(it.id) : undefined)}</td><td className="num">{nx ? (p?.state === "overdue" ? C("passed", { date: dayOf(nx) }) : dayOf(nx)) : C("none")}</td></> : <>{dash}{dash}{dash}</>}</tr>; }))}</tbody>
       </table></div>
+      {unsent.length > 0 && <p className="q-muted">{C("unsent", { items: unsent.map((i) => (i.site ? `${i.name} · ${i.site}` : i.name)).join(", "), date: dayOf(unsent.map((i) => pending.get(`${contact.id}:${i.id}`)!.result!.by).sort()[0]) })}</p>}
       <p className="q-muted">{C("adNote")}</p>
       <h2 className="q-cd-h2 mt">{C("others")}</h2>
       <div className="q-table-wrap"><table className="q-table">

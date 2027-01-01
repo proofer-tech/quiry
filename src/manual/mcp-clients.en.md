@@ -198,14 +198,14 @@ To add one sentence about why the terms change, pass `reason`. It is one of `fea
 For a version published without a notice, attach one later with `notify_consent_text`. It works only before the effective date and only once per version. If the version already has a notice you get a `notice_exists` error. If you later published another version with the same effective date, the old one can't take a notice. The error names the latest version, as in `text_superseded: 20270131-2`, so find that version's `id` in the `versions` returned by `get_consent_item` and call the tool again with it as `text_id`.
 
 - `text_id`: the id of the published text.
-- `unfavorable`: `true` if the change is unfavorable to customers. The send date is then counted 30 days before the effective date.
-- `send_at`: `now` or an ISO time. If empty, it is 10:00 a.m. Korea time, 7 days before the effective date (30 days for an unfavorable change). A later time than that gives a `notify_too_close` error. A time in the past sends now.
+- `unfavorable`: `true` if the change is unfavorable to customers. The send date is then counted 31 days before the effective date (the last day you can still notify is 30 days before).
+- `send_at`: `now` or an ISO time. If empty, it is 10:00 a.m. Korea time, 8 days before the effective date (31 days for an unfavorable change), or now if that time has passed. A later time than that gives a `notify_too_close` error. A time in the past sends now.
 - `message`: the customer message, in the same format as `notice_message`.
 - `reason`, `reason_text`: why the terms change, with the same values as at publish. You can also give them here for a version that is already published.
 
 Before sending, check the email with `preview_consent_notice`. Pass `text_id`, `unfavorable`, `message`, `reason` and `reason_text`, and it returns the subject, body, sender and the number of recipients. It saves nothing and sends nothing. It needs only the `term.read` permission. If you leave `message` empty, it uses the stored message.
 
-The email wording differs between terms items (personal data, terms of service, items you created) and ad-consent items (marketing email, marketing SMS, night-time ads). A terms item email has the effective date, the reason for the change (if you set one), the titles of the changed clauses, a link to the full new terms, a sentence saying that no objection by the effective date counts as agreement, and a contact for objections. The sentence about withdrawing consent is only in the ad-consent items' email.
+The email wording differs between terms items (personal data, terms of service, items you created) and ad-consent items (marketing email, marketing SMS, night-time ads). A terms item email has the effective date, the reason for the change (if you set one), the titles of the changed clauses, a link to the full new terms, a sentence saying that no objection by the effective date counts as agreement, and a contact for objections. For the personal data (`privacy`) item that sentence is replaced by one saying the change applies only with new consent, and the results of `publish_consent_text`, `notify_consent_text` and `preview_consent_notice` carry `reconsent_required`. The sentence about withdrawing consent is only in the ad-consent items' email.
 
 > Publishing cannot be undone. Published text cannot be edited, so to change it, create a new draft and publish again.
 
@@ -233,8 +233,8 @@ Settings for consent result notices, reconfirmation, the quiry mark and the send
 In `update_term_notice`, `show_quiry`, `auto_notice`, `reconfirm` and `with_send` are `true` or `false`. To change the sender address, pass `site` (site key) and `from` (`site_domain` or `term`) together, one site at a time. Pass at least one of `show_quiry`, `auto_notice`, `reconfirm`, or `site` with `from`; only the values you pass change. A change adds one `workspace.settings_updated` entry to `list_events`.
 
 - `show_quiry`: whether the terms screen shows the quiry mark. Turning it off needs Business+ or the term app pack.
-- `auto_notice`: whether to email a customer the result when they agree to marketing email (`marketing_email`) or withdraw that consent. In the console this is **Result notice**. It has nothing to do with publishing terms.
-- `reconfirm`: whether to send a reconfirmation notice to customers reaching two years since they agreed to marketing email.
+- `auto_notice`: whether to email a customer the result when they agree to or withdraw marketing email (`marketing_email`), marketing SMS (`marketing_sms`) or night-time ad (`night_ad`) consent. In the console this is **Result notice**. It has nothing to do with publishing terms.
+- `reconfirm`: whether to send a reconfirmation notice every two years from the date a customer agreed to any of those three items.
 - `with_send`: whether to turn sending on too when it is off.
 - `site`, `from`: Set the sender address of terms emails for one site. Even with `site_domain`, mail goes out from `noreply@term.quiry.me` if there is no verified domain. It works on any plan and the token needs `site.settings.read` for that site. An unknown site or one out of reach is refused with `site_not_found`.
 

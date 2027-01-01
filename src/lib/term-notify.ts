@@ -2,6 +2,7 @@ import "server-only";
 import { termBaseUrl, sendBaseUrl } from "./base-url";
 import { randomId } from "./link-data";
 import { t, type Locale } from "./i18n";
+import { AD_KEYS } from "./consent-items-keys";
 import { isHttpsUrl, type Block, type Run } from "./send-blocks";
 import { db, must } from "./db";
 import { getItem } from "./consent-items";
@@ -14,7 +15,7 @@ export { noticeSchedule, noticeDays };
 
 const ymd = (d: string) => { const [y, m, dd] = d.split("-"); return `${y}. ${+m}. ${+dd}`; };
 // 광고 수신 동의 항목(template_key)만 철회 링크가 붙는 기존 문구를 쓰고, 나머지(privacy, null)는 약관 항목이다
-export const AD_KEYS = ["marketing_email", "marketing_sms", "night_ad"];
+export { AD_KEYS };
 export const NOTICE_MAX = 3000;
 export const CHANGE_LIST_MAX = 10; // 신설, 변경, 삭제마다 메일에 싣는 제목 수. 넘으면 비교 보기로 잇는다
 export const CHANGE_TEXT_MAX = 160; // 조항마다 메일에 싣는 기존 글과 바뀐 글의 길이. 넘으면 자르고 나머지는 비교 보기에서 본다
@@ -77,7 +78,7 @@ function clauseRuns(k: keyof ClauseChanges, title: string, x: ClauseText | undef
 }
 
 // 알림 메일 한 통(시안 미리보기 문구). 광고 수신 동의 항목은 제목, 시행일, 비교 보기 링크, 수신 동의 철회 링크.
-// 약관 항목은 제목, 시행일 문장, 시행일과 이유와 문의 요약, 안내문(있으면), 바뀐 조항(신설, 변경, 삭제)과 달라진 글, 전문 버튼, 비교 보기 링크, 동의 간주 문장, 거부 연락처
+// 약관 항목은 제목, 시행일 문장, 시행일과 이유와 문의 요약, 안내문(있으면), 바뀐 조항(신설, 변경, 삭제)과 달라진 글, 전문 버튼, 비교 보기 링크, 동의 간주 문장, 거부 연락처(개인정보 수집, 이용 동의 항목은 간주 문장 대신 새로 동의해야 적용된다는 문장)
 export function changeNoticeMail(c: NoticeCtx, L: Locale = "ko"): { subject: string; blocks: Block[] } {
   const v = { site: c.site, item: c.itemName, on: ymd(c.effectiveOn) };
   const subject = t(L, "term.nt.mail.subject", v);
@@ -105,9 +106,16 @@ export function changeNoticeMail(c: NoticeCtx, L: Locale = "ko"): { subject: str
     ...changeBlocks(c, L),
     ...(c.fullUrl ? [{ type: "btn" as const, label: t(L, "term.nt.mail.t.full"), url: c.fullUrl }] : []),
     ...(c.compareUrl ? [{ type: "p" as const, runs: [{ text: t(L, "term.nt.mail.t.cmpl"), href: c.compareUrl }] }] : []),
-    { type: "h2", runs: [{ text: t(L, "term.nt.mail.t.no") }] },
-    { type: "p", runs: [{ text: t(L, "term.nt.mail.t.deemed") }] },
-    { type: "p", runs: [{ text: t(L, "term.nt.mail.t.contact", { contact: c.contact ?? "" }) }] },
+    // 개인정보 수집, 이용 동의는 거부하지 않았다고 동의로 보지 않는다(개인정보 보호법 제15조 제2항)
+    ...(c.templateKey === "privacy" ? [
+      { type: "h2" as const, runs: [{ text: t(L, "term.nt.mail.t.privacy.h") }] },
+      { type: "p" as const, runs: [{ text: t(L, "term.nt.mail.t.privacy.a") }] },
+      { type: "p" as const, runs: [{ text: t(L, "term.nt.mail.t.privacy.contact", { contact: c.contact ?? "" }) }] },
+    ] : [
+      { type: "h2" as const, runs: [{ text: t(L, "term.nt.mail.t.no") }] },
+      { type: "p" as const, runs: [{ text: t(L, "term.nt.mail.t.deemed") }] },
+      { type: "p" as const, runs: [{ text: t(L, "term.nt.mail.t.contact", { contact: c.contact ?? "" }) }] },
+    ]),
   ] };
 }
 

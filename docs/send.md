@@ -95,8 +95,16 @@
 
 ## 9. 처리 결과 자동 통지(티켓 ba7797f2, 요구 d946f88f)
 - 작업은 `/api/cron/consent-notice`(10분마다)가 `src/lib/consent-result-job.ts` 를 불러 돌린다. 규칙(보낼 시점, 게이트)은 `src/lib/consent-result-notice.ts` 에 있고 `scripts/test-consent-result-notice.ts` 가 고정한다.
-- 대상은 메일 광고 수신 동의 항목(marketing_email)의 granted, withdrawn 이벤트다. 문구가 메일 광고 수신 동의 기준이라 SMS 와 야간 광고 항목은 이 통지에 넣지 않았다.
+- 대상은 광고 수신 동의 항목(marketing_email, marketing_sms, night_ad)의 granted, withdrawn 이벤트다(f16bca3c). 문자 발송 전이라 셋 다 메일로 알리고, 한 고객의 여러 항목은 한 통에 모은다. 하루 1통 상한 때문에 미룬 것이 12일을 넘기면 상한을 보지 않는다. 철회만이면 철회용 본문, 섞이면 둘 다 처리했다는 본문을 쓴다.
 - 보낼 시점은 term-settings 의 result_when 이다. 바로(now)는 기록된 때고, 7일 안(d7)은 기록한 뒤 7일이 지난 때다. 자동 통지를 켠 시각보다 앞선 이벤트와 30일이 넘게 지난 이벤트는 보내지 않는다. 가져온 이벤트(payload `imported: true`)와 되돌린 이벤트는 대상이 아니고, 다른 동의의 통지를 밀거나 빼지도 않는다.
 - Partner 이고 자동 통지가 켜져 있고 발송이 켜져 있을 때만 보낸다(needs_send 규칙).
 - 시스템 템플릿 consent_result 를 채워 그룹 발송(result, ISO 주)에 받는 사람으로 더하고, 안내 기록(consent_notices, kind result, cycle_key e<이벤트 id>)을 남긴다. 받는 사람 id 는 이벤트 id 를 서버 비밀로 HMAC 한 값이라 같은 이벤트를 다시 더해도 한 줄이고, 기록 고유 키가 두 번째 기록을 거절한다.
-- 메일 주소가 없는 고객은 건너뛴다. 수신 거부한 고객에게도 처리 결과는 알린다(법정 통지).
+- 메일 주소가 없는 고객은 건너뛴다. 고객 목록 동의 필터의 "재확인 필요"에 나온다(`src/lib/consent-due.ts`). 수신 거부한 고객에게도 처리 결과는 알린다(법정 통지). 약관 항목(광고 수신 동의가 아닌 항목)의 변경 고지도 같다.
+- 재확인은 지금 동의한 날부터 2년마다다(2년, 4년, 6년). 2월 29일 동의는 매번 원래 날짜에서 계산한다. 재확인과 처리 결과 메일의 수신 거부 링크는 그 메일에 실린 광고 문자, 야간 광고 동의도 철회한다(`cmd_send_unsub`).
+- 마이그레이션 `20270102100000_consent_legal_notices.sql` 은 코드보다 먼저 적용한다.
+
+## 10. 발송 정지 확인(f16bca3c)
+
+- `/api/cron/send-watch`(10분마다)가 `send_watch` 로 DB 를 직접 읽는다. 작업 큐에서 30분 넘게 처리되지 않은 메시지, 예약 시각을 30분 넘긴 약관 메일, 고지를 걸었는데 만들어지지 않은 발송을 찾는다.
+- 알림은 큐와 worker 를 거치지 않는다. 결제 지급 실패 알림과 같은 운영 워크스페이스(`OPERATOR_WORKSPACE_SLUG`, 기본 proofer)의 소유자 메일과 운영자 웹훅으로 바로 보낸다. 같은 문제는 24시간에 한 번만 알린다(`ops_alerts`).
+- Vercel cron 자체가 멈추면 이 확인도 멈춘다. SES 가 멈추면 웹훅만 남는다.
