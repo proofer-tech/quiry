@@ -157,6 +157,8 @@ For a terms item, the contact for objections is the **Reply-to address** of the 
 
 Terms and consent sends three emails by itself: the notice of a change to the terms, the notice of how a consent or withdrawal was handled, and the reconfirmation sent every two years. The sender name, the reply address and the footer at the bottom come from the sender linked to the site the item belongs to. The top of the email shows the site icon, or the workspace logo if the site has none (an SVG logo is left out). How to fill in the fields is in [Send an email and check the results](/docs/send-newsletter).
 
+If the linked sender's domain is no longer verified, the values depend on the address the email goes out from (see below). From the workspace's default sending domain, the sender name, reply address and footer are the workspace's shared values, not the linked sender's. From `noreply@term.quiry.me`, they are the linked sender's.
+
 You may leave **Reply-to address**, **Company name**, **Address** or **Contact** empty. An empty field takes the workspace's shared value, which is what you entered for the sender you created first. If you have two or more sites, though, shared values are not borrowed on a site in either of these two cases.
 
 - The sender you created first is linked only to other sites.
@@ -195,7 +197,7 @@ You can send terms emails even if you haven't verified a mail domain. The addres
 | Yes | `noreply@term.quiry.me` | `noreply@term.quiry.me` |
 | No | Either | `noreply@term.quiry.me` |
 
-The verified domain here is the domain of the sender linked to the site. If no sender is linked, or that sender's domain isn't verified, the workspace's default sending domain is used. It is the domain of the earliest-created sender with a verified domain. It is not used either if that sender is linked only to other sites, or if the site falls under one of the two cases above. When mail goes out from `noreply@term.quiry.me`, the sender name, reply address and footer stay the same. A temporary workspace that isn't connected to an account can't use this address.
+The verified domain here is the domain of the sender linked to the site. If no sender is linked, or that sender's domain isn't verified, the workspace's default sending domain is used. It is the domain of the earliest-created sender with a verified domain. It is not used either if that sender is linked only to other sites, or if the site falls under one of the two cases above. When mail goes out from `noreply@term.quiry.me`, the linked sender's name, reply address and footer are used even if their domain is no longer verified. A temporary workspace that isn't connected to an account can't use this address.
 
 Change the address in the console.
 
