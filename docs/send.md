@@ -35,9 +35,10 @@
 ## 3. 운영 설정(사람이 한다)
 
 - DNS: `send.quiry.me` CNAME 을 Vercel 로. Vercel 도메인에 `send.quiry.me` 추가.
-- 발송은 Amazon SES(서울 리전)다. 고객사 워크스페이스마다 tenant(`ws-<id>`)가 있고 시스템 메일(로그인 링크, 초대, 문의 알림)은 tenant `quiry-system`(`SES_SYSTEM_TENANT`)으로 나간다. 환경변수는 `SES_REGION`, `SES_ROLE_ARN`, `SES_CONFIGURATION_SET`, `SES_EVENTS_TOPIC_ARN`, `SES_FROM_DOMAIN`.
+- 발송은 Amazon SES(서울 리전)다. 고객사 워크스페이스마다 tenant(`ws-<id>`)가 있고 시스템 메일(로그인 링크, 초대, 문의 알림)은 tenant `quiry-system`(`SES_SYSTEM_TENANT`)으로 나간다. 문의 메일(고객 답변 알림, 위젯 확인 코드, 멤버에게 가는 새 문의와 새 메시지 알림)의 보내는 주소는 `noreply@chat.quiry.me`, 로그인, 초대, 요금, 사용량 메일은 `noreply@send.quiry.me` 다. 주소 상수는 `src/lib/mail-addr.ts` 에 있다. 환경변수는 `SES_REGION`, `SES_ROLE_ARN`, `SES_CONFIGURATION_SET`, `SES_EVENTS_TOPIC_ARN`, `SES_FROM_DOMAIN`.
+- 서비스 메일 identity: `chat.quiry.me` 와 `term.quiry.me` 를 SES 에 만들고 DNS 로 인증한 뒤 `quiry-system` tenant 에 연결한다. 코드 배포보다 먼저 한다. 고객사 tenant 에는 `term.quiry.me` 만 코드가 연결한다(새 tenant 는 `enableSes`, 이미 있는 tenant 는 term 주소로 처음 보내기 전 `ensureTermTenant`).
 - SES 웹훅: SNS 토픽을 `https://send.quiry.me/api/send/ses-webhook` 에 구독시킨다(구독 확인은 라우트가 한다). 반송(Permanent)과 스팸 신고, 전달 완료가 발송 기록에 반영된다. tenant 정지와 재개 이벤트는 EventBridge 에서 같은 주소로 보내고 `SES_WEBHOOK_SECRET` 을 Authorization Bearer 로 맞춘다. tenant `quiry-system` 이벤트는 로그만 남긴다.
-- 보내는 주소는 고객사가 인증한 도메인(`send_domain`)의 주소다. 인증 전에는 보낼 수 없다(`send_domain_required`). 시험 발송만 `SES_FROM_DOMAIN`(없으면 `send.quiry.me`)을 쓴다. 약관 메일(그룹 발송)은 예외로 아래 8절의 term 주소 규칙을 따른다.
+- 보내는 주소는 고객사가 인증한 도메인(`send_domain`)의 주소다. 인증 전에는 보낼 수 없다(`send_domain_required`). 시험 발송은 `SES_FROM_DOMAIN`(없으면 `send.quiry.me`)을 쓴다. 약관 메일(그룹 발송)은 예외로 아래 8절의 term 주소 규칙을 따른다.
 - 시험 발송(`sendTest`)은 그 워크스페이스의 활성 멤버 주소에만 보내고, 화면과 MCP `send_test` 가 같은 규칙이다. 멤버가 아닌 주소가 하나라도 섞이면 아무에게도 보내지 않고 `not_member`(MCP 는 `send_not_member`)를 돌려준다. 사람 수 제한은 없고, 같은 주소에는 한 통만 보내며, 크레딧을 빼지 않는다.
 - 답장 주소는 워크스페이스의 답장 주소(보내는 사람 정보)만 쓴다. 답장을 받은 문의 대화로 잇는 수신 경로는 없다.
 

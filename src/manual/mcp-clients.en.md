@@ -188,21 +188,32 @@ The email wording differs between terms items (personal data, terms of service, 
 
 ## Read and change terms notice settings with MCP
 
-Settings for consent result notices, reconfirmation and the quiry mark are read with `get_term_notice` and changed with `update_term_notice`. Both tools need the `workspace.settings` permission on the token. Changing them needs the Business+ plan or the term app pack. The notice that your terms changed is not set here: use `notify` at publish, or `notify_consent_text`.
+Settings for consent result notices, reconfirmation, the quiry mark and the sender address of terms emails are read with `get_term_notice` and changed with `update_term_notice`. Both tools need the `workspace.settings` permission on the token. Changing anything but the sender address needs the Business+ plan or the term app pack. The notice that your terms changed is not set here: use `notify` at publish, or `notify_consent_text`.
 
 | Tool | What it does | Arguments |
 |---|---|---|
 | `get_term_notice` | Read the current settings | none |
-| `update_term_notice` | Change settings | `show_quiry`, `auto_notice`, `reconfirm`, `with_send` |
+| `update_term_notice` | Change settings | `show_quiry`, `auto_notice`, `reconfirm`, `with_send`, `site`, `from` |
 
 `get_term_notice` returns `plan`, `partner`, `show_quiry`, `auto_notice`, and `reconfirm`. `reconfirm` holds whether it is on (`on`), who turned it on (`by`), and when (`at`). Read the notice timing in `result_when` and the reconfirmation lead time in `reconfirm_lead_days`.
 
-All four values of `update_term_notice` are `true` or `false`. Pass at least one of the first three; only the values you pass change. A change adds one `workspace.settings_updated` entry to `list_events`.
+`sites` holds the sender address of terms emails for each site. Only sites the token can reach with `site.settings.read` are listed.
+
+| Field | Meaning |
+|---|---|
+| `site` | Site key |
+| `name` | Site name |
+| `from` | The saved choice: `site_domain` (the site's domain, default) or `term` (`noreply@term.quiry.me`) |
+| `address` | The address in use now, or `null` if there is none |
+| `site_domain_address` | The address used with the site domain, or `null` if there is no verified domain |
+
+In `update_term_notice`, `show_quiry`, `auto_notice`, `reconfirm` and `with_send` are `true` or `false`. To change the sender address, pass `site` (site key) and `from` (`site_domain` or `term`) together, one site at a time. Pass at least one of `show_quiry`, `auto_notice`, `reconfirm`, or `site` with `from`; only the values you pass change. A change adds one `workspace.settings_updated` entry to `list_events`.
 
 - `show_quiry`: whether the terms screen shows the quiry mark. Turning it off needs Business+ or the term app pack.
 - `auto_notice`: whether to email a customer the result when they agree to marketing email (`marketing_email`) or withdraw that consent. In the console this is **Result notice**. It has nothing to do with publishing terms.
 - `reconfirm`: whether to send a reconfirmation notice to customers reaching two years since they agreed to marketing email.
 - `with_send`: whether to turn sending on too when it is off.
+- `site`, `from`: Set the sender address of terms emails for one site. Even with `site_domain`, mail goes out from `noreply@term.quiry.me` if there is no verified domain. It works on any plan and the token needs `site.settings.read` for that site. An unknown site or one out of reach is refused with `site_not_found`.
 
 On Free, turning on auto notice or reconfirmation, or turning off the quiry mark, stops with a `partner_only` error and nothing changes. Reading works on Free too. If your plan allows it but sending is off, you get a `needs_send` error. Pass `with_send: true` along with it and sending is turned on and the settings are saved.
 

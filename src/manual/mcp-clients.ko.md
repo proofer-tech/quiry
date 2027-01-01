@@ -188,21 +188,32 @@ Free 한도를 넘으면 `{ "error": "over_limit", "after": 1001, "limit": 1000 
 
 ## MCP로 약관 통지 설정 읽고 바꾸기
 
-동의 처리 결과 통지, 재확인 안내, quiry 표시 설정은 `get_term_notice`로 읽고 `update_term_notice`로 바꿔요. 두 도구 모두 토큰에 `workspace.settings` 권한이 있어야 해요. 이 설정은 Business+ 요금제나 term 개별팩에서 바꿔요. 약관을 바꿨다고 알리는 고지는 여기가 아니라 배포할 때의 `notify`나 `notify_consent_text`로 정해요.
+동의 처리 결과 통지, 재확인 안내, quiry 표시, 약관 메일의 보내는 주소는 `get_term_notice`로 읽고 `update_term_notice`로 바꿔요. 두 도구 모두 토큰에 `workspace.settings` 권한이 있어야 해요. 보내는 주소를 뺀 나머지는 Business+ 요금제나 term 개별팩에서 바꿔요. 약관을 바꿨다고 알리는 고지는 여기가 아니라 배포할 때의 `notify`나 `notify_consent_text`로 정해요.
 
 | 도구 | 하는 일 | 넘기는 값 |
 |---|---|---|
 | `get_term_notice` | 현재 설정 읽기 | 없음 |
-| `update_term_notice` | 설정 바꾸기 | `show_quiry`, `auto_notice`, `reconfirm`, `with_send` |
+| `update_term_notice` | 설정 바꾸기 | `show_quiry`, `auto_notice`, `reconfirm`, `with_send`, `site`, `from` |
 
 `get_term_notice`는 `plan`, `partner`, `show_quiry`, `auto_notice`, `reconfirm`을 돌려줘요. `reconfirm`에는 켜짐 여부(`on`)와 켠 사람(`by`), 켠 시각(`at`)이 들어 있어요. 통지 시점은 `result_when`, 재확인 안내 기간은 `reconfirm_lead_days`로 읽어요.
 
-`update_term_notice`의 네 값은 모두 `true`나 `false`예요. 앞의 세 개 중 하나는 꼭 넘기고, 넘긴 항목만 바뀌어요. 바뀌면 `list_events`에 `workspace.settings_updated`가 한 줄 남아요.
+`sites`에는 사이트마다 약관 메일의 보내는 주소가 들어 있어요. 토큰에 `site.settings.read` 권한이 닿는 사이트만 나와요.
+
+| 값 | 뜻 |
+|---|---|
+| `site` | 사이트 키 |
+| `name` | 사이트 이름 |
+| `from` | 저장한 선택. `site_domain`(사이트 도메인, 기본) 또는 `term`(`noreply@term.quiry.me`) |
+| `address` | 지금 실제로 나가는 주소. 보낼 수 있는 주소가 없으면 `null` |
+| `site_domain_address` | 사이트 도메인을 골랐을 때 쓰는 주소. 인증한 도메인이 없으면 `null` |
+
+`update_term_notice`의 `show_quiry`, `auto_notice`, `reconfirm`, `with_send`는 `true`나 `false`예요. 보내는 주소는 `site`(사이트 키)와 `from`(`site_domain` 또는 `term`)을 함께 넘겨 사이트 하나씩 바꿔요. `show_quiry`, `auto_notice`, `reconfirm`, 또는 `site`와 `from` 가운데 하나는 꼭 넘겨야 하고, 넘긴 항목만 바뀌어요. 바뀌면 `list_events`에 `workspace.settings_updated`가 한 줄 남아요.
 
 - `show_quiry`: 약관 화면에 quiry 표시를 보일지 정해요. 끄려면 Business+나 term 개별팩이 필요해요.
 - `auto_notice`: 광고 메일 수신 동의(`marketing_email`)를 받거나 철회하면 그 처리 결과를 고객에게 메일로 알릴지 정해요. 콘솔의 **처리 결과 통지**예요. 약관을 배포하는 것과는 상관없어요.
 - `reconfirm`: 광고 메일 수신에 동의한 지 2년이 되는 고객에게 재확인 안내를 보낼지 정해요.
 - `with_send`: 발송이 꺼져 있을 때 발송도 함께 켤지 정해요.
+- `site`, `from`: 한 사이트의 약관 메일 보내는 주소를 정해요. `site_domain`이어도 인증한 도메인이 없으면 `noreply@term.quiry.me`로 나가요. 요금제와는 상관없고 토큰에 그 사이트의 `site.settings.read` 권한이 있어야 해요. 없는 사이트나 권한 밖 사이트는 `site_not_found`로 거절해요.
 
 Free에서 자동 통지, 재확인을 켜거나 quiry 표시를 끄면 `partner_only` 오류가 나고 아무것도 바뀌지 않아요. 읽기는 Free에서도 돼요. 요금제는 맞는데 발송이 꺼져 있으면 `needs_send` 오류가 나요. `with_send: true`를 함께 넘기면 발송도 켜지고 설정이 저장돼요.
 

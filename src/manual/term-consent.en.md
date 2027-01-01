@@ -151,13 +151,33 @@ The message is stored together with the notice record.
 | What the email has | Your message, effective date, reason for the change, changed clauses with the text that differs, links to the full new terms and a comparison, a contact for objections | A note that the consent text changed and a link to withdraw consent |
 | Deemed consent | "If you do not object by the effective date, you are deemed to have agreed to the changed terms." | None |
 
-For a terms item, the contact for objections is the **Reply-to address** of the sender of that notice, or the sending address if there is no reply address.
+For a terms item, the contact for objections is the **Reply-to address** of the sender of that notice, or the sending address if there is no reply address. When the sending address is `noreply@term.quiry.me`, which can't receive replies, the **Contact** in the footer is used first, and that address appears only if there is no contact either.
 
 ### Who the automatic terms emails come from
 
-Terms and consent sends three emails by itself: the notice of a change to the terms, the notice of how a consent or withdrawal was handled, and the reconfirmation sent every two years. All three go out under the name of the site the item belongs to. The sender name and address, the reply address and the footer at the bottom also come from the sender linked to that site. The top of the email shows the site icon, or the workspace logo if the site has none (an SVG logo is left out). To send with a different name and reply address per site, create a sender for each site under **Senders** in **settings** and link it. How to fill in the fields is in [Send an email and check the results](/docs/send-newsletter).
+Terms and consent sends three emails by itself: the notice of a change to the terms, the notice of how a consent or withdrawal was handled, and the reconfirmation sent every two years. All three go out under the name of the site the item belongs to. The sender name, the reply address and the footer at the bottom come from the sender linked to that site. The top of the email shows the site icon, or the workspace logo if the site has none (an SVG logo is left out). To send with a different name and reply address per site, create a sender for each site under **Senders** in **settings** and link it. How to fill in the fields is in [Send an email and check the results](/docs/send-newsletter).
 
 If you leave a sender's **Reply-to address**, **Company name**, **Address** or **Contact** empty, only that field uses the workspace's shared value. If no sender is linked to the site, the workspace's first sender is used.
+
+### Which address terms emails come from
+
+You can send terms emails even if you haven't verified a mail domain. The address is decided per site.
+
+| Verified domain | Your choice | Sent from |
+|---|---|---|
+| Yes | **Site domain** (default) | An address on your domain |
+| Yes | `noreply@term.quiry.me` | `noreply@term.quiry.me` |
+| No | Either | `noreply@term.quiry.me` |
+
+The verified domain here is the domain of the sender linked to the site, or the workspace's default sending domain if that one isn't available. When mail goes out from `noreply@term.quiry.me`, the sender name, reply address and footer stay the same. A temporary workspace that isn't connected to an account can't use this address.
+
+Change the address in the console.
+
+1. In **Settings**, under **Terms settings**, open **Auto notices and badge**.
+2. Find the site under **Sender address**. It also shows the address in use now (**Currently sent from**).
+3. Choose **Site domain** or `noreply@term.quiry.me`. Your choice is saved right away.
+
+To change the address you need permission to view that site's settings and to change workspace settings. It works on any plan. The choice applies to terms emails only. Mail you send from the same site with [Send](/docs/send-newsletter) keeps its address, and Send always needs a verified domain.
 
 ### Preview before you send
 

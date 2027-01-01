@@ -5,7 +5,7 @@ How to send a newsletter, an announcement or an ad email to your customers. The 
 ## Before you start
 
 1. Send opens at send.quiry.me. If you see a notice instead of the list, turn on quiry Send under **Integrations** in **settings**. While it is off, sending and test sends are refused.
-2. Email goes out from an address on your own verified domain. Connect a domain first.
+2. Email goes out from an address on your own verified domain. Connect a domain first. [Terms emails](/docs/term-consent) go out from a quiry address without one, but the mail you create here needs a verified domain.
 3. Fill in the sender details. Without company, address and contact you can't send. They are added to the bottom of every email.
 
 ### Give each sender its own reply address and footer
