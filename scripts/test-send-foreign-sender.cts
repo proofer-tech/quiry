@@ -109,6 +109,29 @@ const ALPHA = /알파|alpha/;
       ok(m.from === head(linked ? "알파사람" : "알파이름", "alpha@alpha.test") && m.replyTo === (linked ? "me@alpha.test" : "reply@alpha.test"), `${ws}/${widget}: ${kind} 는 그대로`);
     }
   }
+  // 맨 위 그림: 보내는 사람을 연결하지 않았고 남의 값도 아닌 사이트(n/nb)의 처리 결과, 재확인은 변경 고지와 같은 그림을 쓴다
+  const LOGO = "https://cdn.test/logo.png";
+  const nb = T.widgets.find((x) => x.id === "nb")!, nws = T.workspaces.find((x) => x.id === "n")!;
+  const wsAll = async () => Promise.all(KINDS.map((kind) => wsOfSend({ workspace_id: "n", group_kind: kind, widget_id: "nb" })));
+  // From, 답장 주소, 꼬리말은 그림이 없을 때(위에서 확인한 값)와 같아야 한다
+  const sendAll = async () => { const out: Row[] = []; for (const kind of KINDS) out.push((await send("n", kind, "nb"))!); return out; };
+  const plain = await sendAll();
+  const cut = (t: string) => t.replace(/\/u\/r\d+/g, ""); // 수신 거부 주소의 받는 사람 id 는 발송마다 다르다
+  ok(plain.every((m) => !m.html.includes("<img")), "n/nb: 아이콘과 로고가 없으면 <img 가 없다");
+  nws.theme = { logo: { light: "https://cdn.test/logo.svg" } };
+  ok((await sendAll()).every((m) => !m.html.includes("<img")), "n/nb: SVG 로고만 있으면 <img 가 없다");
+  for (const [label, icon, want] of [["워크스페이스 로고", null, LOGO], ["사이트 아이콘", "https://cdn.test/icon.png", "https://quiry.me/api/favicon/nb?s=96"]] as const) {
+    nws.theme = { logo: { light: LOGO } }; nb.favicon_url = icon;
+    const [change, ...rest] = await wsAll();
+    ok(change.logo === want && rest.every((w) => w.logo === want), `n/nb: ${label}는 처리 결과, 재확인도 변경 고지와 같다(${want})`);
+    const base = await loadSendWs("n");
+    ok(rest.every((w) => w.send_domain === base.send_domain && w.send_from_local === base.send_from_local && w.sender === base.sender), `n/nb: ${label}가 있어도 주소와 보내는 사람 값은 워크스페이스 그대로`);
+    const ms = await sendAll();
+    ok(ms.every((m, i) => m.html.includes(`<img src="${want}"`) && m.from === plain[i].from && m.replyTo === plain[i].replyTo && cut(m.text) === cut(plain[i].text)), `n/nb: ${label} 메일의 From, 보내는 이름, 답장 주소, 꼬리말은 그대로`);
+  }
+  for (const [widget, purpose] of [["nb", null], ["nb", "ad"]] as const) ok((await wsOfSend({ workspace_id: "n", group_kind: null, widget_id: widget, purpose })).logo === undefined, `n/nb: ${purpose ?? "일반"} 발송의 ws 에는 그림이 없다`);
+  nws.theme = null; nb.favicon_url = null;
+
   // 임시 워크스페이스는 term 주소를 쓸 수 없고 다른 주소로 폴백하지 않는다
   const tf = await noticeFromSite("t", "tb");
   const tw = await wsOfSend({ workspace_id: "t", group_kind: "result", widget_id: "tb" });

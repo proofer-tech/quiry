@@ -750,7 +750,7 @@ type RecRow = { id: string; contact_id: string | null; email: string; name: stri
 // 그룹 발송은 받는 사람마다 제목과 본문이 다를 수 있다. 개별 값이 없으면 발송 한 건의 값을 쓴다
 const mailOf = (s: SendRow, r: RecRow): SendRow => ({ ...s, subject: r.subject ?? s.subject, blocks: r.blocks ?? s.blocks });
 // 그룹 발송(약관 메일)은 그 사이트에 연결한 보내는 사람과 사이트의 주소 설정으로 나간다. 일반 발송과 광고 발송은 ws 그대로다.
-// 처리 결과와 재확인은 보내는 사람을 연결하지 않은 사이트면 주소만 바뀐다(로고는 덮지 않는다). 남의 값이면 전부 덮는다
+// 사이트가 있으면 세 메일 모두 withNoticeFrom 을 거친다: 맨 위 그림은 늘 덮고, 보내는 사람 값은 연결했거나 남의 값일 때만 덮는다
 export async function wsOfSend(s: Pick<SendRow, "workspace_id" | "group_kind" | "widget_id">): Promise<SendWs> {
   const ws = await loadSendWs(s.workspace_id);
   if (!s.group_kind) {
@@ -761,7 +761,7 @@ export async function wsOfSend(s: Pick<SendRow, "workspace_id" | "group_kind" | 
     return { ...ws, send_domain: p.domain, send_from_local: p.local, sender: { ...n.footer, reply_to: n.replyTo ?? undefined } };
   }
   const f = await noticeFromSite(s.workspace_id, s.widget_id ?? null);
-  if (s.widget_id && (s.group_kind === "change" || f.linked || f.foreign)) return withNoticeFrom(ws, f);
+  if (s.widget_id) return withNoticeFrom(ws, f);
   return f.term ? withTermFrom(ws) : f.domain ? ws : noFrom(ws);
 }
 // 약관 항목 화면의 처리 결과, 재확인 미리보기: 실제 발송과 같은 ws 로 From 을, 같은 names 로 제목과 표를 만든다. 보낼 주소가 없으면 address 는 null
