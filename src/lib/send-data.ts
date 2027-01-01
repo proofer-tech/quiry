@@ -77,11 +77,25 @@ async function foreignTo(wsId: string, widgetId: string): Promise<{ values: bool
   const values = !f.includes(widgetId) && (f.length > 0 || (v.length > 0 && !v.includes(widgetId)));
   return { values, address: values && !v.includes(widgetId) };
 }
-// 일반, 광고 발송: 고른 사이트에 연결한 보내는 사람이 없고 첫 보내는 사람의 값이 남의 값이면 보내지 않는다(term 주소로 바꾸지 않는다)
-async function senderMissing(s: Pick<SendRow, "workspace_id" | "group_kind" | "widget_id">): Promise<boolean> {
-  if (s.group_kind || !s.widget_id) return false;
+// 작성 화면에서 고른 보내는 사람: sends.widget_id 사이트에 연결한 사람이 첫 보내는 사람이 아닐 때만 돌려준다. 첫 사람(기본값)은 워크스페이스 값 그대로다
+async function pickedSender(s: Pick<SendRow, "workspace_id" | "group_kind" | "widget_id">): Promise<{ local: string; domain: string | null } | null> {
+  if (s.group_kind || !s.widget_id) return null;
+  const l = (must(await db().from("send_sender_sites").select("sender_id").eq("workspace_id", s.workspace_id).eq("widget_id", s.widget_id).limit(1)) as { sender_id: string }[])[0];
+  if (!l) return null;
+  const first = (must(await db().from("send_senders").select("id").eq("workspace_id", s.workspace_id).order("created_at", { ascending: true }).limit(1)) as { id: string }[])[0];
+  if (first?.id === l.sender_id) return null;
+  const x = must(await db().from("send_senders").select("local_part,domain_id").eq("workspace_id", s.workspace_id).eq("id", l.sender_id).maybeSingle()) as { local_part: string; domain_id: string } | null;
+  if (!x) return null;
+  const d = must(await db().from("send_mail_domains").select("domain").eq("workspace_id", s.workspace_id).eq("id", x.domain_id).eq("status", "verified").maybeSingle()) as { domain: string } | null;
+  return { local: x.local_part, domain: d?.domain ?? null };
+}
+// 일반, 광고 발송을 막는 이유. 고른 사람의 도메인 인증이 풀렸거나, 고른 사이트에 연결한 사람이 없고 첫 보내는 사람의 값이 남의 값이면 보내지 않는다(다른 주소나 term 주소로 바꾸지 않는다)
+async function senderBlock(s: Pick<SendRow, "workspace_id" | "group_kind" | "widget_id">): Promise<"sender_required" | "domain_required" | null> {
+  if (s.group_kind || !s.widget_id) return null;
   const linked = must(await db().from("send_sender_sites").select("sender_id").eq("workspace_id", s.workspace_id).eq("widget_id", s.widget_id).limit(1)) as unknown[];
-  return !linked.length && (await foreignTo(s.workspace_id, s.widget_id)).values;
+  if (!linked.length) return (await foreignTo(s.workspace_id, s.widget_id)).values ? "sender_required" : null;
+  const p = await pickedSender(s);
+  return p && !p.domain ? "domain_required" : null;
 }
 export async function noticeFromSite(wsId: string, widgetId: string | null): Promise<NoticeFrom> {
   const ws = await loadSendWs(wsId);
@@ -528,9 +542,12 @@ export async function sendTest(wsId: string, id: string, to: string[], L: Locale
   const s = await getSend(wsId, id);
   if (!s) throw new SendError("not_found");
   if (s.import_id) throw new SendError("imported"); // 본문이 없다. 메일을 먼저 보내고 기록하므로 DB 거절로는 늦다
-  const ws = await loadSendWs(wsId);
+  const ws = await wsOfSend(s);
   if (!ws.send_enabled) throw new SendError("disabled");
-  if (await senderMissing(s)) throw new SendError("sender_required");
+  const block = await senderBlock(s);
+  if (block) throw new SendError(block);
+  // 기본값은 quiry 공용 주소로, 다른 사람을 골랐으면 그 사람 주소로 시험 발송한다
+  const shared = !(await pickedSender(s));
   const list = [...new Set(to.map((x) => x.trim().toLowerCase()))];
   // ponytail: PostgREST 응답 상한(1000행)까지만 읽는다. 멤버가 그보다 많아지면 나눠 읽는다
   const rows = must(await db().from("memberships").select("accounts(email)").eq("workspace_id", wsId).eq("status", "active")) as unknown as { accounts: { email: string | null } | null }[];
@@ -544,7 +561,7 @@ export async function sendTest(wsId: string, id: string, to: string[], L: Locale
   const vars = await varsFor(wsId, list.map((email) => ({ contact_id: contactOf.get(email) ?? null, email, name })), mailTexts(s));
   let sent = 0, failed: unknown;
   for (const [i, addr] of list.entries()) {
-    const from = fromHeader(ws, true);
+    const from = fromHeader(ws, shared);
     const { html, text } = previewMail(ws, s, name, L, vars[i]);
     try {
       await deliver({ to: addr, from, subject: `${t(L, "send.mail.testPrefix")} ${fillSubject(withPurpose(s.subject, s.purpose), vars[i], L) || t(L, "send.common.noSubject")}`, html, text, replyTo: replyTo(ws, null), unsubUrl: `${sendBaseUrl()}/u/preview`, tenant: ws.ses_tenant_name });
@@ -651,11 +668,12 @@ export async function confirmSend(wsId: string, actor: SendActor, id: string, at
   const s = await getSend(wsId, id);
   if (!s) throw new SendError("not_found");
   if (s.status !== "draft") throw new SendError("not_draft");
-  const ws = await loadSendWs(wsId);
+  const ws = await wsOfSend(s);
   if (!ws.send_enabled) throw new SendError("disabled");
   if ((await claimableState(ws)) !== "none") throw new SendError("system_locked"); // 임시 워크스페이스는 계정에 연결하기 전까지 발송과 문자를 막는다
   if (!ws.send_domain) throw new SendError("domain_required");
-  if (await senderMissing(s)) throw new SendError("sender_required");
+  const block = await senderBlock(s);
+  if (block) throw new SendError(block);
   if ((await sendStatus(wsId))?.blocked) throw new SendError("suspended"); // 정지 중에는 화면과 무관하게 서버가 거절한다
   const miss = checksOf(s, ws);
   // 일반과 광고 중 하나를 꼭 골라야 한다(기본값 없음). 광고는 약관과 동의가 켜져 있어야 한다(send.ad)
@@ -665,7 +683,8 @@ export async function confirmSend(wsId: string, actor: SendActor, id: string, at
   if (at && at.getTime() < Date.now() - 60_000) throw new SendError("past");
   const plan = await stage("plan", () => planSend(wsId, s, { at, night: opts.night ?? "drop" }, ctx));
   // 수신 거부가 같은 사이트 항목에 남도록 정해진 사이트를 발송에 저장한다
-  if (!s.widget_id) { const site = await sendSiteId(wsId, s); if (site) must(await db().from("sends").update({ widget_id: site }).eq("id", id).select("id")); }
+  // 사이트 하나에 첫 사람이 아닌 사람이 연결돼 있으면 저장하지 않는다: 저장하면 고르지 않은 발송의 보내는 사람이 바뀐다
+  if (!s.widget_id) { const site = await sendSiteId(wsId, s); if (site && !(await pickedSender({ ...s, widget_id: site }))) must(await db().from("sends").update({ widget_id: site }).eq("id", id).select("id")); }
   const r = plan;
   at = plan.at;
   if (!r.items.length) throw new SendError("no_recipients");
@@ -697,6 +716,16 @@ export async function confirmSend(wsId: string, actor: SendActor, id: string, at
   await stage("enqueue", () => enqueue(id, at ? (at.getTime() - Date.now()) / 1000 : 0)); // 이 시점에 이미 scheduled 이므로 로그의 단계로 구분한다
   return { ...res, excluded };
 }
+// 작성 화면의 보내는 사람 선택지. site 는 고르면 sends.widget_id 에 저장할 값(첫 사람은 기본값이라 null), own 은 첫 사람이 아닐 때 실제 발송에 쓰는 이름과 꼬리말이다.
+// ponytail: 사이트로 저장해서 연결이 풀린 사람은 고를 수 없고, 사이트를 여러 개 연결한 사람은 첫 사이트 기준으로 동의를 거른다. 필요해지면 sends 에 sender_id 를 둔다
+export async function senderChoices<R extends { id: string; sites: string[] }>(wsId: string, rows: R[], widgetId: string | null): Promise<{ row: R; site: string | null; on: boolean; own: Sender | null }[]> {
+  const list = rows.filter((x, i) => i === 0 || x.sites.length);
+  const chosen = list.find((x) => widgetId && x.sites.includes(widgetId)) ?? list[0];
+  return Promise.all(list.map(async (x, i) => {
+    const site = widgetId && x.sites.includes(widgetId) ? widgetId : i ? x.sites[0] : null;
+    return { row: x, site, on: x === chosen, own: i ? (await wsOfSend({ workspace_id: wsId, group_kind: null, widget_id: site })).sender : null };
+  }));
+}
 // 예상 못한 예외는 어느 단계에서 났는지 메시지 앞에 붙여 로그에서 구분한다(SendError 는 코드가 이미 단계를 말한다)
 async function stage<T>(name: string, f: () => Promise<T>): Promise<T> {
   try { return await f(); } catch (e) { if (e instanceof SendError) throw e; throw new Error(`confirm.${name}: ${(e as Error).message}`, { cause: e }); }
@@ -719,7 +748,13 @@ const mailOf = (s: SendRow, r: RecRow): SendRow => ({ ...s, subject: r.subject ?
 // 처리 결과와 재확인은 보내는 사람을 연결하지 않은 사이트면 주소만 바뀐다(로고는 덮지 않는다). 남의 값이면 전부 덮는다
 export async function wsOfSend(s: Pick<SendRow, "workspace_id" | "group_kind" | "widget_id">): Promise<SendWs> {
   const ws = await loadSendWs(s.workspace_id);
-  if (!s.group_kind) return ws;
+  if (!s.group_kind) {
+    const p = await pickedSender(s);
+    if (!p) return ws;
+    // 빈 칸을 채우는 기준(남의 값은 쓰지 않는다)은 약관 메일과 같다
+    const n = await noticeFromSite(s.workspace_id, s.widget_id!);
+    return { ...ws, send_domain: p.domain, send_from_local: p.local, sender: { ...n.footer, reply_to: n.replyTo ?? undefined } };
+  }
   const f = await noticeFromSite(s.workspace_id, s.widget_id ?? null);
   if (s.widget_id && (s.group_kind === "change" || f.linked || f.foreign)) return withNoticeFrom(ws, f);
   return f.term ? withTermFrom(ws) : ws;
@@ -770,10 +805,10 @@ export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enque
     if (must(await db().from("send_suspensions").select("id").eq("workspace_id", pre.workspace_id).is("released_at", null).maybeSingle())) return "waiting";
   }
   // 예약한 뒤에 보내는 사람이 없어진 발송: 예약 시각에 임시 저장으로 돌리고 이유를 send.canceled 이벤트에 남긴다. 이미 보내는 중이면 아래에서 남은 사람을 건너뛴다
-  const blocked = !!pre && (await senderMissing(pre));
-  if (blocked) console.error("send sender_required", JSON.stringify({ send: id, ws: pre.workspace_id }));
-  if (blocked && pre.status === "scheduled" && pre.scheduled_at && Date.parse(pre.scheduled_at) <= now()) {
-    await cancelSend(pre.workspace_id, { type: "system" }, id, "sender_required");
+  const blocked = pre ? await senderBlock(pre) : null;
+  if (blocked) console.error(`send ${blocked}`, JSON.stringify({ send: id, ws: pre!.workspace_id }));
+  if (blocked && pre!.status === "scheduled" && pre!.scheduled_at && Date.parse(pre!.scheduled_at) <= now()) {
+    await cancelSend(pre!.workspace_id, { type: "system" }, id, blocked);
     return "idle";
   }
   const begun = await rpc<boolean>("cmd_send_begin", { p_id: id });
@@ -817,7 +852,7 @@ export async function dispatchSend(id: string, deliver?: Deliver, enqueue: Enque
     const vs = await varsFor(sr.workspace_id, rows.map((r) => ({ ...r, name: cur.contacts.find((x) => x.id === r.contact_id)?.name ?? r.name })), rows.flatMap((r) => mailTexts(mailOf(sr, r))));
     await Promise.all(rows.map(async (r, k) => {
       if (!(await rpc<boolean>("cmd_send_claim", { p_recipient: r.id }))) return;
-      if (blocked) { await rpc("cmd_send_mark", { p_recipient: r.id, p_status: "skipped", p_provider: null, p_error: "sender_required" }); return; }
+      if (blocked) { await rpc("cmd_send_mark", { p_recipient: r.id, p_status: "skipped", p_provider: null, p_error: blocked }); return; }
       const c = cur.contacts.find((x) => x.id === r.contact_id);
       const ident = cur.idents.find((x) => x.contact_id === r.contact_id && x.value.toLowerCase() === r.email.toLowerCase());
       if (c?.send_mail_off_at || ident?.bounced_at) { await rpc("cmd_send_mark", { p_recipient: r.id, p_status: "skipped", p_provider: null, p_error: c?.send_mail_off_at ? "off" : "bounced" }); return; }
@@ -927,7 +962,7 @@ export async function recipientInfo(token: string): Promise<UnsubInfo> {
   // 약관 메일이 남의 값을 덮고 나갔으면 이 화면도 발송과 같은 ws 를 쓴다. 그 밖은 워크스페이스 공통 값 그대로다
   const s = must(await db().from("sends").select("group_kind,widget_id").eq("workspace_id", r.workspace_id).eq("id", r.send_id).maybeSingle()) as Pick<SendRow, "group_kind" | "widget_id"> | null;
   const foreign = !!s?.group_kind && !!s.widget_id && (await noticeFromSite(r.workspace_id, s.widget_id)).foreign;
-  const ws = foreign ? await wsOfSend({ ...s!, workspace_id: r.workspace_id }) : await loadSendWs(r.workspace_id);
+  const ws = s && (!s.group_kind || foreign) ? await wsOfSend({ ...s, workspace_id: r.workspace_id }) : await loadSendWs(r.workspace_id);
   let off = !!r.unsub_at; let offAt = r.unsub_at;
   if (r.contact_id) {
     const c = must(await db().from("contacts").select("send_mail_off_at").eq("id", r.contact_id).maybeSingle()) as { send_mail_off_at: string | null } | null;

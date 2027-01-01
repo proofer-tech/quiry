@@ -20,7 +20,7 @@ import { confirmSendAction, previewAudienceAction, recipientVarsAction, saveDraf
 // 오른쪽 미리보기, HTML 보기, 실제 발송 HTML 은 모두 renderMail 한 곳에서 나온다.
 type Props = {
   ws: string; id: string; subject: string; preheader: string; purpose: "general" | "ad" | null; adLocked: boolean; blocks: Block[]; audience: Audience;
-  senders: SitePickItem[]; sender: Sender; brandName: string; hideBrand: boolean; linkOn: boolean; canDeliver: boolean; members: TestMember[]; meId: string; mailRate?: number; credits?: number | null;
+  senders: (SitePickItem & { widgetId: string | null; on: boolean; own: Sender | null })[]; widgetId: string | null; sender: Sender; brandName: string; hideBrand: boolean; linkOn: boolean; canDeliver: boolean; members: TestMember[]; meId: string; mailRate?: number; credits?: number | null;
   T: Record<string, string>; locale: "ko" | "en"; sites: SitePickItem[];
   tpl?: { id: string; name: string } | null; // 이 메일을 연 템플릿
 };
@@ -34,10 +34,14 @@ export default function Composer(p: Props) {
   const [purpose, setPurpose] = useState(p.purpose);
   const [blocks, setBlocks] = useState<EBlock[]>(() => withIds(p.blocks.length ? p.blocks : [{ type: "p", runs: [] }]));
   const [audience, setAudience] = useState<Audience>(p.audience);
-  const [sender, setSender] = useState<Sender>(p.sender);
-  const [fromKey, setFromKey] = useState(p.senders[0]?.key ?? "");
+  const [common, setSender] = useState<Sender>(p.sender); // 워크스페이스 공통 값
+  const [fromKey, setFromKey] = useState((p.senders.find((x) => x.on) ?? p.senders[0])?.key ?? "");
+  const [widgetId, setWidgetId] = useState(p.widgetId);
   const fromItem = p.senders.find((x) => x.key === fromKey) ?? p.senders[0];
-  const fromName = fromItem?.name || sender.from_name || p.brandName; // ponytail: 보내는 사람 고르기는 미리보기 이름만 바꾼다. 발송은 아직 워크스페이스 보내는 사람 하나를 쓴다
+  const own = fromItem?.own ?? null; // 첫 사람이 아닌 보내는 사람의 실제 발송 값
+  const sender = own ?? common;
+  const fromName = (own ? own.from_name : fromItem?.name || common.from_name) || p.brandName;
+  const pickFrom = (key: string) => { setFromKey(key); setWidgetId(p.senders.find((x) => x.key === key)?.widgetId ?? null); };
   const [saved, setSaved] = useState<{ at: string } | { err: string } | null>(null);
   const [view, setView] = useState<"mobile" | "desktop" | "html">("mobile");
   const [dlg, setDlg] = useState<null | "send" | "sender" | "tpl" | "test">(null);
@@ -59,12 +63,12 @@ export default function Composer(p: Props) {
     if (first.current) { first.current = false; return; }
     dirty.current = true;
     const h = setTimeout(async () => {
-      const r = await saveDraftAction(ws, id, { subject, preheader, purpose, blocks, audience });
+      const r = await saveDraftAction(ws, id, { subject, preheader, purpose, blocks, audience, widget_id: widgetId });
       dirty.current = false;
       setSaved(r.ok ? { at: r.at } : { err: r.code });
     }, 800);
     return () => clearTimeout(h);
-  }, [subject, preheader, purpose, blocks, audience, ws, id]);
+  }, [subject, preheader, purpose, blocks, audience, widgetId, ws, id]);
   useEffect(() => {
     const on = (e: BeforeUnloadEvent) => { if (dirty.current) e.preventDefault(); };
     window.addEventListener("beforeunload", on);
@@ -87,11 +91,11 @@ export default function Composer(p: Props) {
   }, [ws, audience]);
 
   const flush = useCallback(async () => {
-    const r = await saveDraftAction(ws, id, { subject, preheader, purpose, blocks, audience });
+    const r = await saveDraftAction(ws, id, { subject, preheader, purpose, blocks, audience, widget_id: widgetId });
     dirty.current = false;
     setSaved(r.ok ? { at: r.at } : { err: r.code });
     return r.ok;
-  }, [ws, id, subject, preheader, purpose, blocks, audience]);
+  }, [ws, id, subject, preheader, purpose, blocks, audience, widgetId]);
 
   // 오른쪽 미리보기: 받는 사람이 보는 메일. 받는 사람을 고르기 전에는 {이름} 을 예시 이름으로 채운다
   const clean = useMemo(() => cleanBlocks(blocks), [blocks]);
@@ -157,7 +161,7 @@ export default function Composer(p: Props) {
           <div className="sd-meta2">
             <span>{T.preheader}</span><input className="sd-input sm" value={preheader} maxLength={200} aria-label={T.preheader} placeholder={T.preheaderHint} onChange={(e) => setPreheader(e.target.value)} />
             <span>{T.from}</span>
-            <div className="sd-fromsel">{fromItem ? <SitePick locale={p.locale} kind="sender" variant="field" current={fromItem} items={p.senders} onPick={setFromKey} footHref={`/console/${ws}/settings/app/send/sender`} /> : <span>{fromName}</span>}<button type="button" className="sd-link" onClick={() => setDlg("sender")}>{T.senderEdit}</button></div>
+            <div className="sd-fromsel">{fromItem ? <SitePick locale={p.locale} kind="sender" variant="field" current={fromItem} items={p.senders} onPick={pickFrom} footHref={`/console/${ws}/settings/app/send/sender`} /> : <span>{fromName}</span>}{own ? <Link className="sd-link" href={`/console/${ws}/settings/app/send/sender`}>{T.senderEdit}</Link> : <button type="button" className="sd-link" onClick={() => setDlg("sender")}>{T.senderEdit}</button>}</div>
           </div>
           <hr className="sd-hr" />
           <BlockEditor blocks={blocks} setBlocks={(fn) => setBlocks(fn)} T={T} upload={upload} wsBtn={sender.btn_color} varOpts={opts} />
@@ -199,7 +203,7 @@ export default function Composer(p: Props) {
           }} />
       )}
       {dlg === "sender" && (
-        <SenderDialog T={T} sender={sender} onClose={() => setDlg(null)} onSave={async (s) => { const r = await saveSenderAction(ws, s); if (r.ok && r.sender) { setSender(r.sender); setDlg(null); } }} />
+        <SenderDialog T={T} sender={common} onClose={() => setDlg(null)} onSave={async (s) => { const r = await saveSenderAction(ws, s); if (r.ok && r.sender) { setSender(r.sender); setDlg(null); } }} />
       )}
       {dlg === "send" && (
         <SendDialog T={T} ws={ws} id={id} audience={audience} purpose={purpose} brandName={sender.from_name || p.brandName} adLocked={p.adLocked} audienceLabel={audienceLabel} checks={checks} locale={p.locale} mailRate={p.mailRate} credits={p.credits}
