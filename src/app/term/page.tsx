@@ -49,7 +49,7 @@ export default async function TermLanding() {
       <FamilySection current="term" />
       <TermLandingMotion />
       {/* term 호스트의 /docs 아래 두 마디 주소는 공개 약관 규칙에 잡혀서 바닥 링크는 quiry.me 로 보낸다 */}
-      <SiteFooter L="ko" line={false} base="https://quiry.me" />
+      <SiteFooter L="ko" line={false} base="https://quiry.me" switchTo />
       {LD.map((d) => <JsonLd key={d["@type"]} data={d} />)}
     </div>
   );
