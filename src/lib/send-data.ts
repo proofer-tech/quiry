@@ -416,7 +416,7 @@ export function previewMail(ws: SendWs, s: Pick<SendRow, "subject" | "preheader"
   const map = Object.fromEntries(Object.entries(s.links ?? {}).map(([u, l]) => [u, shortUrl(l.hash)]));
   return renderFor(ws, s, { name, unsubUrl: `${sendBaseUrl()}/u/preview`, vars }, map, L);
 }
-// 고지 미리보기: 실제 발송(withNoticeFrom -> renderFor, fromHeader, replyTo)과 같은 경로로 From, Reply-To, html, text 를 만든다
+// 고지 미리보기: 실제 발송(withNoticeFrom -> renderFor, replyTo)과 같은 경로로 From, Reply-To, html, text 를 만든다. From 은 화면에 보이는 값이라 fromHeader 의 인코딩을 하지 않는다
 export function renderNotice(ws0: SendWs, f: NoticeFrom, m: { subject: string; blocks: Block[] }, L: Locale = "ko") {
   const ws = withNoticeFrom(ws0, f);
   const { html, text } = renderFor(ws, { subject: m.subject, preheader: "", blocks: m.blocks } as never, { name: null, unsubUrl: `${sendBaseUrl()}/u/preview` }, undefined, L);

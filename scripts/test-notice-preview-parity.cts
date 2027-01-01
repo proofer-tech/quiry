@@ -16,7 +16,7 @@ const io = (f: any) => ({ consenters: async () => [], from: async () => f, add: 
   const pv = await previewNotice("w", "t", {}, { load, io: io(linked), ws });
   const all = JSON.stringify(pv);
   ok(!!pv?.mail && !/with ?CTO|withcto/i.test(all), "보내는 사람을 연결한 사이트의 미리보기에 워크스페이스 공통 값이 0번 나온다");
-  ok(pv.mail.from === '"quiry" <noreply@send.quiry.me>' && pv.mail.replyTo === "contact@quiry.me" && pv.contact === "contact@quiry.me", "From, Reply-To, 거부 연락처는 보내는 사람 기준이다");
+  ok(pv.mail.from === "quiry <noreply@send.quiry.me>" && pv.mail.replyTo === "contact@quiry.me" && pv.contact === "contact@quiry.me", "From, Reply-To, 거부 연락처는 보내는 사람 기준이다");
   ok(pv.mail.html.includes("프루퍼 주식회사") && pv.mail.html.includes("https://quiry.me") && pv.mail.text.includes("contact@quiry.me"), "html, text 꼬리말은 보내는 사람 값이다");
   const w2 = withNoticeFrom(ws, linked);
   ok(pv.mail.html === previewMail(w2, { subject: pv.subject, preheader: "", blocks: pv.blocks, links: {} }, null, "ko").html && fromAddr(w2) === "noreply@send.quiry.me", "미리보기 html 은 실제 발송 렌더와 같다");
