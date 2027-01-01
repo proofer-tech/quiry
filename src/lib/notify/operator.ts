@@ -218,7 +218,7 @@ export async function alertPaymentFailed(noticeId: number, deps: Deps = defaultD
       else {
         const { row } = await createNotification({
           workspace_id: ws.id, type: "payment.grant_failed", audience: "operator", conversation_id: null, recipient_account_id: ws.owner_account_id, recipient_contact_id: null,
-          payload: { batch_key: key, workspace_name: ws.name, locale: memberLocale(null), title: view.title, lines: view.lines, url: `${BASE_URL}/console/${ws.slug}`, form_id: "", form_name: "", status: "", started_via: "" },
+          payload: { batch_key: key, workspace_name: ws.name, locale: memberLocale(null), title: view.title, lines: view.lines, url: `${BASE_URL()}/console/${ws.slug}`, form_id: "", form_name: "", status: "", started_via: "" },
         });
         const hooks = (await adaptersOf(ws.id, "operator")).filter((a) => a.kind === "webhook");
         const owner = ws.owner_account_id ? must(await db().from("accounts").select("email").eq("id", ws.owner_account_id).maybeSingle()) as { email: string } | null : null;
@@ -243,7 +243,7 @@ export async function alertPaymentFailed(noticeId: number, deps: Deps = defaultD
         const c = customerAlert(L);
         const { row } = await createNotification({
           workspace_id: cws.id, type: "payment.grant_failed", audience: "operator", conversation_id: null, recipient_account_id: cws.owner_account_id, recipient_contact_id: null,
-          payload: { batch_key: key, workspace_name: cws.name, locale: L, title: c.title, lines: c.lines, url: `${BASE_URL}/console/${cws.slug}/settings/plan`, form_id: "", form_name: "", status: "", started_via: "" },
+          payload: { batch_key: key, workspace_name: cws.name, locale: L, title: c.title, lines: c.lines, url: `${BASE_URL()}/console/${cws.slug}/settings/plan`, form_id: "", form_name: "", status: "", started_via: "" },
         });
         out.customer = hooks.length ? await deliver(row, hooks.map((a) => ({ adapter: a, target: {} })), deps) : "no_webhook";
       }
