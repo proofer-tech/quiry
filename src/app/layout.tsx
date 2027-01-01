@@ -3,26 +3,18 @@ import "./globals.css";
 import { cookies } from "next/headers";
 import { headers } from "next/headers";
 import { isLocale, t } from "@/lib/i18n";
-import { accountLocale, anonLocale } from "@/lib/locale";
+import { anonLocale } from "@/lib/locale";
 import { titleBrand } from "@/lib/host-brand";
-import { currentUser } from "@/lib/console-auth";
-import { db } from "@/lib/db";
+import { savedLocale } from "@/lib/console-auth";
 import { META_BASE } from "@/lib/seo";
 import SiteWidget from "@/components/embed/SiteWidget";
 import SiteAnalytics from "@/components/SiteAnalytics";
 import SiteSpeedInsights from "@/components/SiteSpeedInsights";
 
-// 콘솔 화면 제목의 앞부분은 계정 언어라, 쿠키가 없으면 뒤의 서비스 이름도 계정 언어를 따른다
-async function savedLocale() {
-  const u = await currentUser().catch(() => null);
-  if (!u) return null;
-  const { data } = await db().from("accounts").select("locale").eq("id", u.id).maybeSingle();
-  return data ? accountLocale(data.locale) : null;
-}
-
 export async function generateMetadata(): Promise<Metadata> {
   const c = (await cookies()).get("q_locale")?.value;
   const h = await headers();
+  // 콘솔 화면 제목의 앞부분은 계정 언어라, 쿠키가 없으면 뒤의 서비스 이름도 계정 언어를 따른다. 브라우저 언어로 그리는 화면은 brandedMeta 로 직접 정한다
   const locale = isLocale(c) ? c : (await savedLocale()) ?? anonLocale(h.get("accept-language"));
   const brand = titleBrand(h.get("host"), locale);
   return { metadataBase: META_BASE, title: { default: brand, template: `%s - ${brand}` }, applicationName: t(locale, "common.app.title"), openGraph: { siteName: brand }, robots: { index: false, follow: false } };

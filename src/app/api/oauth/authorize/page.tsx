@@ -1,7 +1,9 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { isLocale, t } from "@/lib/i18n";
 import { anonLocale } from "@/lib/locale";
+import { brandedMeta } from "@/lib/host-brand";
 import { currentUser, requireAccount } from "@/lib/console-auth";
 import { permLabel } from "@/lib/permission-hints";
 import { INTL_LOCALE } from "@/lib/i18n";
@@ -22,6 +24,12 @@ function to(uri: string, p: Record<string, string | undefined>) {
   const u = new URL(uri);
   for (const [k, v] of Object.entries(p)) if (v !== undefined) u.searchParams.set(k, v);
   return u.toString();
+}
+
+// 화면과 같은 언어로 서비스 이름을 붙인다(루트 틀은 계정 언어를 따른다)
+export async function generateMetadata(): Promise<Metadata> {
+  const c = (await cookies()).get("q_locale")?.value, h = await headers();
+  return brandedMeta(null, h.get("host"), isLocale(c) ? c : anonLocale(h.get("accept-language")));
 }
 
 export default async function Authorize({ searchParams }: { searchParams: Promise<SP> }) {

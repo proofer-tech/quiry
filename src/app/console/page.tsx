@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { isLocale, t, tn, type Locale } from "@/lib/i18n";
 import { anonLocale } from "@/lib/locale";
-import { currentUser } from "@/lib/console-auth";
+import { currentUser, savedLocale } from "@/lib/console-auth";
+import { brandedMeta } from "@/lib/host-brand";
 import { avatarView } from "@/lib/avatar";
 import { signAvatar } from "@/lib/avatar-sign";
 import { db, rpc } from "@/lib/db";
@@ -57,8 +58,11 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const L = isLocale(c) ? c : anonLocale(h.get("accept-language"));
   // 본문이 포털을 그리는 조건(portalReady)과 같으므로 탭 제목도 패밀리. cache 라 같은 요청에서 한 번만 조회한다
   const user = isFamilyHost(h.get("host")) && plain(await searchParams) ? await currentUser() : null;
-  if (user && (await portalReady(user.id, store.get("q_last_ws")?.value ?? ""))) return { title: t(L, "family.tabTitle") };
-  return { title: t(L, "console.workspaces.list") };
+  if (user && (await portalReady(user.id, store.get("q_last_ws")?.value ?? ""))) {
+    const P = (await savedLocale()) ?? L; // 포털 본문은 계정 언어(ctx.locale)로 그린다
+    return brandedMeta(t(P, "family.tabTitle"), h.get("host"), P);
+  }
+  return brandedMeta(t(L, "console.workspaces.list"), h.get("host"), L);
 }
 
 // 콘솔 입구: 들어갈 곳이 하나면 바로, 둘 이상이면 선택 카드(시안 WorkspacePick), 없으면 안내 카드(WorkspaceNone)
