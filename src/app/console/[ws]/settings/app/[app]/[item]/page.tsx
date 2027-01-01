@@ -12,6 +12,7 @@ import type { Sender } from "@/lib/send-blocks";
 import FormDefaultsForm from "./FormDefaults";
 import { readTerm } from "@/lib/term-settings";
 import TermNotice from "./TermNotice";
+import { termFromSites } from "@/lib/term-save";
 import SendStart from "./SendStart";
 import SendSettingsForm from "./SendSettings";
 import SendDomains from "./SendDomains";
@@ -35,7 +36,7 @@ export default async function AppSetting({ params }: { params: Promise<{ ws: str
   if (app === "term") {
     const w = must(await db().from("workspaces").select("plan,plan_override,settings,workspace_app_packs(pack)").eq("id", ctx.workspace.id).single()) as { plan: string; plan_override: unknown; workspace_app_packs?: { pack: string }[]; settings: Record<string, unknown> | null };
     const tm = readTerm(w.settings, w);
-    return <TermNotice ws={ws} locale={ctx.locale} term={tm} partner={hasFeature(w, "consent_notice_mail")} manage={ctx.can("workspace.settings")} />;
+    return <TermNotice ws={ws} locale={ctx.locale} term={tm} partner={hasFeature(w, "consent_notice_mail")} manage={ctx.can("workspace.settings")} sites={await termFromSites(ctx, w.settings)} />;
   }
   if (app === "send" && item === "domain") {
     const w = must(await db().from("workspaces").select("plan,plan_override,send_domain_id,send_sender").eq("id", ctx.workspace.id).single()) as { plan: string; plan_override: unknown; workspace_app_packs?: { pack: string }[]; send_domain_id: string | null; send_sender: Sender | null };

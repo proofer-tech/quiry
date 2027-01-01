@@ -9,7 +9,8 @@ import { storeLogo } from "../workspace-logo";
 import { purgeWidgetConfig } from "../widget";
 import { hideBrandDenied } from "../brand";
 import { readNotice, readTerm } from "../term-settings";
-import { saveTerm } from "../term-save";
+import { saveTerm, termFromSites } from "../term-save";
+import { termSites } from "../consent-items";
 import * as S from "../site-settings";
 import { sanitizeTheme } from "../settings/theme-validate";
 import { signAvatar } from "../avatar-sign";
@@ -364,20 +365,27 @@ export function registerWorkspaceSettings(server: Srv) {
     const no = requireKey(t, "workspace.settings");
     if (no) return no;
     await loadPlanTable();
-    const w = (await mcpCtx(t)).workspace;
+    const c = await mcpCtx(t), w = c.workspace;
     const term = readTerm(w.settings, w), when = readNotice(w.settings);
-    return json({ plan: w.plan ?? null, partner: hasFeature(w, "consent_notice_mail"), show_quiry: term.showQuiry, auto_notice: term.autoNotice, reconfirm: term.reconfirm, result_when: when.result, reconfirm_lead_days: when.reconfirm });
+    const sites = (await termFromSites(c, w.settings)).map((s) => ({ site: s.key, name: s.name, from: s.term ? "term" : "site_domain", address: s.address, site_domain_address: s.ownAddress }));
+    return json({ plan: w.plan ?? null, partner: hasFeature(w, "consent_notice_mail"), show_quiry: term.showQuiry, auto_notice: term.autoNotice, reconfirm: term.reconfirm, result_when: when.result, reconfirm_lead_days: when.reconfirm, sites });
   });
   server.registerTool("update_term_notice", {
     title: T("mcp.updateTermNotice.title"), description: T("mcp.updateTermNotice.description"),
-    inputSchema: z.object({ show_quiry: z.boolean().optional(), auto_notice: z.boolean().optional(), reconfirm: z.boolean().optional(), with_send: z.boolean().optional() }),
+    inputSchema: z.object({ show_quiry: z.boolean().optional(), auto_notice: z.boolean().optional(), reconfirm: z.boolean().optional(), with_send: z.boolean().optional(), site: z.string().max(80).optional().describe("site key. Pass with from"), from: z.enum(["site_domain", "term"]).optional().describe("sender address of this site's terms mail") }),
   }, async (a, ctx) => {
     const t = tokOf(ctx);
     const no = requireKey(t, "workspace.settings");
     if (no) return no;
-    if (a.show_quiry === undefined && a.auto_notice === undefined && a.reconfirm === undefined) return err(T("mcp.error.invalid"));
-    const r = await saveTerm(t.workspaceId, t.accountId, { showQuiry: a.show_quiry, autoNotice: a.auto_notice, reconfirm: a.reconfirm }, a.with_send === true);
-    if (!r.ok) return err(r.code === "needs_send" ? T("mcp.error.termNeedsSend") : T("mcp.error.termPartnerOnly"));
+    if ((a.site === undefined) !== (a.from === undefined) || (a.show_quiry === undefined && a.auto_notice === undefined && a.reconfirm === undefined && a.from === undefined)) return err(T("mcp.error.invalid"));
+    let from: { widgetId: string; term: boolean } | undefined;
+    if (a.from !== undefined) {
+      const s = (await termSites(t.workspaceId)).find((x) => x.key === a.site);
+      if (!s) return err("site_not_found");
+      from = { widgetId: s.id, term: a.from === "term" };
+    }
+    const r = await saveTerm(t.workspaceId, t.accountId, { showQuiry: a.show_quiry, autoNotice: a.auto_notice, reconfirm: a.reconfirm, from }, a.with_send === true, await mcpCtx(t));
+    if (!r.ok) return err(r.code === "site_not_found" ? "site_not_found" : r.code === "needs_send" ? T("mcp.error.termNeedsSend") : T("mcp.error.termPartnerOnly"));
     await auditMcp(t, "workspace.settings_updated", "workspace", t.workspaceId, { keys: ["term"] });
     return json({ ok: true });
   });

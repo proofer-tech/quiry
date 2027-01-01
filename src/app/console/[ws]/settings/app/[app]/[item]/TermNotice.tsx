@@ -4,11 +4,13 @@ import { useRouter } from "next/navigation";
 import { t, type Locale } from "@/lib/i18n";
 import { planPath } from "@/lib/base-url";
 import type { Switch, TermPatch, TermSettings } from "@/lib/term-settings";
+import type { TermFromSite } from "@/lib/term-save";
+import { MAIL_ADDR } from "@/lib/mail-addr";
 import { saveTermSettings } from "./actions";
 
 // 약관과 동의 설정(시안 TermItems 아래쪽): 자동 통지와 재확인 스위치, quiry 표시. Free 에서는 잠기고 서버도 막는다.
 // 발송이 꺼진 채 자동 통지나 재확인을 켜면 서버가 needs_send 를 돌려주고, 여기서 발송도 함께 켤지 묻는다.
-export default function TermNotice({ ws, locale, term, partner, manage }: { ws: string; locale: Locale; term: TermSettings; partner: boolean; manage: boolean }) {
+export default function TermNotice({ ws, locale, term, partner, manage, sites }: { ws: string; locale: Locale; term: TermSettings; partner: boolean; manage: boolean; sites: TermFromSite[] }) {
   const T = (k: string, v?: Record<string, string | number>) => t(locale, `settings.app.term.${k}`, v);
   const router = useRouter();
   const dlg = useRef<HTMLDialogElement>(null);
@@ -48,6 +50,25 @@ export default function TermNotice({ ws, locale, term, partner, manage }: { ws: 
         {row("autoNotice", T("autoName"), T("autoDesc"), T("autoSwitch"), term.autoNotice)}
         {row("reconfirm", T("reName"), T("reDesc"), T("reSwitch"), term.reconfirm)}
         {!partner && <div className="q-note"><b>{T("freeTitle")}</b><p>{T("freeBody")}</p><a className="q-btn" href={planPath(ws, "term")}>{T("upgrade")}</a></div>}
+      </section>
+      <section className="q-sec">
+        <h2>{T("fromTitle")}</h2>
+        <p className="q-muted">{T("fromDesc")}</p>
+        {!sites.length && <p className="q-muted">{T("fromEmpty")}</p>}
+        {sites.map((s) => (
+          <div key={s.id} className="q-frow top" role="radiogroup" aria-label={T("fromAria", { site: s.name })}>
+            <span className="lbl">{s.name}</span>
+            <span className="q-field">
+              {[false, true].map((v) => (
+                <label key={String(v)} className="q-check">
+                  <input type="radio" name={`term-from-${s.id}`} checked={s.term === v} disabled={!manage || busy} onChange={() => void run({ from: { widgetId: s.id, term: v } })} />{" "}
+                  {v ? MAIL_ADDR.term : s.ownAddress ? T("fromOwn", { address: s.ownAddress }) : T("fromOwnNone")}
+                </label>
+              ))}
+              <span className="q-muted">{!s.address ? T("fromBlocked") : T(!s.ownAddress ? "fromNoDomain" : "fromNow", { address: s.address })}</span>
+            </span>
+          </div>
+        ))}
       </section>
       <section className="q-sec">
         <h2>{T("brandTitle")} <span className="q-muted">{T("partner")}</span></h2>

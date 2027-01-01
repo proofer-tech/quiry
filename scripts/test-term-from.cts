@@ -31,6 +31,8 @@ require.cache[dbPath]!.exports = { db: () => ({ from: q }), must: (r: any) => r.
 const { dispatchSend, noticeFromSite, renderNotice, loadSendWs, termTenant, TERM_RETRY_SEC } = require("../src/lib/send-data");
 const { queueChangeNotice } = require("../src/lib/term-notify");
 const { saveTerm } = require("../src/lib/term-save");
+const { groupFrom } = require("../src/lib/send-data");
+const { previewNotice } = require("../src/lib/term-notify");
 
 const TERM = "noreply@term.quiry.me";
 let ensured: string[] = [], ensureFail = false;
@@ -65,6 +67,19 @@ const KINDS = ["change", "result", "reconfirm"];
     const a = await send("own", kind, "g1"), b = await send("own", kind, "g2");
     ok(from(a.mail) === TERM && a.mail!.tenant === "ws-own" && from(b.mail) === "noreply@w.com", `${kind}: term 을 고른 사이트만 term 주소로 나간다`);
   }
+  // 미리보기(변경 고지, 처리 결과, 재확인)의 From 은 실제 발송과 같다
+  const load = async () => ({ textId: "t", itemId: "i", itemName: "이용약관", templateKey: null, effectiveOn: "2027-03-01", version: "v1", prevVersion: null, message: null, notifyAt: null, unfavorable: false, slug: "own", wsName: "워크스페이스" });
+  const addr = (v?: string | null) => v?.match(/<(.*)>/)?.[1];
+  for (const [ws, widget] of [["own", "g1"], ["own", "g2"], ["none", "gn"]]) {
+    const pv = await previewNotice(ws, "t", {}, { load, io: { consenters: async () => [], from: () => noticeFromSite(ws, widget) } });
+    const sent = (await send(ws, "change", widget)).mail;
+    ok(addr(pv.mail.from) === from(sent) && pv.from.address === from(sent), `${ws}/${widget}: 변경 고지 미리보기 From 이 발송과 같다`);
+    for (const kind of ["result", "reconfirm"]) {
+      const p = await groupFrom(ws, widget, kind);
+      ok(p.address === from((await send(ws, kind, widget)).mail), `${ws}/${widget}: ${kind} 미리보기 From 이 발송과 같다`);
+    }
+  }
+
   const g = await send("own", null, "g1");
   ok(from(g.mail) === "noreply@w.com", "같은 사이트의 일반 발송은 설정과 상관없이 자기 주소다");
   const g0 = await send("none", null, "gn");

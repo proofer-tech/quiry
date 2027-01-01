@@ -72,7 +72,7 @@ export async function deleteSenderCard(ws: string, id: string): Promise<R> {
 export async function saveTermSettings(ws: string, patch: TermPatch, withSend = false): Promise<{ ok: boolean; code?: "partner_only" | "needs_send" | "site_not_found" }> {
   const ctx = await ctxOf(ws, "workspace.settings", "settings/app/term/notice");
   if (!ctx) return { ok: false };
-  const r = await saveTerm(ctx.workspace.id, ctx.account.id, patch, withSend);
+  const r = await saveTerm(ctx.workspace.id, ctx.account.id, patch, withSend, ctx);
   if (!r.ok) return r;
   await event(ctx.account.id, ctx.workspace.id, ["term"]);
   revalidatePath(`/console/${ws}/settings`, "layout");

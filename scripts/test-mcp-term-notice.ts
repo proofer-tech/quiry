@@ -10,6 +10,12 @@ const ws: Record<string, { id: string; plan: string; settings: Record<string, un
   wS: { id: "wS", plan: "partner", settings: {} }, // 발송이 꺼진 Partner
 };
 const events: { p_ws: string; p_type: string; p_payload: Record<string, unknown> }[] = [];
+// 사이트: wP 의 g1, g2 는 인증 도메인 w.com 이 있고, wF 의 gF 는 도메인이 없다. mem 계정은 g1 만 볼 수 있다
+const tables: Record<string, Record<string, unknown>[]> = {
+  widgets: [{ id: "g1", workspace_id: "wP", key: "blog", name: "blog" }, { id: "g2", workspace_id: "wP", key: "shop", name: "shop" }, { id: "gF", workspace_id: "wF", key: "free", name: "free" }],
+  send_mail_domains: [{ id: "d1", workspace_id: "wP", domain: "w.com", status: "verified" }],
+  send_senders: [{ id: "p", workspace_id: "wP", name: "care", local_part: "care", domain_id: "d1" }],
+};
 const srv = createServer((req, res) => {
   let raw = ""; req.on("data", (c) => (raw += c));
   req.on("end", () => {
@@ -17,6 +23,12 @@ const srv = createServer((req, res) => {
     const last = u.pathname.split("/").pop()!; const single = (req.headers.accept ?? "").includes("object");
     const json = (v: unknown) => { res.setHeader("content-type", "application/json"); res.end(JSON.stringify(v)); };
     const eq = (k: string) => u.searchParams.get(k)?.replace(/^eq\./, "") ?? null;
+    if (u.pathname.endsWith("/rpc/account_site_ids")) return json(["g1"]);
+    if (u.pathname.endsWith("/rpc/account_has_site_permission")) return json(body.p_site === "g1");
+    if (tables[last]) {
+      const rows = tables[last].filter((r) => [...u.searchParams].every(([k, v]) => !v.startsWith("eq.") || !(k in r) || r[k] === v.slice(3)));
+      return json(single ? rows[0] ?? null : rows);
+    }
     if (u.pathname.includes("/rpc/")) { if (last === "emit_event") events.push(body); return json(last === "emit_event" ? 1 : "ok"); }
     if (last === "workspaces") {
       const w = ws[eq("id") ?? ""];
@@ -64,5 +76,28 @@ assert.ok(!(await call("wS", "update_term_notice", { reconfirm: true, with_send:
 // 5. 권한 키 없음, 빈 인자
 assert.equal((await call("wP", "update_term_notice", { auto_notice: false }, [])).isError, true);
 assert.equal((await call("wP", "update_term_notice", {})).isError, true);
+// 6. 사이트별 보내는 주소: 읽기, 이 값만 바꾸기, 이벤트, 요금제와 무관
+const sites = async (w: string, keys?: string[]) => JSON.parse(text(await call(w, "get_term_notice", {}, keys))).sites;
+const owner = (w: string, args: Record<string, unknown>) => tools.update_term_notice(args, { http: { authInfo: { extra: { tok: { ...tok(w), accountId: "o" } } } } });
+const member = ["workspace.settings", "site.settings.read"];
+assert.deepEqual(await sites("wP", member), [{ site: "blog", name: "blog", from: "site_domain", address: "care@w.com", site_domain_address: "care@w.com" }], "권한 안의 사이트만 읽힌다");
+const before = events.length;
+assert.ok(!(await call("wP", "update_term_notice", { site: "blog", from: "term" }, member)).isError);
+assert.deepEqual((ws.wP.settings.term as { term_from: unknown }).term_from, { g1: true });
+assert.deepEqual((await sites("wP", member))[0], { site: "blog", name: "blog", from: "term", address: "noreply@term.quiry.me", site_domain_address: "care@w.com" });
+assert.deepEqual(events.slice(before).map((e) => [e.p_type, e.p_payload.keys]), [["workspace.settings_updated", ["term"]]]);
+assert.ok(!(await owner("wF", { site: "free", from: "term" })).isError, "Free 도 고른다");
+// 7. 거절: 권한 밖 사이트, 사이트 권한 키 없음, 다른 워크스페이스의 사이트, 짝이 없는 인자. 저장과 이벤트가 없다
+const n7 = events.length;
+for (const [args, keys] of [[{ site: "shop", from: "term" }, member], [{ site: "blog", from: "term" }, ["workspace.settings"]], [{ site: "free", from: "term" }, member]] as const) {
+  const x = await call("wP", "update_term_notice", args, [...keys]);
+  assert.ok(x.isError && text(x) === "site_not_found", text(x));
+}
+assert.equal((await call("wP", "update_term_notice", { site: "blog" }, member)).isError, true);
+assert.equal((await call("wP", "update_term_notice", { from: "term" }, member)).isError, true);
+const { saveTerm } = await import("../src/lib/term-save");
+assert.deepEqual(await saveTerm("wP", "acc", { from: { widgetId: "g2", term: true } }, false, await mcpCtx(tok("wP", member))), { ok: false, code: "site_not_found" }, "콘솔과 같은 저장 함수도 권한 밖 사이트를 거절한다");
+assert.deepEqual((ws.wP.settings.term as { term_from: unknown }).term_from, { g1: true });
+assert.equal(events.length, n7);
 console.log("ok", events.length, "events");
 srv.close();

@@ -10,7 +10,7 @@ import { kstToday } from "@/lib/term-public";
 import { readNotice } from "@/lib/term-settings";
 import { hasFeature } from "@/lib/plan-table";
 import { listTemplates } from "@/lib/send-templates";
-import { loadSendWs } from "@/lib/send-data";
+import { groupFrom } from "@/lib/send-data";
 import { sendBaseUrl, baseUrl, termBaseUrl } from "@/lib/base-url";
 import { SEND_ROUTES } from "@/lib/send-routes";
 import NoticeWhen from "../../../NoticeWhen";
@@ -76,12 +76,11 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     const write = ctx.can("term.write") && !ctx.workspace.locked_at;
     const fills = ["site", "name", "consent", "optout"];
     const filled = fillNotice(key, tpl, { site: ctx.workspace.name, requestLabel: t(L, "term.n.tbl.reqName"), requestedOn: new Date(), resultLabel: t(L, "term.n.tbl.resName"), labels: { sender: t(L, "term.n.tbl.sender"), request: t(L, "term.n.tbl.request"), requestedOn: t(L, "term.n.tbl.on"), result: t(L, "term.n.tbl.result") } });
-    const sw = await loadSendWs(ctx.workspace.id);
+    const sw = await groupFrom(ctx.workspace.id, item.widget_id, k === "re" ? "reconfirm" : "result");
     const para = (b: (typeof filled.blocks)[number]) => ("runs" in b ? b.runs.map((r) => r.text).join("") : "");
     const nRows = k === "re" ? 0 : 4; // fillNotice 가 첫 문단 뒤에 보내는 쪽 표 네 줄을 넣는다
     const rows = filled.blocks.slice(1, 1 + nRows).map((b) => ("runs" in b ? [b.runs[0].text.trim(), b.runs[1]?.text ?? ""] : ["", ""]));
     const paras = filled.blocks.filter((_, i) => i === 0 || i > nRows).map(para);
-    const fromAddr = sw.send_domain && sw.send_from_local ? ` <${sw.send_from_local}@${sw.send_domain}>` : "";
     const company = [sw.sender.company ?? ctx.workspace.name, sw.sender.address, sw.sender.contact].filter(Boolean).join(" · ");
     const opts = k === "re" ? [{ v: "30", label: t(L, "term.n.when.30") }, { v: "14", label: t(L, "term.n.when.14") }] : [{ v: "now", label: t(L, "term.n.when.now") }, { v: "d7", label: t(L, "term.n.when.d7") }];
     return (
@@ -97,7 +96,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <div className="td-f2">
           <div className="td-sech"><h2>{t(L, "term.n.preview")}</h2></div>
           <div className="td-card td-mail">
-            <div className="td-nh"><b>{filled.subject}</b><span className="td-tiny">{ctx.workspace.name}{fromAddr}</span></div>
+            <div className="td-nh"><b>{filled.subject}</b><span className="td-tiny">{sw.name}{sw.address ? ` <${sw.address}>` : ""}</span></div>
             <div className="td-nb">
               <p>{paras[0]}</p>
               {rows.length > 0 && <div className="td-math">{rows.map(([k2, v]) => <div key={k2} className="td-mr"><span>{k2}</span><span>{v}</span></div>)}</div>}
