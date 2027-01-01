@@ -536,3 +536,5 @@
 @media (min-width:1280px){.tl[lang="en"] .scene:first-of-type .pic>.stk{bottom:20px!important}}
 /* 961~1279 영어판: 넓은 제목을 피해 물범은 끝 문장 아래로 내리고, 요금 제목은 사슴과 토끼 사이에서 줄을 바꾼다 */
 @media (min-width:961px) and (max-width:1279px){.tl[lang="en"] .moments .stk:nth-of-type(2){bottom:12px!important}.tl[lang="en"] .price .head{max-width:640px}.tl[lang="en"] .price .head h2{text-wrap:balance}}
+/* 961~1199 영어판: 장면 1 표는 항목 이름의 줄을 바꿔 세 열이 다 보이게 한다 */
+@media (min-width:961px) and (max-width:1199px){.tl[lang="en"] .tbl td:first-child{white-space:normal}}
