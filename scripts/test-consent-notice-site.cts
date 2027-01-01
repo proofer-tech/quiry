@@ -9,7 +9,7 @@ process.env.PUBLIC_BASE_URL ??= "https://quiry.me";
 const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); process.exit(1); } console.log("PASS", m); };
 type Row = Record<string, any>;
 const NOW = new Date("2026-12-25T12:00:00+09:00");
-const WS = (id: string, name: string) => ({ id, slug: id, name, plan: "partner", plan_override: null, hide_brand: false, send_paused: false, locked_at: null, ses_tenant_name: null, send_domain_id: "dw", send_from_local: null,
+const WS = (id: string, name: string) => ({ id, slug: id, name, mail_reply_to: "reply@ws.test", plan: "partner", plan_override: null, hide_brand: false, send_paused: false, locked_at: null, ses_tenant_name: null, send_domain_id: "dw", send_from_local: null,
   settings: { services: { send: true, term: true }, term: { auto_notice: { on: true, by: "t", at: "2026-12-01T00:00:00Z" }, result_when: "now", reconfirm: { on: true } } },
   send_sender: { company: "with CTO 주식회사", reply_to: "contact@withcto.com", from_name: "with CTO", address: "https://withcto.com", contact: "contact@withcto.com" }, workspace_app_packs: [] });
 const T: Record<string, Row[]> = {
@@ -90,7 +90,7 @@ const ItemPage = require("../src/app/term/[ws]/i/[id]/page").default;
   ok(new Set(T.sends.map((x) => `${x.workspace_id}/${x.group_kind}/${x.group_key}`)).size === T.sends.length && T.sends.every((x) => x.group_key.length <= 80), "그룹 키가 겹치지 않고 80자 안이다");
   // 항목 화면(page.tsx)을 그대로 그려, 미리보기의 제목과 보내는 쪽 줄이 실제로 쌓인 메일과 같은지 본다
   const plain = (h: string) => h.replace(/<[^>]*>/g, "").trim();
-  for (const [ws, item, widget, site, company] of [["w", "i1", "g1", "quiry", "프루퍼 주식회사"], ["w", "i3", "g3", "독스", "프루퍼 주식회사"], ["w", "i2", "g2", "with CTO", "with CTO 주식회사"], ["x", "ix", "gx", "다른 워크스페이스", "타사"]])
+  for (const [ws, item, widget, site, company] of [["w", "i1", "g1", "quiry", "프루퍼 주식회사"], ["w", "i3", "g3", "독스", "프루퍼 주식회사"], ["w", "i2", "g2", "블로그", "with CTO"], ["x", "ix", "gx", "다른 워크스페이스", "타사"]])
     for (const [kind, tab] of [["result", "result"], ["reconfirm", "re"]]) {
       const rec = T.send_recipients.find((r) => r.send_id === T.sends.find((x) => x.workspace_id === ws && x.group_kind === kind && x.widget_id === widget)!.id)!;
       const html: string = renderToStaticMarkup(await ItemPage({ params: Promise.resolve({ ws, id: item }), searchParams: Promise.resolve({ tab }) }));
@@ -100,6 +100,7 @@ const ItemPage = require("../src/app/term/[ws]/i/[id]/page").default;
       const sender = plain(html.match(/class="td-math">.*?<span>보내는 쪽<\/span><span>(.*?)<\/span>/)![1]);
       ok(sender === rec.blocks[1].runs[1].text && sender === `${site} (${company})`, `${ws}/${widget}: 미리보기 보내는 쪽 줄이 발송과 같다(${sender})`);
     }
+  termTenant.ensure = async () => "ws-w";
   const mails: Row[] = []; process.on("unhandledRejection", console.error);
   for (const x of T.sends) (await dispatchSend(x.id, async (m: any) => { mails.push({ ...m, ws: x.workspace_id, kind: x.group_kind, widget: x.widget_id }); return { id: "m" + mails.length }; }, async () => {}));
   const of = (kind: string, widget: string | null, ws = "w") => mails.filter((m) => m.kind === kind && m.widget === widget && m.ws === ws);
@@ -107,10 +108,9 @@ const ItemPage = require("../src/app/term/[ws]/i/[id]/page").default;
   // 보내는 사람을 연결하지 않은 사이트에도 term 주소 설정이 적용된다
   T.workspaces[0].settings.term.term_from = { g2: true };
   for (const r of T.send_recipients) r.status = "queued";
-  termTenant.ensure = async () => "ws-w";
   const again: Row[] = [];
   for (const x of T.sends.filter((s) => s.workspace_id === "w" && s.widget_id === "g2")) await dispatchSend(x.id, async (m: any) => { again.push(m); return { id: "z" }; }, async () => {});
-  ok(again.length === 2 && again.every((m) => m.from.includes("noreply@term.quiry.me") && m.tenant === "ws-w" && m.replyTo === "contact@withcto.com"), "연결 없는 사이트의 result, reconfirm 도 고른 term 주소로 나간다");
+  ok(again.length === 2 && again.every((m) => m.from.includes("noreply@term.quiry.me") && m.tenant === "ws-w" && m.replyTo === "reply@ws.test"), "연결 없는 사이트의 result, reconfirm 도 고른 term 주소로 나간다");
   for (const kind of ["result", "reconfirm"]) {
     const ms = [...of(kind, "g1"), ...of(kind, "g3")];
     ok(ms.length === 2, `${kind}: 연결한 두 사이트의 메일이 하나씩 나간다`);
@@ -120,7 +120,7 @@ const ItemPage = require("../src/app/term/[ws]/i/[id]/page").default;
     }
     ok(/프루퍼|quiry/.test(blob(of(kind, "g1")[0])), `${kind}: 본문에 사이트 이름 quiry 가 채워진다`);
     const u = of(kind, "g2")[0];
-    ok(u.from.startsWith("\"with CTO\"") && u.replyTo === "contact@withcto.com" && u.subject.includes("[with CTO]") && (u.html + u.text).includes("with CTO 주식회사"), `${kind}: 연결 없는 사이트는 예전처럼 워크스페이스 이름, 보내는 사람, 답장 주소, 꼬리말로 나간다`);
+    ok(u.replyTo === "reply@ws.test" && u.subject.includes("[블로그]") && (u.html + u.text).includes("with CTO") && !/주식회사|withcto\.com"|contact@withcto|help@quiry|서울시/.test(blob(u)), `${kind}: 연결 없는 사이트는 첫 보내는 사람의 값 없이 사이트 이름, 워크스페이스 답장 주소와 이름으로 나간다`);
     const o = of(kind, "gx", "x")[0];
     ok(o.from.includes("other.com") && o.subject.includes("다른 워크스페이스") && !/withcto/.test(blob(o)), `${kind}: 다른 워크스페이스는 자기 값 그대로 나간다`);
   }

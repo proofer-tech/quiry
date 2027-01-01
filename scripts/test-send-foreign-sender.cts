@@ -1,0 +1,135 @@
+// 약관 메일(변경 고지, 처리 결과, 재확인)에 다른 사이트에 연결한 보내는 사람의 값이 섞이지 않는지 본다(db 를 메모리 가짜로, SES 는 주입한 가짜).
+// 실행: NODE_OPTIONS=--conditions=react-server npx -y tsx scripts/test-send-foreign-sender.cts
+process.env.PUBLIC_BASE_URL ??= "https://quiry.me";
+const ok = (c: boolean, m: string) => { if (!c) { console.error("FAIL", m); process.exit(1); } console.log("PASS", m); };
+type Row = Record<string, any>;
+const COMMON = { from_name: "알파이름", reply_to: "reply@alpha.test", company: "알파회사", address: "알파주소", contact: "알파연락처", unsub_text: "알파안내" };
+const WS = (id: string, extra: Row = {}): Row => ({ id, slug: id, name: "워크스페이스", plan: "free", plan_override: null, hide_brand: false, send_paused: false, locked_at: null, ses_tenant_name: null, send_domain_id: null, send_from_local: null,
+  settings: null, send_sender: COMMON, mail_reply_to: "ws@reply.test", workspace_app_packs: [], theme: null, ...extra });
+const F = (ws: string, extra: Row = {}): Row => ({ id: `f-${ws}`, workspace_id: ws, name: "알파사람", local_part: "alpha", domain_id: `d-${ws}`, reply_to: "me@alpha.test", company: "알파법인", address: "알파빌딩", contact: "알파전화", ...extra });
+const site = (ws: string, id: string, name: string) => ({ id, workspace_id: ws, name, display_name: `${name}몰` });
+const dom = (ws: string, status = "verified", id = `d-${ws}`, domain = "alpha.test") => ({ id, workspace_id: ws, domain, status });
+const T: Record<string, Row[]> = {
+  // w: 사이트 A, B 와 A 에 연결한 보내는 사람 1명. e: 같은데 연결한 사람의 네 칸이 비었다. n: 연결 없음. o: 사이트 하나. t: 임시 워크스페이스
+  workspaces: [WS("w"), WS("e"), WS("n"), WS("o"), WS("t", { slug: "tmp-1" })],
+  widgets: [site("w", "wa", "가"), site("w", "wb", "나"), site("e", "ea", "가"), site("e", "eb", "나"), site("n", "na", "가"), site("n", "nb", "나"), site("o", "oa", "가"), site("t", "ta", "가"), site("t", "tb", "나")],
+  send_mail_domains: ["w", "e", "n", "o", "t"].map((w) => dom(w)),
+  send_senders: [F("w"), F("e", { reply_to: null, company: null, address: null, contact: null }), F("n"), F("o"), F("t")],
+  send_sender_sites: ["w", "e", "o", "t"].map((w) => ({ workspace_id: w, sender_id: `f-${w}`, widget_id: `${w}a` })),
+  claimables: [{ workspace_id: "t", expires_at: "2999-01-01T00:00:00Z", claimed_at: null, retired_at: null }],
+  sends: [], send_recipients: [], send_suspensions: [], contacts: [], contact_identities: [], consent_items: [], plan_table: [],
+};
+function q(table: string) {
+  const f: ((r: Row) => boolean)[] = [];
+  let lim = Infinity, upd: Row | null = null;
+  const run = () => (T[table] ?? []).filter((x) => f.every((g) => g(x))).slice(0, lim);
+  const b: any = {
+    select: () => b, order: () => b, limit: (n: number) => { lim = n; return b; }, or: () => b, not: () => b,
+    eq: (k: string, v: any) => { f.push((r) => r[k] === v); return b; }, in: (k: string, v: any[]) => { f.push((r) => v.includes(r[k])); return b; },
+    is: (k: string, v: any) => { f.push((r) => (r[k] ?? null) === v); return b; }, update: (p: Row) => { upd = p; return b; },
+    single: () => Promise.resolve({ data: run()[0], error: null }), maybeSingle: () => Promise.resolve({ data: run()[0] ?? null, error: null }),
+    then: (a: any, c: any) => { if (upd) run().forEach((r) => Object.assign(r, upd)); return Promise.resolve({ data: run(), count: run().length, error: null }).then(a, c); },
+  };
+  return b;
+}
+const rpc = async (fn: string, a: Row) => {
+  if (fn === "cmd_send_begin" || fn === "cmd_send_claim") return true;
+  if (fn === "cmd_send_mark") T.send_recipients.find((x) => x.id === a.p_recipient)!.status = a.p_status;
+  return 0;
+};
+const stub = (path: string, exports: Row) => { const p = require.resolve(path); require.cache[p] = { id: p, filename: p, loaded: true, exports } as never; };
+require("../src/lib/db");
+stub("../src/lib/db", { db: () => ({ from: q }), must: (r: any) => r.data, rpc, readIn: async (ids: any[], make: (p: any[]) => any) => (await make(ids)).data });
+// get_term_notice 가 읽는 termFromSites 의 사이트 목록과 권한만 가짜
+const sitesOfWs = (ws: string) => T.widgets.filter((x) => x.workspace_id === ws).map((x) => ({ id: x.id, key: x.id, name: x.display_name }));
+stub("../src/lib/consent-items", { termSites: async (ws: string) => sitesOfWs(ws), getItem: async () => null });
+stub("../src/lib/site-scope", { accountSiteIds: async (ctx: Row) => sitesOfWs(ctx.workspace.id).map((s) => s.id), canSite: async () => true });
+const { dispatchSend, noticeFromSite, loadSendWs, wsOfSend, groupFrom, fromAddr, termTenant } = require("../src/lib/send-data");
+const { previewNotice } = require("../src/lib/term-notify");
+const { termFromSites } = require("../src/lib/term-save");
+termTenant.ensure = async (ws: string) => `ws-${ws}`;
+
+const KINDS = ["change", "result", "reconfirm"];
+const TERM = "noreply@term.quiry.me";
+let n = 0;
+const send = async (ws: string, kind: string, widget: string | null): Promise<Row | undefined> => {
+  const id = `s${++n}`;
+  T.sends.push({ id, workspace_id: ws, group_kind: kind, widget_id: widget, status: "sending", subject: "제목", preheader: "", purpose: null, blocks: [{ type: "p", runs: [{ text: "본문" }] }], links: {}, carried_at: null, deleted_at: null });
+  T.send_recipients.push({ id: `r${n}`, send_id: id, contact_id: null, email: "a@t.test", name: "a", attempts: 0, status: "queued", subject: null, blocks: null });
+  let mail: Row | undefined;
+  await dispatchSend(id, async (m: any) => { mail = m; return { id: "m" }; }, async () => {});
+  return mail;
+};
+const b64 = (s: string) => Buffer.from(s, "utf8").toString("base64");
+const head = (name: string, addr: string) => `=?UTF-8?B?${b64(name)}?= <${addr}>`;
+const blob = (m: Row) => [m.from.replace(/=\?UTF-8\?B\?([^?]+)\?=/g, (_: string, x: string) => Buffer.from(x, "base64").toString()), m.replyTo, m.html, m.text].join("\n");
+const load = async () => ({ textId: "t", itemId: "i", itemName: "이용약관", templateKey: null, effectiveOn: "2027-03-01", version: "v1", prevVersion: null, message: null, notifyAt: null, unfavorable: false, slug: "w", wsName: "워크스페이스" });
+const preview = (ws: string, widget: string) => previewNotice(ws, "t", {}, { load, io: { consenters: async () => [], from: () => noticeFromSite(ws, widget) } });
+const addrOf = (v?: string | null) => v?.match(/<(.*)>/)?.[1] ?? null;
+// 미리보기(콘솔, MCP preview_consent_notice), get_term_notice, 실제 발송 ws 의 값이 같은가
+const same = async (ws: string, widget: string) => {
+  const pv = await preview(ws, widget);
+  const row = (await termFromSites({ workspace: { id: ws } }, null)).find((s: Row) => s.id === widget);
+  const sw = await wsOfSend({ workspace_id: ws, group_kind: "change", widget_id: widget });
+  const addr = sw.send_domain ? fromAddr(sw) : null;
+  ok(pv.from.address === addr && row.address === addr && addrOf(pv.mail.from) === addr, `${ws}/${widget}: 미리보기, get_term_notice, 발송 ws 의 address 가 같다(${addr})`);
+  ok(pv.from.replyTo === (sw.sender.reply_to ?? null) && pv.mail.replyTo === (sw.sender.reply_to ?? null), `${ws}/${widget}: 답장 주소가 같다`);
+  for (const kind of ["result", "reconfirm"]) ok((await groupFrom(ws, widget, kind)).address === addr, `${ws}/${widget}: ${kind} 미리보기 address 가 같다`);
+  return row;
+};
+const ALPHA = /알파|alpha/;
+
+(async () => {
+  for (const ws of ["w", "e"]) {
+    for (const kind of KINDS) {
+      const m = (await send(ws, kind, `${ws}b`))!;
+      ok(m.from === head("나몰", TERM) && m.replyTo === "ws@reply.test" && !ALPHA.test(blob(m)) && blob(m).includes("워크스페이스"), `${ws}: B 의 ${kind} 에 A 의 값이 없다`);
+    }
+    const pv = await preview(ws, `${ws}b`);
+    ok(!ALPHA.test(blob(pv.mail)), `${ws}: B 의 변경 고지 미리보기에도 A 의 값이 없다`);
+    const row = await same(ws, `${ws}b`);
+    ok(row.ownAddress === null, `${ws}: B 의 site_domain_address 는 null`);
+    await same(ws, `${ws}a`);
+    const names = (await noticeFromSite(ws, `${ws}b`)).names;
+    ok(names.site === "나몰" && names.company === "워크스페이스", `${ws}: B 의 names 는 사이트 표시 이름과 워크스페이스 이름`);
+  }
+  // A 의 세 메일은 고치기 전과 같다(아래 값은 고치기 전 코드의 출력이다)
+  for (const kind of KINDS) {
+    const m = (await send("w", kind, "wa"))!, e = (await send("e", kind, "ea"))!;
+    ok(m.from === head("알파사람", "alpha@alpha.test") && m.replyTo === "me@alpha.test" && m.text.includes("알파법인 · 알파빌딩 · 알파전화") && m.text.includes("알파안내"), `w: A 의 ${kind} 는 그대로`);
+    ok(e.from === head("알파사람", "alpha@alpha.test") && e.replyTo === "reply@alpha.test" && e.text.includes("알파회사 · 알파주소 · 알파연락처") && e.text.includes("알파안내"), `e: 네 칸이 빈 A 의 ${kind} 도 그대로`);
+  }
+  // 연결 없는 워크스페이스, 사이트 하나, 사이트 null 은 그대로
+  for (const [ws, widget] of [["n", "nb"], ["o", "oa"], ["w", null]] as const) {
+    ok(!widget || !(await noticeFromSite(ws, widget)).foreign, `${ws}/${widget}: 남의 값이 아니다`);
+    for (const kind of KINDS) {
+      const m = (await send(ws, kind, widget))!;
+      const linked = widget === "oa";
+      ok(m.from === head(linked ? "알파사람" : "알파이름", "alpha@alpha.test") && m.replyTo === (linked ? "me@alpha.test" : "reply@alpha.test"), `${ws}/${widget}: ${kind} 는 그대로`);
+    }
+  }
+  // 임시 워크스페이스는 term 주소를 쓸 수 없고 다른 주소로 폴백하지 않는다
+  const tf = await noticeFromSite("t", "tb");
+  const tw = await wsOfSend({ workspace_id: "t", group_kind: "result", widget_id: "tb" });
+  ok(tf.address === null && tf.ownAddress === null && !tw.send_domain, "임시 워크스페이스의 B 는 보낼 주소가 없다");
+  for (const kind of KINDS) ok((await send("t", kind, "tb")) === undefined, `t: B 의 ${kind} 는 나가지 않는다`);
+
+  // B 에 두 번째 사람을 연결하고 칸을 비운 경우. F 의 도메인 인증이 풀려 두 번째 사람이 첫 인증 도메인 사람이어도 F 의 칸은 나오지 않는다
+  T.send_mail_domains.push(dom("w", "verified", "d2", "beta.test"));
+  T.send_senders.push({ id: "s2", workspace_id: "w", name: "베타", local_part: "care", domain_id: "d2", reply_to: null, company: null, address: null, contact: null });
+  T.send_sender_sites.push({ workspace_id: "w", sender_id: "s2", widget_id: "wb" });
+  for (const verified of [true, false]) {
+    T.send_mail_domains[0].status = verified ? "verified" : "pending";
+    for (const kind of KINDS) {
+      const m = (await send("w", kind, "wb"))!;
+      ok(m.from === head("베타", "care@beta.test") && m.replyTo === "ws@reply.test" && !ALPHA.test(blob(m)), `w: 두 번째 사람의 ${kind}(F 인증 ${verified})에 F 의 값이 없다`);
+    }
+    await same("w", "wb");
+  }
+  // 두 번째 사람의 도메인 인증이 풀리면 term 주소로 나가고 F 의 주소로 폴백하지 않는다
+  T.send_mail_domains[0].status = "verified";
+  T.send_mail_domains.find((d) => d.id === "d2")!.status = "pending";
+  const m = (await send("w", "change", "wb"))!;
+  ok(m.from === head("베타", TERM) && !ALPHA.test(blob(m)), "풀린 두 번째 사람은 term 주소로 나가고 F 의 값이 없다");
+  ok(!!(await loadSendWs("w")).send_domain, "일반 발송의 바탕 값은 그대로");
+})().catch((e) => { console.error(e); process.exit(1); });

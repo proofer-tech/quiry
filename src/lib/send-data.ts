@@ -61,11 +61,28 @@ async function sendFromOf(wsId: string, legacyDomainId: string | null, legacyLoc
 // 약관 메일의 From 주소도 여기서 정한다: 쓸 수 있는 인증 도메인이 없거나 사이트가 골랐으면 noreply@term.quiry.me(term=true). 임시 워크스페이스는 term 주소를 쓰지 않는다
 // 처리 결과, 재확인 메일의 제목과 표에 쓰는 이름과 회사. 보내는 사람을 연결한 사이트만 사이트 값이고 나머지는 워크스페이스 값이다
 export type NoticeNames = { site: string; company?: string };
-export type NoticeFrom = { site: string; widgetId: string | null; name: string | null; address: string | null; replyTo: string | null; domain: string | null; local: string | null; footer: Sender; linked: boolean; term: boolean; ownAddress: string | null; logo?: string | null; names: NoticeNames };
+export type NoticeFrom = { site: string; widgetId: string | null; name: string | null; address: string | null; replyTo: string | null; domain: string | null; local: string | null; footer: Sender; linked: boolean; term: boolean; ownAddress: string | null; logo?: string | null; names: NoticeNames; foreign: boolean };
+// 워크스페이스 공통 값(send_sender)은 첫 보내는 사람 F의 값, 첫 주소는 sendFromOf 가 고르는 첫 인증 도메인 사람 V의 값이다.
+// 사이트가 둘 이상이고 F나 V가 다른 사이트에만 연결돼 있으면 그 사이트에게는 남의 값이다. F가 연결된 사이트는 항상 자기 값이다.
+// address: 첫 주소까지 쓸 수 없는가(사이트가 V에 연결돼 있으면 V의 주소는 쓴다)
+async function foreignTo(wsId: string, widgetId: string): Promise<{ values: boolean; address: boolean }> {
+  const no = { values: false, address: false };
+  const ss = must(await db().from("send_senders").select("id,domain_id").eq("workspace_id", wsId).order("created_at", { ascending: true })) as { id: string; domain_id: string }[];
+  if (!ss.length) return no;
+  if ((must(await db().from("widgets").select("id").eq("workspace_id", wsId).limit(2)) as { id: string }[]).length < 2) return no;
+  const links = must(await db().from("send_sender_sites").select("sender_id,widget_id").eq("workspace_id", wsId)) as { sender_id: string; widget_id: string }[];
+  const ds = must(await db().from("send_mail_domains").select("id").eq("workspace_id", wsId).eq("status", "verified")) as { id: string }[];
+  const sitesOf = (id?: string) => links.filter((l) => l.sender_id === id).map((l) => l.widget_id);
+  const f = sitesOf(ss[0].id), v = sitesOf(ss.find((s) => ds.some((d) => d.id === s.domain_id))?.id);
+  const values = !f.includes(widgetId) && (f.length > 0 || (v.length > 0 && !v.includes(widgetId)));
+  return { values, address: values && !v.includes(widgetId) };
+}
 export async function noticeFromSite(wsId: string, widgetId: string | null): Promise<NoticeFrom> {
   const ws = await loadSendWs(wsId);
   const wg = widgetId ? (must(await db().from("widgets").select("name,display_name,favicon_url,favicon_png").eq("workspace_id", wsId).eq("id", widgetId).maybeSingle()) as { name: string | null; display_name: string | null; favicon_url?: string | null; favicon_png?: string | null } | null) : null;
-  const site = (wg?.display_name || wg?.name || "").trim() || ws.sender.from_name || ws.name;
+  const other = widgetId ? await foreignTo(wsId, widgetId) : { values: false, address: false };
+  const foreign = other.values;
+  const site = (wg?.display_name || wg?.name || "").trim() || (foreign ? ws.name : ws.sender.from_name || ws.name);
   type Linked = { name: string; local_part: string; domain_id: string; reply_to?: string | null; company?: string | null; address?: string | null; contact?: string | null };
   let linked: Linked | null = null;
   let linkedDomain: string | null = null;
@@ -75,18 +92,21 @@ export async function noticeFromSite(wsId: string, widgetId: string | null): Pro
     const d = linked ? (must(await db().from("send_mail_domains").select("domain").eq("workspace_id", wsId).eq("id", linked.domain_id).eq("status", "verified").maybeSingle()) as { domain: string } | null) : null;
     linkedDomain = d?.domain ?? null;
   }
-  const own = linkedDomain ?? ws.send_domain ?? null;
-  const chosen = widgetId ? termFromChosen((must(await db().from("workspaces").select("settings").eq("id", wsId).maybeSingle()) as { settings?: unknown } | null)?.settings, widgetId) : false;
+  const own = linkedDomain ?? (other.address ? null : ws.send_domain ?? null);
+  const row = widgetId ? (must(await db().from("workspaces").select("settings,mail_reply_to").eq("id", wsId).maybeSingle()) as { settings?: unknown; mail_reply_to?: string | null } | null) : null;
+  const chosen = widgetId ? termFromChosen(row?.settings, widgetId) : false;
   const term = (!own || chosen) && (await claimableState(ws)) === "none";
   // 연결한 보내는 사람의 도메인 인증이 풀려 있어도 term 주소로 나갈 때는 그 사람의 이름과 답장 주소를 쓴다
   const sender = linkedDomain || term ? linked : null;
-  const name = sender ? sender.name || null : ws.sender.from_name || null;
+  // 남의 값이면 공통 값을 하나도 쓰지 않는다(버튼 색만 남긴다). 빈 칸은 사이트 이름, 워크스페이스 답장 주소와 이름으로 채우거나 비운다
+  const common: Sender = foreign ? { btn_color: ws.sender.btn_color, from_name: site, reply_to: row?.mail_reply_to || undefined, company: ws.name } : ws.sender;
+  const name = sender?.name || (sender && !foreign ? null : common.from_name || null);
   const domain = term ? MAIL_DOMAIN.term : own, local = term ? "noreply" : (linkedDomain ? linked!.local_part : ws.send_from_local) ?? null;
   const address = domain ? `${local || "noreply"}@${domain}` : null;
   const ownAddress = own ? `${(linkedDomain ? linked!.local_part : ws.send_from_local) || "noreply"}@${own}` : null; // 사이트 설정을 자기 도메인으로 두면 쓰는 주소
   // 필드마다 따로 폴백한다: 보내는 사람 값이 비어 있으면 워크스페이스 공통 값을 쓴다
-  const replyTo = sender?.reply_to || ws.sender.reply_to || null;
-  const footer: Sender = { ...ws.sender, from_name: name ?? undefined, reply_to: replyTo ?? undefined, company: sender?.company || ws.sender.company, address: sender?.address || ws.sender.address, contact: sender?.contact || ws.sender.contact };
+  const replyTo = sender?.reply_to || common.reply_to || null;
+  const footer: Sender = { ...common, from_name: name ?? undefined, reply_to: replyTo ?? undefined, company: sender?.company || common.company, address: sender?.address || common.address, contact: sender?.contact || common.contact };
   // 맨 위 그림: 사이트 아이콘, 없으면 워크스페이스 로고(메일 앱이 못 그리는 svg 는 뺀다)
   let logo = wg?.favicon_url || wg?.favicon_png ? `${baseUrl()}/api/favicon/${widgetId}?s=96` : null;
   if (!logo) {
@@ -94,16 +114,16 @@ export async function noticeFromSite(wsId: string, widgetId: string | null): Pro
     const l = th?.theme?.logo?.light;
     if (typeof l === "string" && /^https:\/\/.+\.(png|jpe?g|webp)$/i.test(l)) logo = l;
   }
-  const names: NoticeNames = sender ? { site, company: footer.company } : { site: ws.name, company: ws.sender.company };
-  return { site, widgetId, name, address, replyTo, domain, local, footer, linked: !!sender, term, ownAddress, logo, names };
+  const names: NoticeNames = sender || foreign ? { site, company: footer.company } : { site: ws.name, company: ws.sender.company };
+  return { site, widgetId, name, address, replyTo, domain, local, footer, linked: !!sender, term, ownAddress, logo, names, foreign };
 }
 export async function noticeFromItem(wsId: string, itemId: string): Promise<NoticeFrom> {
   const it = must(await db().from("consent_items").select("widget_id").eq("workspace_id", wsId).eq("id", itemId).maybeSingle()) as { widget_id: string | null } | null;
   return noticeFromSite(wsId, it?.widget_id ?? null);
 }
-// 그룹 발송(change)이 사이트의 보내는 사람과 로고로 나가게 ws 를 덮는다. 연결이 없으면 보내는 사람은 ws 그대로다
+// 그룹 발송(change)이 사이트의 보내는 사람과 로고로 나가게 ws 를 덮는다. 연결이 없으면 보내는 사람은 ws 그대로다(남의 값이면 전부 덮는다)
 export const withNoticeFrom = (ws: SendWs, f: NoticeFrom): SendWs => {
-  const w = f.linked ? { ...ws, send_domain: f.domain, send_from_local: f.local, sender: { ...f.footer, reply_to: f.replyTo ?? f.footer.reply_to } } : ws;
+  const w = f.linked || f.foreign ? { ...ws, send_domain: f.domain, send_from_local: f.local, sender: { ...f.footer, reply_to: f.replyTo ?? f.footer.reply_to } } : ws;
   const v = f.term ? withTermFrom(w) : w;
   return f.logo ? { ...v, logo: f.logo } : v;
 };
@@ -688,12 +708,12 @@ type RecRow = { id: string; contact_id: string | null; email: string; name: stri
 // 그룹 발송은 받는 사람마다 제목과 본문이 다를 수 있다. 개별 값이 없으면 발송 한 건의 값을 쓴다
 const mailOf = (s: SendRow, r: RecRow): SendRow => ({ ...s, subject: r.subject ?? s.subject, blocks: r.blocks ?? s.blocks });
 // 그룹 발송(약관 메일)은 그 사이트에 연결한 보내는 사람과 사이트의 주소 설정으로 나간다. 일반 발송과 광고 발송은 ws 그대로다.
-// 처리 결과와 재확인은 보내는 사람을 연결하지 않은 사이트면 주소만 바뀐다(로고는 덮지 않는다)
+// 처리 결과와 재확인은 보내는 사람을 연결하지 않은 사이트면 주소만 바뀐다(로고는 덮지 않는다). 남의 값이면 전부 덮는다
 export async function wsOfSend(s: Pick<SendRow, "workspace_id" | "group_kind" | "widget_id">): Promise<SendWs> {
   const ws = await loadSendWs(s.workspace_id);
   if (!s.group_kind) return ws;
   const f = await noticeFromSite(s.workspace_id, s.widget_id ?? null);
-  if (s.widget_id && (s.group_kind === "change" || f.linked)) return withNoticeFrom(ws, f);
+  if (s.widget_id && (s.group_kind === "change" || f.linked || f.foreign)) return withNoticeFrom(ws, f);
   return f.term ? withTermFrom(ws) : ws;
 }
 // 약관 항목 화면의 처리 결과, 재확인 미리보기: 실제 발송과 같은 ws 로 From 을, 같은 names 로 제목과 표를 만든다. 보낼 주소가 없으면 address 는 null
