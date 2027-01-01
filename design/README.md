@@ -250,6 +250,7 @@ form.quiry.me 는 설문을 다루는 별도 서비스입니다. 계정, 워크�
 | FormLandingMotion | 랜딩 인터랙션과 모션 가이드(화면 아님) | FormLanding 과 같음 | |
 | TallyMigrate | Tally 사용자를 데려오는 마케팅 페이지. 채널톡 이관 페이지(ChannelTalkMigrate)와 같은 틀: 제목 위 알약 'Tally -> quiry 설문으로 옮기기', 'Tally 설문 응답, / 콰이어리가 옮겨 드려요'(채널톡 페이지 '채널톡 문의 기록, / 콰이어리가 옮겨 드려요'와 같은 꼴, Tally 로고를 어퍼스트로피처럼), 리드 '보이던 그대로 설문과 함께 지난 응답을 고객 데이터와 함께 가져와요.' -> 옮기는 순서(세 단계로 옮겨요, 단계마다 '우리 팀' 칩, 가져온 모습) -> 옮기는 범위(쓰던 설문 / quiry 설문 / 메모 표) -> 그런데 더 좋은 것도 있어요(큰 글자 띠 4줄, '이제 한곳에서 끝나요', 한계 한 줄) -> FAQ(요금은 맨 아래) -> 끝 띠. 히어로 끈은 viewBox 높이를 히어로 실제 높이 700에 맞춰 매듭이 말풍선 윗변에 걸림. form 랜딩 브랜드 문법(실, 매듭, 스티커, 말풍선, 리본) 그대로 | 새로 만듦 | form.quiry.me/tally |
 | ShareOgForm | form.quiry.me 공유 미리보기 이미지(og:image) 1280x640. 종이 바탕, 끈 로고 quiry form, 제목 '설문 답변에 / 바로 답장하세요'(청록 밑줄), 부제 '답한 고객 기록, 이메일 알림, CSV 내려받기까지', form.quiry.me, 오른쪽 청록 판에 견적 요청 설문 카드와 고객, 팀 말풍선. HTML로 그린 카드를 캡처해 PNG로 쓴다 | public/og-form.png(새로), src/lib/seo.ts | form.quiry.me 공개 페이지(랜딩, /tally). 설문 단독 주소 /f/:id 는 제외 |
+| TermLanding | term.quiry.me 랜딩(form 랜딩 톤, 풀색 #4D7C0F, 끈 로고 'term', 히어로 '약관은 올렸는데 / 동의 기록은 남아 있나요?', 시그니처 '체크가 동의 기록으로' 데모), 약관 쓰기, 동의 받기, 약관 바꾸기 세 장면, 큰 글자 띠, 코딩 AI로 붙이기, 요금(Free, term Business, Partner), 자주 묻는 질문, 마지막 띠, quiry 패밀리. 로그인하지 않은 사람이 본다. 제목, 설명, 언어별 주소, robots, sitemap 은 캔버스 메모 n-term-landing | src/app/term/page.tsx (지금은 로그인 카드) | term.quiry.me/, /en |
 
 ### quiry.me 패밀리 첫 화면 보드 (캔버스 "quiry.me" 페이지, 2026-12-13)
 

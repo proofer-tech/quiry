@@ -425,25 +425,111 @@ export function contactsCsv(x: { contacts: Record<string, unknown>[]; identities
 }
 
 // ---- 자동 파기(하루 한 번) ----
+const chatCut = () => { const d = new Date(); d.setFullYear(d.getFullYear() - RETENTION.chatYears); return d.toISOString(); };
+
+// ---- 문의 고객 연락처 파기 ----
+// 지워지는 대화의 고객을 대화를 지우기 전에 events 에 "파기 예정"으로 남기고(고객 id 만), 판정과 삭제는 purgeStaleContacts 가 한다.
+// 대화나 연락처 파기가 중간에 실패해도 표시가 남아 다음 실행이 이어 받는다. 표시의 aggregate_id 는 워크스페이스라 고객, 대화 삭제에 휩쓸리지 않는다.
+const CONTACT_PURGE_SLUG = "proofer"; // 전체 고객사 적용은 따로 정한다
+const PENDING = "contact.purge_pending";
+type StaleConv = { id: string; workspace_id: string; contact_id: string | null; source?: string | null; import_id?: string | null };
+type ContactRow = { id: string; workspace_id: string; merged_into: string | null; source: string | null; import_id: string | null; send_mail_off_at: string | null; send_sms_off_at: string | null; deleted_at: string | null };
+const CONTACT_COLS = "id,workspace_id,merged_into,source,import_id,send_mail_off_at,send_sms_off_at,deleted_at";
+
+// 병합 묶음: merged_into 를 끝까지 따라간 고객과 그 고객에 합쳐진 모든 고객(여러 번 병합한 것 포함). members[0] 이 대표
+async function bundleOf(wsId: string, id: string): Promise<ContactRow[]> {
+  const one = async (cid: string) => (must(await db().from("contacts").select(CONTACT_COLS).eq("workspace_id", wsId).eq("id", cid)) as ContactRow[])[0];
+  let root = await one(id);
+  for (const seen = new Set<string>(); root?.merged_into && !seen.has(root.id); ) { seen.add(root.id); root = await one(root.merged_into); }
+  if (!root) return [];
+  const members = [root];
+  for (let i = 0; i < members.length; i++) {
+    const kids = must(await db().from("contacts").select(CONTACT_COLS).eq("workspace_id", wsId).eq("merged_into", members[i].id)) as ContactRow[];
+    members.push(...kids.filter((k) => !members.some((m) => m.id === k.id)));
+  }
+  return members;
+}
+
+const someRow = async (q: PromiseLike<{ data: unknown; error: { message: string } | null }>) => (must(await q) as unknown[]).length > 0;
+// 3년 안의 폼 응답(제출 시각, 없으면 만든 시각)
+const recentResponse = (col: "contact_id" | "conversation_id", ids: string[], cut: string) =>
+  someRow(db().from("form_responses").select("id").in(col, ids).or(`submitted_at.gte.${cut},and(submitted_at.is.null,created_at.gte.${cut})`).limit(1));
+
+async function markStaleContacts(wsId: string, rows: StaleConv[], cut: string) {
+  const mine = rows.filter((r) => r.workspace_id === wsId && r.contact_id);
+  for (const cid of new Set(mine.map((r) => r.contact_id!))) {
+    const cids = (await bundleOf(wsId, cid)).map((m) => m.id);
+    if (!cids.length) continue;
+    const convs = mine.filter((r) => r.contact_id === cid);
+    // 지우고 나면 알 수 없는 것을 여기서 남긴다: 위젯이 만든 고객인지(기기), 대화와 함께 지워지는 남길 근거
+    const device = await someRow(db().from("devices").select("id").in("contact_id", cids).limit(1));
+    const keep = convs.some((r) => r.import_id || (r.source && r.source !== "quiry")) || await recentResponse("conversation_id", convs.map((r) => r.id), cut);
+    await rpc("emit_event", { p_ws: wsId, p_type: PENDING, p_agg_type: "purge", p_agg_id: wsId, p_actor: { type: "system" }, p_payload: { contact_id: cids[0], device, keep, visibility: "internal" } });
+  }
+}
+
+// 남길 이유가 있으면 true
+async function keepContact(members: ContactRow[], cut: string): Promise<boolean> {
+  if (members.some((m) => m.source !== "quiry" || m.import_id || m.send_mail_off_at || m.send_sms_off_at)) return true;
+  const cids = members.map((m) => m.id);
+  for (const t of ["consents", "consent_events", "send_recipients", "import_changes", "import_contacts", "customer_contacts"]) {
+    if (await someRow(db().from(t).select("contact_id").in("contact_id", cids).limit(1))) return true;
+  }
+  // 운영자가 발송하려고 직접 추가한 고객(cmd_send_contacts_ensure 가 남긴 이벤트)
+  if (await someRow(db().from("events").select("id").in("aggregate_id", cids).eq("type", "contact.created").eq("payload->>via", "send").limit(1))) return true;
+  if (await someRow(db().from("conversations").select("id").in("contact_id", cids).or(`last_message_at.gte.${cut},and(last_message_at.is.null,created_at.gte.${cut})`).limit(1))) return true;
+  return recentResponse("contact_id", cids, cut);
+}
+
+// 파기 예정 표시를 판정해 처리한다. 지우거나 남기기로 정한 고객의 표시는 없애고, 실패한 고객의 표시는 남겨 다음에 다시 한다.
+// contacts_purged 는 지운 묶음 수(사람 수), contacts_unjudged 는 문의로 생겼는지 알 수 없어 남긴 수.
+// ponytail: 고객마다 조회한다. 하루 대상이 수백 명이 되면 .in() 으로 묶는다(시간이 끊겨도 남은 표시는 다음 날 처리한다)
+export async function purgeStaleContacts(): Promise<{ counts: Counts; errors: string[] }> {
+  const counts: Counts = {}, errors: string[] = [];
+  const cut = chatCut();
+  const ws = (must(await db().from("workspaces").select("id").eq("slug", CONTACT_PURGE_SLUG)) as { id: string }[])[0];
+  if (!ws) return { counts, errors };
+  const marks = await readAll<{ id: number; payload: { contact_id: string; device: boolean; keep: boolean } }>(() => db().from("events").select("id,payload").eq("workspace_id", ws.id).eq("type", PENDING), ["id"]);
+  const byContact = new Map<string, typeof marks>();
+  for (const m of marks) byContact.set(m.payload.contact_id, [...(byContact.get(m.payload.contact_id) ?? []), m]);
+  for (const [cid, list] of byContact) {
+    try {
+      const members = await bundleOf(ws.id, cid);
+      if (members.length && !members[0].deleted_at && !list.some((m) => m.payload.keep) && !(await keepContact(members, cut))) {
+        if (!list.some((m) => m.payload.device)) add(counts, "contacts_unjudged", 1);
+        else {
+          // deleteContact 는 바로 아래 병합 고객까지만 지운다. 더 깊은 것부터 지우고 대표를 마지막에 지운다
+          for (const m of [...members].reverse()) if (m === members[0] || members.some((k) => k.merged_into === m.id)) await deleteContactData(ws.id, m.id);
+          add(counts, "contacts_purged", 1);
+        }
+      }
+      await delIn("events", "id", list.map((m) => String(m.id)));
+    } catch (e) {
+      // DB 오류 문구에는 값이 섞일 수 있어 어느 단계인지만 남긴다
+      errors.push(`contact ${cid}: ${/^[a-z_ ]+(?=:)/.exec((e as Error).message)?.[0] ?? "error"}`);
+    }
+  }
+  return { counts, errors };
+}
+
 // 마지막 연락(대화는 last_message_at, 대화 없는 폼 응답은 submitted_at)이 RETENTION.chatYears 년 지난 문의를 지운다(처리방침 chatRetention).
 // 대화를 지울 때 첨부 파일, 메시지, 알림, 이벤트, 그 대화에 붙은 form_responses 도 함께 지운다.
 export async function purgeStaleChats(): Promise<Counts> {
   const c: Counts = {};
-  const d = new Date(); d.setFullYear(d.getFullYear() - RETENTION.chatYears);
-  const cut = d.toISOString();
+  const cut = chatCut();
+  const marked = (must(await db().from("workspaces").select("id").eq("slug", CONTACT_PURGE_SLUG)) as { id: string }[])[0];
   for (;;) {
-    const rows = must(await db().from("conversations").select("id,workspace_id")
-      .or(`last_message_at.lt.${cut},and(last_message_at.is.null,created_at.lt.${cut})`).limit(200)) as { id: string; workspace_id: string }[];
+    const rows = must(await db().from("conversations").select("id,workspace_id,contact_id,source,import_id")
+      .or(`last_message_at.lt.${cut},and(last_message_at.is.null,created_at.lt.${cut})`).limit(200)) as StaleConv[];
     if (!rows.length) break;
+    if (marked) await markStaleContacts(marked.id, rows, cut); // 지우기 전에. 실패하면 이 대화는 지우지 않고 다음에 다시 한다
     const convs = rows.map((r) => r.id);
     const notifs = (await idsIn("notifications", "conversation_id", convs)).map((r) => r.id);
-    const msgs = await idsIn("messages", "conversation_id", convs, "id,event_id");
-    const events = [...new Set(msgs.map((m) => m.event_id).filter(Boolean))];
     for (const r of rows) add(c, "attachment_files", await removeAttachmentFolder(`${r.workspace_id}/${r.id}`));
     add(c, "deliveries", await delIn("deliveries", "notification_id", notifs));
     add(c, "notifications", await delIn("notifications", "id", notifs));
     add(c, "messages", await delIn("messages", "conversation_id", convs));
-    add(c, "events", await delIn("events", "id", events) + await delIn("events", "aggregate_id", convs));
+    add(c, "events", await delIn("events", "aggregate_id", convs));
     add(c, "form_responses", await delIn("form_responses", "conversation_id", convs));
     add(c, "conversations", await delIn("conversations", "id", convs));
   }
@@ -484,7 +570,11 @@ export async function runPurge(): Promise<{ counts: Counts; errors: string[] }> 
   for (const a of dueAcc) {
     try { await purgeAccount(a.id); add(counts, "accounts", 1); } catch (e) { errors.push(`account ${a.id}: ${(e as Error).message}`); }
   }
-  try { for (const [k, n] of Object.entries(await purgeStaleChats())) add(counts, `chat_${k}`, n); } catch (e) { errors.push(`stale_chats: ${(e as Error).message}`); }
+  // 연락처 판정은 대화 파기가 끝까지 된 실행에서만 한다. 중간에 실패하면 함께 지워진 근거(최근 폼 응답 등)를 예정 표시만 갖고 있어, 표시를 모아 둔 채 다음으로 미룬다
+  try {
+    for (const [k, n] of Object.entries(await purgeStaleChats())) add(counts, `chat_${k}`, n);
+    try { const r = await purgeStaleContacts(); for (const [k, n] of Object.entries(r.counts)) add(counts, k, n); errors.push(...r.errors); } catch (e) { errors.push(`stale_contacts: ${(e as { code?: string }).code || "error"}`); } // DB 오류 문구에는 값이 섞일 수 있어 오류 코드만 남긴다
+  } catch (e) { errors.push(`stale_chats: ${(e as Error).message}`); }
   await step("contact_fields", async () => { const r = await db().rpc("purge_contact_fields"); if (r.error) throw new Error(r.error.message); return (r.data as number) ?? 0; }); // 지운 지 24시간 지난 추가 필드와 값
   await step("processing_log", purgeProcessingLog);
   await step("access_logs", () => { const d = new Date(); d.setMonth(d.getMonth() - RETENTION.accessLogMonths); return del(db().from("access_logs").delete({ count: "exact" }).lt("at", d.toISOString())); });
