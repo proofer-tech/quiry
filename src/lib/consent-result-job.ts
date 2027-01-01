@@ -75,7 +75,7 @@ async function noticeItem(w: Ws, ws: Awaited<ReturnType<typeof loadSendWs>>, gat
   }
   if (!items.length) return { sent: 0, skipped: due.length };
   // 받는 사람 id 가 이벤트마다 정해져 있어 같은 이벤트를 다시 더해도 한 줄이다(on conflict do nothing). 그룹에 먼저 더하고 기록을 남긴다
-  await addGroupRecipients(w.id, { type: "system" }, { kind: "result", subject: items[0].subject ?? "", items, at: now, widgetId: nf?.linked ? wid : null });
+  await addGroupRecipients(w.id, { type: "system" }, { kind: "result", subject: items[0].subject ?? "", items, at: now, widgetId: wid }); // 연결이 없어도 사이트를 남긴다: 보낼 때 사이트의 주소 설정을 읽는다
   let sent = 0;
   for (const i of items) {
     try {

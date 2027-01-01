@@ -115,8 +115,11 @@ export type QueueIo = {
   consenters: (ws: string, item: string) => Promise<GroupItem[]>;
   add: typeof addGroupRecipients;
   record: typeof recordChangeNotices;
-  from?: (ws: string, item: string) => Promise<{ site: string; widgetId: string | null; replyTo?: string | null; address?: string | null }>;
+  from?: (ws: string, item: string) => Promise<{ site: string; widgetId: string | null; replyTo?: string | null; address?: string | null; term?: boolean; footer?: { contact?: string } }>;
 };
+// 변경 고지 본문의 거부 연락처. term 주소(noreply@term.quiry.me)는 답장을 받지 못해 답장 주소, 꼬리말 연락처가 모두 없을 때만 쓴다
+const contactOf = (nf: { replyTo?: string | null; address?: string | null; term?: boolean; footer?: { contact?: string } } | null): string | undefined =>
+  nf?.replyTo || (nf?.term ? nf.footer?.contact : null) || nf?.address || undefined;
 export const realIo: QueueIo = { consenters: consenterItems, add: addGroupRecipients, record: recordChangeNotices, from: noticeFromItem };
 
 // 알려요 배포: 지금 이 항목에 동의한 고객을 배포 한 건마다 하나인 그룹 발송에 담고, 예약 시각(sendAt)까지 큐 작업을 미룬다.
@@ -134,7 +137,7 @@ export async function queueChangeNotice(
   const items = people.map((x) => {
     const id = randomId(20);
     const cmp = p.compareFor ? p.compareFor(x.text_id ?? null) : p.compareUrl;
-    const m = changeNoticeMail({ site, itemName: p.itemName, effectiveOn: p.effectiveOn, compareUrl: cmp || undefined, withdrawUrl: `${sendBaseUrl()}/u/${id}`, templateKey: p.templateKey, message: p.message, reason: p.reason, fullUrl: p.fullUrl, contact: p.contact ?? (nf?.replyTo || nf?.address || undefined), changes: p.changesFor?.(x.text_id ?? null) });
+    const m = changeNoticeMail({ site, itemName: p.itemName, effectiveOn: p.effectiveOn, compareUrl: cmp || undefined, withdrawUrl: `${sendBaseUrl()}/u/${id}`, templateKey: p.templateKey, message: p.message, reason: p.reason, fullUrl: p.fullUrl, contact: p.contact ?? contactOf(nf), changes: p.changesFor?.(x.text_id ?? null) });
     const { text_id: _t, ...who } = x;
     return { ...who, id, subject: m.subject, blocks: m.blocks };
   });
@@ -217,7 +220,7 @@ export async function previewNotice(ws: string, textId: string, o: { message?: s
   const p = mailParams(xe, nf?.site ?? x.wsName ?? "", o, previewCompare(xe, people));
   const nf2 = nf as NoticeFrom | null;
   const wsRow = nf2 ? (d.ws ?? (await loadSendWs(ws))) : null;
-  const contact = nf?.replyTo || nf?.address || null;
+  const contact = contactOf(nf) ?? null;
   const m = changeNoticeMail({ site: p.site, itemName: p.itemName, effectiveOn: p.effectiveOn, compareUrl: p.compareUrl, withdrawUrl: `${sendBaseUrl()}/u/preview`, templateKey: p.templateKey, message: p.message, reason: p.reason, fullUrl: p.fullUrl, contact: contact ?? undefined, changes: p.changes });
   return { subject: m.subject, blocks: m.blocks, from: { site: nf?.site ?? x.wsName ?? "", name: nf?.name ?? null, address: nf?.address ?? null, replyTo: nf?.replyTo ?? null }, recipients: people.length, contact, mail: nf2 && wsRow ? renderNotice(wsRow, nf2, m) : null };
 }

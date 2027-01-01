@@ -25,7 +25,7 @@ export const reconfirmDeps: Deps = {
     const t = must(await db().from("send_templates").select("subject,blocks").eq("system", true).eq("system_key", "consent_reconfirm").maybeSingle()) as { subject: string; blocks: Block[] } | null;
     return t;
   },
-  site: async (ws, itemId) => { const f = await noticeFromItem(ws, itemId); return f.linked && f.widgetId ? { widgetId: f.widgetId, site: f.site, company: f.footer.company } : null; },
+  site: async (ws, itemId) => { const f = await noticeFromItem(ws, itemId); return f.widgetId ? { widgetId: f.widgetId, ...(f.linked ? { site: f.site, company: f.footer.company } : {}) } : null; },
   send: async (ws, items, subject, widgetId) => { await addGroupRecipients(ws, { type: "system" }, { kind: "reconfirm", subject, items, widgetId }); },
   record: async (ws, n) => {
     try { await rpc("cmd_consent_notice", { p_ws: ws, p_actor: null, p_action: "record", p_args: { ...n, kind: "reconfirm" } }); return "ok"; }

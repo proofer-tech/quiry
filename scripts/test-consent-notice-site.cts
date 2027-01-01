@@ -56,7 +56,7 @@ const dbPath = require.resolve("../src/lib/db"); require("../src/lib/db");
 require.cache[dbPath]!.exports = { db: () => ({ from: (t: string) => { const b = origFrom(t); if (t === "send_recipients") { const sel = b.select; b.select = (c: string, o: any) => { sel(c, o); return b; }; } return b; }, rpc: async (fn: string, a: Row) => ({ data: await rpc(fn, a), error: null }) }), must: (r: any) => r.data, rpc, readIn: async (ids: any[], make: (p: any[]) => any) => (await make(ids)).data };
 const { runResultNotices, noticeWorkspace } = require("../src/lib/consent-result-job");
 const { reconfirmDaily } = require("../src/lib/consent-reconfirm-job");
-const { dispatchSend } = require("../src/lib/send-data");
+const { dispatchSend, termTenant } = require("../src/lib/send-data");
 
 (async () => {
   // 사이트 g1(연결), g2(연결 없음), g3(연결)의 동의자와 다른 워크스페이스의 동의자
@@ -75,12 +75,19 @@ const { dispatchSend } = require("../src/lib/send-data");
   await reconfirmDaily(NOW);
   const rs = T.sends.filter((x) => x.group_kind === "result"), cs = T.sends.filter((x) => x.group_kind === "reconfirm");
   const wid = (arr: Row[], ws: string) => arr.filter((x) => x.workspace_id === ws).map((x) => x.widget_id ?? "").sort().join(",");
-  ok(wid(rs, "w") === ",g1,g3" && wid(cs, "w") === ",g1,g3", "같은 주기(결과)와 같은 달(재확인)에 걸린 두 연결 사이트는 그룹 발송이 사이트별 둘이고 각각 widget_id 를 가진다(연결 없는 사이트는 예전 키 하나)");
+  ok(wid(rs, "w") === "g1,g2,g3" && wid(cs, "w") === "g1,g2,g3", "같은 주기(결과)와 같은 달(재확인)에 걸린 세 사이트(연결 없는 사이트 포함)는 그룹 발송이 사이트별이고 각각 widget_id 를 가진다");
   ok(new Set(T.sends.map((x) => `${x.workspace_id}/${x.group_kind}/${x.group_key}`)).size === T.sends.length && T.sends.every((x) => x.group_key.length <= 80), "그룹 키가 겹치지 않고 80자 안이다");
   const mails: Row[] = []; process.on("unhandledRejection", console.error);
   for (const x of T.sends) (await dispatchSend(x.id, async (m: any) => { mails.push({ ...m, ws: x.workspace_id, kind: x.group_kind, widget: x.widget_id }); return { id: "m" + mails.length }; }, async () => {}));
   const of = (kind: string, widget: string | null, ws = "w") => mails.filter((m) => m.kind === kind && m.widget === widget && m.ws === ws);
   const blob = (m: Row) => [m.subject, m.from, m.replyTo, m.html, m.text].join("\n");
+  // 보내는 사람을 연결하지 않은 사이트에도 term 주소 설정이 적용된다
+  T.workspaces[0].settings.term.term_from = { g2: true };
+  for (const r of T.send_recipients) r.status = "queued";
+  termTenant.ensure = async () => "ws-w";
+  const again: Row[] = [];
+  for (const x of T.sends.filter((s) => s.workspace_id === "w" && s.widget_id === "g2")) await dispatchSend(x.id, async (m: any) => { again.push(m); return { id: "z" }; }, async () => {});
+  ok(again.length === 2 && again.every((m) => m.from.includes("noreply@term.quiry.me") && m.tenant === "ws-w" && m.replyTo === "contact@withcto.com"), "연결 없는 사이트의 result, reconfirm 도 고른 term 주소로 나간다");
   for (const kind of ["result", "reconfirm"]) {
     const ms = [...of(kind, "g1"), ...of(kind, "g3")];
     ok(ms.length === 2, `${kind}: 연결한 두 사이트의 메일이 하나씩 나간다`);
@@ -89,9 +96,9 @@ const { dispatchSend } = require("../src/lib/send-data");
       ok(/^quiry <noreply@send\.quiry\.me>$|noreply@send\.quiry\.me/.test(m.from) && /quiry|독스/.test(m.subject), `${kind}: From 은 연결한 보내는 사람, 제목은 사이트 이름이다`);
     }
     ok(/프루퍼|quiry/.test(blob(of(kind, "g1")[0])), `${kind}: 본문에 사이트 이름 quiry 가 채워진다`);
-    const u = of(kind, null)[0];
+    const u = of(kind, "g2")[0];
     ok(u.from.startsWith("\"with CTO\"") && u.replyTo === "contact@withcto.com" && u.subject.includes("[with CTO]") && (u.html + u.text).includes("with CTO 주식회사"), `${kind}: 연결 없는 사이트는 예전처럼 워크스페이스 이름, 보내는 사람, 답장 주소, 꼬리말로 나간다`);
-    const o = of(kind, null, "x")[0];
+    const o = of(kind, "gx", "x")[0];
     ok(o.from.includes("other.com") && o.subject.includes("다른 워크스페이스") && !/withcto/.test(blob(o)), `${kind}: 다른 워크스페이스는 자기 값 그대로 나간다`);
   }
 })().catch((e) => { console.error(e); process.exit(1); });

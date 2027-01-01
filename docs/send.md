@@ -37,7 +37,7 @@
 - DNS: `send.quiry.me` CNAME 을 Vercel 로. Vercel 도메인에 `send.quiry.me` 추가.
 - 발송은 Amazon SES(서울 리전)다. 고객사 워크스페이스마다 tenant(`ws-<id>`)가 있고 시스템 메일(로그인 링크, 초대, 문의 알림)은 tenant `quiry-system`(`SES_SYSTEM_TENANT`)으로 나간다. 환경변수는 `SES_REGION`, `SES_ROLE_ARN`, `SES_CONFIGURATION_SET`, `SES_EVENTS_TOPIC_ARN`, `SES_FROM_DOMAIN`.
 - SES 웹훅: SNS 토픽을 `https://send.quiry.me/api/send/ses-webhook` 에 구독시킨다(구독 확인은 라우트가 한다). 반송(Permanent)과 스팸 신고, 전달 완료가 발송 기록에 반영된다. tenant 정지와 재개 이벤트는 EventBridge 에서 같은 주소로 보내고 `SES_WEBHOOK_SECRET` 을 Authorization Bearer 로 맞춘다. tenant `quiry-system` 이벤트는 로그만 남긴다.
-- 보내는 주소는 고객사가 인증한 도메인(`send_domain`)의 주소다. 인증 전에는 보낼 수 없다(`send_domain_required`). 시험 발송만 `SES_FROM_DOMAIN`(없으면 `send.quiry.me`)을 쓴다.
+- 보내는 주소는 고객사가 인증한 도메인(`send_domain`)의 주소다. 인증 전에는 보낼 수 없다(`send_domain_required`). 시험 발송만 `SES_FROM_DOMAIN`(없으면 `send.quiry.me`)을 쓴다. 약관 메일(그룹 발송)은 예외로 아래 8절의 term 주소 규칙을 따른다.
 - 시험 발송(`sendTest`)은 그 워크스페이스의 활성 멤버 주소에만 보내고, 화면과 MCP `send_test` 가 같은 규칙이다. 멤버가 아닌 주소가 하나라도 섞이면 아무에게도 보내지 않고 `not_member`(MCP 는 `send_not_member`)를 돌려준다. 사람 수 제한은 없고, 같은 주소에는 한 통만 보내며, 크레딧을 빼지 않는다.
 - 답장 주소는 워크스페이스의 답장 주소(보내는 사람 정보)만 쓴다. 답장을 받은 문의 대화로 잇는 수신 경로는 없다.
 
@@ -85,6 +85,7 @@
 
 - 쓰기: 서버 `addGroupRecipients`(`send-data.ts`) -> DB `cmd_send_group_add`. 같은 종류와 기간이면 기존 그룹에 받는 사람을 더하고 `recipient_count` 가 늘어난다. 이미 보낸 그룹에 더하면 다시 `scheduled` 로 돌아가 큐 작업 `send.dispatch` 가 새로 등록된다. 이벤트: 새로 만들 때 `send.created`, 더할 때마다 `send.group_added`(added 수 포함).
 - 보내기: 기존 큐 소비자 `dispatchSend` 가 그대로 보낸다. 받는 사람별 제목과 본문이 있으면 그것으로 그리고(`mailOf`), 수신 거부와 반송 확인, 중복 방지(`cmd_send_claim`)도 같다. 그룹 발송은 시스템 안내라서 센드 연동이 꺼져 있어도 시작한다(`cmd_send_begin`). 연락처 잠금은 따른다.
+- 약관 메일의 From: 쓸 수 있는 인증 도메인이 없거나 사이트가 골랐으면(`workspaces.settings.term.term_from[사이트 id]`, `saveTerm` 의 `from`) `noreply@term.quiry.me` 다. 임시 워크스페이스는 쓰지 않는다. 판단은 `noticeFromSite` 한 곳이다. 표시 이름, 답장 주소, 꼬리말은 그대로다. 보내기 전에 `ensureTermTenant` 가 돌려준 tenant 를 쓰고, 연결이 실패하면 받는 사람은 queued 로 두고 10분 뒤 다시 부른다. `domain_unverified` 일시중지 중에도 term 주소로 나가는 메일은 보낸다(SES 정지, 위반 정지, 크레딧 부족은 막는다). result, reconfirm 은 보내는 사람을 연결하지 않은 사이트도 `widget_id` 를 남기고 사이트별 그룹이 된다.
 - 목록: 그룹 발송은 한 줄 묶음(받은 사람 수, 열람률, 그룹 발송 표시)이고 펼치면 앞 4명의 결과와 합계가 나온다. "받는 사람 모두 보기"는 받는 사람별 기록 화면(`/s/<id>/archive`)이다.
 - 펼친 줄: 받는 사람마다 "내용 보기"로 그 사람에게 가는 메일을 연다(`recipientMail`). 부제의 변경 알림 키는 약관 이름과 판으로 바꿔 보여 주고, 예약 상태의 받는 사람은 "대기"로 나온다.
 - 예약 취소: 변경 알림만 취소할 수 있고 `send.deliver` 와 `term.write` 가 모두 있어야 한다. 화면과 MCP `cancel_send` 가 같은 규칙이다. `cmd_send_cancel` 이 받는 사람과 보내지 않은 고지 기록을 지우고 발송을 `canceled` 로 닫은 뒤 그 판을 고지 없음으로 되돌린다. 그래서 약관과 동의에서 다시 고지를 걸 수 있다. 이벤트는 `send.canceled` 와 `consent.text_notice_canceled`. 재확인과 처리 결과 통지는 취소하지 못한다. 마이그레이션 `20261228150000_send_cancel_notice.sql`(코드보다 먼저 적용한다).

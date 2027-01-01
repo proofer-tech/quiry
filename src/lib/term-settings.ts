@@ -3,7 +3,8 @@ import { hasFeature, type PlanRef } from "./plan-table";
 // 값은 workspaces.settings.term 에 둔다. 요금제가 Business 가 아니면 저장된 값이 있어도 quiry 표시는 켜짐, 자동 통지와 재확인은 꺼짐으로 읽는다(내려갔다 올라와도 값이 남는다).
 export type Switch = { on: boolean; by: string | null; at: string | null }; // 켜고 끈 사람(계정 id)과 시각
 export type TermSettings = { showQuiry: boolean; autoNotice: Switch; reconfirm: Switch };
-export type TermPatch = { showQuiry?: boolean; autoNotice?: boolean; reconfirm?: boolean };
+// from: 사이트(widgets.id) 하나의 약관 메일 보내는 주소. term 이면 noreply@term.quiry.me, 아니면 자기 도메인(기본)
+export type TermPatch = { showQuiry?: boolean; autoNotice?: boolean; reconfirm?: boolean; from?: { widgetId: string; term: boolean } };
 export type TermResult = { ok: true; term: Record<string, unknown> } | { ok: false; code: "partner_only" };
 
 const OFF: Switch = { on: false, by: null, at: null };
@@ -15,6 +16,10 @@ const raw = (settings: unknown): Record<string, unknown> => {
   const t = (settings as { term?: unknown } | null)?.term;
   return t && typeof t === "object" && !Array.isArray(t) ? (t as Record<string, unknown>) : {};
 };
+
+// 이 사이트가 noreply@term.quiry.me 를 골랐는가. 고른 사이트만 settings.term.term_from[사이트 id]=true 로 남고 요금제로 잠그지 않는다
+export const termFromChosen = (settings: unknown, widgetId: string | null): boolean =>
+  !!widgetId && (raw(settings).term_from as Record<string, unknown> | undefined)?.[widgetId] === true;
 
 // 요금제를 반영해 지금 효력이 있는 값
 export function readTerm(settings: unknown, plan: PlanRef): TermSettings {
@@ -44,6 +49,12 @@ export function applyTerm(settings: unknown, plan: PlanRef, patch: TermPatch, ac
     if (!partner) { if (want) return { ok: false, code: "partner_only" }; continue; }
     if (sw(cur[field]).on === want) continue; // 같은 값이면 기록을 바꾸지 않는다
     out[field] = { on: want, by: actor, at: now.toISOString() };
+  }
+  if (patch.from) {
+    const map = { ...(cur.term_from as Record<string, true> | undefined) };
+    if (patch.from.term) map[patch.from.widgetId] = true;
+    else delete map[patch.from.widgetId];
+    out.term_from = map;
   }
   return { ok: true, term: out };
 }

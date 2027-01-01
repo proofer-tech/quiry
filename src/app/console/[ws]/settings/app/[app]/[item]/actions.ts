@@ -69,7 +69,7 @@ export async function deleteSenderCard(ws: string, id: string): Promise<R> {
 
 // 약관과 동의 설정(TermNotice): quiry 표시, 자동 통지, 재확인. Free/Business 범위는 여기서 서버가 막는다(D33).
 // 자동 통지나 재확인을 켤 때 발송이 꺼져 있으면 needs_send 로 돌려보내고, 화면이 묻고 withSend 로 다시 부르면 발송도 함께 켠다(D3).
-export async function saveTermSettings(ws: string, patch: TermPatch, withSend = false): Promise<{ ok: boolean; code?: "partner_only" | "needs_send" }> {
+export async function saveTermSettings(ws: string, patch: TermPatch, withSend = false): Promise<{ ok: boolean; code?: "partner_only" | "needs_send" | "site_not_found" }> {
   const ctx = await ctxOf(ws, "workspace.settings", "settings/app/term/notice");
   if (!ctx) return { ok: false };
   const r = await saveTerm(ctx.workspace.id, ctx.account.id, patch, withSend);

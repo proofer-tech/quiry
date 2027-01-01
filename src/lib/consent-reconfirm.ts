@@ -31,8 +31,8 @@ export type Deps = {
   done(wsId: string): Promise<Set<string>>; // 이미 보낸 `${contact}:${item}:${cycle}`
   targets(wsId: string, contactIds: string[]): Promise<Target[]>; // 쓸 수 있는 주소가 있고 메일 받기를 끄지 않은 고객
   template(): Promise<{ subject: string; blocks: Block[] } | null>;
-  // 항목이 속한 사이트. linked(보내는 사람을 연결한 사이트)일 때만 사이트 이름과 회사로 채우고 그룹을 사이트별로 나눈다
-  site?(wsId: string, itemId: string): Promise<{ widgetId: string; site: string; company?: string } | null>;
+  // 항목이 속한 사이트. 그룹을 사이트별로 나눈다. 이름과 회사는 보내는 사람을 연결한 사이트만 돌려준다(없으면 워크스페이스 값)
+  site?(wsId: string, itemId: string): Promise<{ widgetId: string; site?: string; company?: string } | null>;
   send(wsId: string, items: { id: string; contact_id: string; email: string; name: string | null; subject: string; blocks: Block[] }[], subject: string, widgetId?: string | null): Promise<void>;
   record(wsId: string, n: Notice): Promise<"ok" | "dup">;
 };
