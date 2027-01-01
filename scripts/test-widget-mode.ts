@@ -29,7 +29,7 @@ const rows: [string[], WidgetMode, string][] = [
   // 대문자로 연 방문자 주소
   [sub("form"), "none", "/F/abc /FORM/F/abc"], [sub("send"), "none", "/U/abc123 /Send/U/abc123"], [HOSTS, "none", "/Send/u/abc123 /Form/f/abc /TERM/p/acme/privacy"],
   [sub("term"), "none", "/TERM/P/acme/privacy /ACME/Privacy"], [sub("link"), "none", "/ABC123 /Console /Link/Go/abc123 /LINK/gone"],
-  [sub("link"), "show", "/en /login /docs /terms"],
+  [sub("link"), "show", "/en /login /docs /terms /privacy"],
   [sub("link"), "hidden", "/console/acme/links /console/acme/links/1 /acme/links"],
   [sub("lead"), "hidden", "/console/acme /console/acme/contacts/1 /lead/acme"],
 ];

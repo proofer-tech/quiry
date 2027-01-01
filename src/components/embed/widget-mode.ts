@@ -14,7 +14,7 @@ const TERM_ONE = new RegExp(`^/${TERM_WS}/?$`, "i");
 const TERM_PAGES = new Set(["docs", "terms", "privacy", "en", "channeltalk", "family"]);
 
 // link 호스트에서 짧은 주소로 보지 않는 한 마디 이름(로그인, 콘솔, 정적 파일 등). proxy.ts 도 이 목록을 쓴다
-export const LINK_RESERVED = new Set(["login", "console", "brands", "landing", "avatars", "favicon", "robots", "sitemap"]);
+export const LINK_RESERVED = new Set(["login", "console", "brands", "landing", "avatars", "favicon", "robots", "sitemap", "privacy"]);
 // link 호스트에서 실제로 열리는 6자 미만의 quiry 화면. 서버 오류가 나도 사용자가 겪는 화면이다
 const LINK_PAGES = new Set(["en", "docs", "terms"]);
 // link 호스트의 한 마디 주소: 6~12자는 언제나 짧은 주소이고, 나머지는 잘못 옮기거나 잘라 연 404 일 때만 방문자 화면이다
