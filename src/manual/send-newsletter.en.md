@@ -6,21 +6,22 @@ How to send a newsletter, an announcement or an ad email to your customers. The 
 
 1. Send opens at send.quiry.me. If you see a notice instead of the list, turn on quiry Send under **Integrations** in **settings**. While it is off, sending and test sends are refused.
 2. Email goes out from an address on your own verified domain. Connect a domain first. [Terms emails](/docs/term-consent) go out from a quiry address without one, but the mail you create here needs a verified domain.
-3. Fill in the sender details under **Sender details** on the writing screen. Without company, address and contact you can't send. They are added to the bottom of every email.
+3. Fill in the sender details. Press **Sender details** on the writing screen. If you have created a sender, the **Senders** screen in settings opens. If not, a window opens where you type them. Without company (**Company name** on the settings screen), address and contact you can't send. They are added to the bottom of every email.
 
 ### Give each sender its own reply address and footer
 
 You can create a separate sender for each site. Open a sender under **Senders** in **settings**. Below **Sender name** and **Sender address** you will find **Reply-to address**, **Company name**, **Address** and **Contact**. The reply-to address is where a customer's reply arrives. The other three go into the footer at the bottom of the email.
 
-Where these four fields are used depends on the email.
+Which fields go into a message depends on the email.
 
 | Email | Name, reply address and footer |
 |---|---|
-| General or ad email from the sender you created first | The workspace's shared values. The reply-to address, company name, address and contact on that sender are not used. Edit them under **Sender details** on the writing screen |
-| General or ad email from another sender | The fields of the sender you picked |
+| General or ad email | The fields of the sender picked on the writing screen. If you don't pick one, the fields of the sender you created first |
 | [Terms emails](/docs/term-consent) | The fields of the sender linked to the site. If that sender's domain is no longer verified and the email goes out from the workspace's default sending domain, the workspace's shared values |
 
-In the last two cases, only the fields you leave empty take the workspace's shared value. There is one exception. If you have two or more sites and your first sender is linked only to other sites, shared values are not borrowed. The company name becomes the workspace name, the reply address becomes the workspace's reply address for inquiries (if set), and address and contact stay empty. General and ad emails need company, address and contact, so in this case be sure to fill in **Address** and **Contact** on that sender. Changes apply from the next send.
+Only the fields you leave empty take the workspace's shared value. The shared values are what you typed on the writing screen before creating a sender, or set with `update_send_settings` in MCP. They show as faint text in the empty fields on the settings screen. To use something else, type it into that field and save. Changes apply from the next send.
+
+There is one exception, for general and ad emails from a sender other than your first one, and for terms emails. If you have two or more sites and your first sender is linked only to other sites, shared values are not borrowed. The same applies if your first sender is not linked to any site and the earliest sender with a verified domain is linked only to other sites. The company name then becomes the workspace name, the reply address becomes the workspace's reply address for inquiries (if set), and address and contact stay empty. General and ad emails need company, address and contact, so in this case be sure to fill in **Address** and **Contact** on that sender.
 
 ### Connect a mail domain
 
@@ -92,13 +93,13 @@ Your changes are saved automatically. Links in the body become quiry links, so c
 
 ### Choose the sender
 
-On the writing screen, press the **From** field below **Preview text** and pick a sender from the list. The name and footer in the preview change to that sender's, and your choice is saved automatically. If you pick anyone other than your first sender, the test send and the real send also use that sender's sending address and reply address.
+On the writing screen, press the **From** field below **Preview text** and pick a sender from the list. The name and footer in the preview change to that sender's, and your choice is saved automatically. The test send and the real send also use that sender's name, reply address and footer. If you pick anyone other than your first sender, the sending address is theirs too.
 
-If you don't pick one, the email goes out as the sender you created first. The address is theirs, or, if its domain is not verified, that of the next sender on a verified domain. If your first sender is linked to a site and that next sender is linked only to other sites, though, that address is not used, and both the test send and the send are refused. The name, reply address and footer are the shared values in the table above.
+If you don't pick one, the email goes out as the sender you created first. The address is theirs, or, if its domain is not verified, that of the next sender on a verified domain. If your first sender is linked to a site and that next sender is linked only to other sites, though, that address is not used, and both the test send and the send are refused. Even when another sender's address is used, the name, reply address and footer are your first sender's.
 
 - The list shows your first sender and senders linked to a site. If someone is missing, link them to a site under **Manage senders** at the bottom of the list.
 - When you pick another sender, their site becomes the site of the email. Ad consent and unsubscribes are checked for that site. For a sender linked to several sites, it is one of them.
-- While another sender is picked, **Sender details** takes you to the Senders screen in settings.
+- **Sender details** takes you to the Senders screen in settings. Pick the sender to edit there.
 - An email made with **Copy and write new** starts over. The sender you picked is not copied.
 
 ### Choose recipients
@@ -162,7 +163,7 @@ You can do the same jobs with MCP tools. Connecting is in [Check and reply to co
 |---|---|
 | See domains and DNS records | `list_send_domains` |
 | Add, recheck or remove a domain | `add_send_domain` `check_send_domain` `remove_send_domain` |
-| Read and change the workspace's shared sender details and the default button color | `get_send_settings` `update_send_settings` |
+| Read and change the workspace's shared sender details (used when a sender's field is empty) and the default button color | `get_send_settings` `update_send_settings` |
 | See, create and edit per-site senders | `list_senders` `create_sender` `update_sender` |
 | Create or edit an email | `create_send` `update_send` |
 | Send a test to members | `send_test` |
@@ -174,7 +175,7 @@ You can do the same jobs with MCP tools. Connecting is in [Check and reply to co
 Tell the AI tool to go in this order.
 
 1. Check for a verified domain with `list_send_domains`. If there is none, put the ownership TXT that `add_send_domain` returns into your DNS host and confirm with `check_send_domain`. Then add the DKIM records that appear and check again with `check_send_domain`.
-2. Check with `get_send_settings` that company, address and contact are filled in. If not, fill them with `update_send_settings`.
+2. Check the company, address and contact of your first sender (first in the list) with `list_senders`. An empty field is filled by the shared value from `get_send_settings`. If both are empty, fill that sender with `update_sender`. If you have not created a sender yet (`id` is `legacy`), use `update_send_settings`.
 3. Give `create_send` the `subject`, `blocks` and `audience`. Block types are `p` `h1` `h2` `quote` `ul` `ol` `img` `btn` `hr` `sp`. `img` needs `alt`, and `btn` needs a `label` and an https `url`. For recipients, give conditions in `cond` of `audience`, or give addresses directly in `emails`.
 4. Ask it to send a test to you or other members with `send_test` first. `send_test` sends only to addresses of members of this workspace. If even one address is not a member's, nothing is sent to anyone and it returns `send_not_member`. An invitation that has not been accepted yet counts as not a member. There is no limit on the number of members, and no credits are used.
 5. `schedule_send` without `at` sends right away, and with an ISO 8601 time it schedules. It really sends to customers, so have a person confirm before you ask for it.
