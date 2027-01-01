@@ -8,14 +8,15 @@ const WS = (id: string): Row => ({ id, slug: id, name: "워크스페이스", pla
   settings: { services: { send: true, term: true } }, send_sender: { from_name: "alpha", company: "alpha-co", address: "alpha-addr", contact: "alpha-contact", reply_to: "help@alpha.test" }, mail_reply_to: null, workspace_app_packs: [], theme: null });
 const site = (ws: string, id: string) => ({ id: `${ws}${id}`, workspace_id: ws, name: id, display_name: `site-${id}` });
 const sender = (ws: string, id: string, more: Row = {}) => ({ id: `${id}-${ws}`, workspace_id: ws, local_part: id, domain_id: `d-${ws}`, name: `${id}-name`, ...more });
-// w: 사이트 a, b, c 와 보내는 사람 f(a), g(b, 칸 채움), h(c, 칸 비움). o: 사이트 하나에 첫 사람이 아닌 g 만 연결. u: g 의 도메인 인증이 풀림
+// w: 사이트 a, b, c 와 보내는 사람 f(a), g(b, 칸 채움), h(c, 칸 비움). o: 사이트 하나에 첫 사람이 아닌 g 만 연결. u: g 의 도메인 인증이 풀림. v, x: 첫 사람 f 의 도메인만 인증이 풀림(v 는 f 가 a, g 가 b, x 는 반대)
 const T: Record<string, Row[]> = {
-  workspaces: [WS("w"), WS("o"), WS("u")],
-  widgets: [site("w", "a"), site("w", "b"), site("w", "c"), site("o", "a"), site("u", "a"), site("u", "b")],
-  send_mail_domains: [...["w", "o", "u"].map((w) => ({ id: `d-${w}`, workspace_id: w, domain: "alpha.test", status: "verified" })), { id: "d2-u", workspace_id: "u", domain: "beta.test", status: "pending" }],
-  send_senders: [sender("w", "f"), sender("w", "g", { reply_to: "re@g.test", company: "g-co", address: "g-addr", contact: "g-contact" }), sender("w", "h"), sender("o", "f"), sender("o", "g"), sender("u", "f"), sender("u", "g", { domain_id: "d2-u" })],
-  send_sender_sites: [["w", "f", "a"], ["w", "g", "b"], ["w", "h", "c"], ["o", "g", "a"], ["u", "f", "a"], ["u", "g", "b"]].map(([w, s, a]) => ({ workspace_id: w, sender_id: `${s}-${w}`, widget_id: `${w}${a}` })),
-  memberships: ["w", "o", "u"].map((w) => ({ workspace_id: w, status: "active", accounts: { email: "me@t.test" } })),
+  workspaces: [WS("w"), WS("o"), WS("u"), WS("v"), WS("x")],
+  widgets: [site("w", "a"), site("w", "b"), site("w", "c"), site("o", "a"), site("u", "a"), site("u", "b"), site("v", "a"), site("v", "b"), site("x", "a"), site("x", "b")],
+  send_mail_domains: [...["w", "o", "u"].map((w) => ({ id: `d-${w}`, workspace_id: w, domain: "alpha.test", status: "verified" })), { id: "d2-u", workspace_id: "u", domain: "beta.test", status: "pending" },
+    ...["v", "x"].flatMap((w) => [{ id: `d-${w}`, workspace_id: w, domain: "alpha.test", status: "pending" }, { id: `d2-${w}`, workspace_id: w, domain: "beta.test", status: "verified" }])],
+  send_senders: [sender("w", "f"), sender("w", "g", { reply_to: "re@g.test", company: "g-co", address: "g-addr", contact: "g-contact" }), sender("w", "h"), sender("o", "f"), sender("o", "g"), sender("u", "f"), sender("u", "g", { domain_id: "d2-u" }), ...["v", "x"].flatMap((w) => [sender(w, "f"), sender(w, "g", { domain_id: `d2-${w}`, company: "g-co", address: "g-addr", contact: "g-contact" })])],
+  send_sender_sites: [["w", "f", "a"], ["w", "g", "b"], ["w", "h", "c"], ["o", "g", "a"], ["u", "f", "a"], ["u", "g", "b"], ["v", "f", "a"], ["v", "g", "b"], ["x", "f", "b"], ["x", "g", "a"]].map(([w, s, a]) => ({ workspace_id: w, sender_id: `${s}-${w}`, widget_id: `${w}${a}` })),
+  memberships: ["w", "o", "u", "v", "x"].map((w) => ({ workspace_id: w, status: "active", accounts: { email: "me@t.test" } })),
   sends: [], send_recipients: [], send_suspensions: [], contacts: [], contact_identities: [], claimables: [], plan_table: [],
 };
 function q(table: string) {
@@ -46,7 +47,7 @@ const rpc = async (fn: string, a: Row) => {
 const stub = (path: string, exports: Row) => { const p = require.resolve(path); require.cache[p] = { id: p, filename: p, loaded: true, exports } as never; };
 require("../src/lib/db");
 stub("../src/lib/db", { db: () => ({ from: q, rpc: async (fn: string, a: Row) => { await rpc(fn, a); return { error: null }; } }), must: (r: any) => r.data, rpc, readAll: async (make: () => any) => (await make()).data, readIn: async (ids: any[], make: (p: any[]) => any) => (await make(ids)).data });
-const { dispatchSend, confirmSend, sendTest, senderChoices } = require("../src/lib/send-data");
+const { dispatchSend, confirmSend, sendTest, senderChoices, recipientMail } = require("../src/lib/send-data");
 
 let n = 0;
 const make = (ws: string, widget: string | null, status = "draft"): string => {
@@ -92,5 +93,22 @@ const codeOf = (p: Promise<unknown>) => p.then(() => "ok", (e: any) => e.code ??
   const p = make("u", "ub", "scheduled"); const c = catcher();
   await dispatchSend(p, c.deliver, async () => {});
   ok(!c.mails.length && byId("sends", p).status === "draft", "예약 발송은 나가지 않고 임시 저장으로 돌아간다");
+
+  // 첫 사람의 도메인만 인증이 풀리면 그 사람 사이트의 발송을 다른 사이트에 연결한 사람의 주소로 보내지 않는다. 사이트를 고르지 않아 그 사이트로 정해져도 같다
+  for (const [ws, mine, other] of [["v", "va", "vb"], ["x", "xb", "xa"]]) {
+    for (const widget of [mine, null]) {
+      const c = catcher(), why = `${ws}/${widget}`;
+      ok((await codeOf(confirmSend(ws, { type: "system" }, make(ws, widget), null, async () => {}))) === "domain_required", `${why}: 첫 사람의 인증이 풀리면 확정 거절`);
+      ok((await codeOf(sendTest(ws, make(ws, widget), ["me@t.test"], "ko", c.deliver))) === "domain_required", `${why}: 시험 발송 거절`);
+      const id = make(ws, widget, "scheduled");
+      T.send_recipients.push({ id: `r-${id}`, send_id: id, contact_id: null, email: "a@t.test", name: "a", attempts: 0, status: "queued", subject: null, blocks: null });
+      ok((await recipientMail(ws, id)).from === null, `${why}: 내용 보기에 다른 사이트 주소가 없다`);
+      await dispatchSend(id, c.deliver, async () => {});
+      ok(!c.mails.length && byId("sends", id).status === "draft", `${why}: 예약 발송은 나가지 않고 임시 저장으로 돌아간다`);
+    }
+    ok(addr((await sent(ws, other)).mail.from) === "g@beta.test", `${ws}/${other}: 둘째 사람의 사이트는 자기 주소로 나간다`);
+    byId("send_mail_domains", `d-${ws}`).status = "verified";
+    for (const widget of [mine, null]) ok(addr((await sent(ws, widget)).mail.from) === "f@alpha.test", `${ws}/${widget}: 다시 인증되면 첫 사람 주소로 나간다`);
+  }
   process.exit(0);
 })();

@@ -127,6 +127,27 @@ const ALPHA = /알파|alpha/;
     }
     await same("w", "wb");
   }
+  // F 의 도메인 인증만 풀리면 F 사이트의 메일은 term 주소로 나가고 두 번째 사람의 주소가 나오지 않는다. 연결을 서로 바꿔도 같다
+  const links = T.send_sender_sites.filter((l) => l.workspace_id === "w");
+  for (const [mine, other] of [["wa", "wb"], ["wb", "wa"]]) {
+    links.find((l) => l.sender_id === "f-w")!.widget_id = mine;
+    links.find((l) => l.sender_id === "s2")!.widget_id = other;
+    for (const kind of KINDS) {
+      const m = (await send("w", kind, mine))!;
+      ok(m.from === head("알파사람", TERM) && m.replyTo === "me@alpha.test" && m.text.includes("알파법인 · 알파빌딩 · 알파전화") && !/beta|베타/.test(blob(m)), `w/${mine}: 인증이 풀린 F 사이트의 ${kind} 에 두 번째 사람의 값이 없다`);
+    }
+    const row = await same("w", mine);
+    ok(row.address === TERM && row.ownAddress === null && row.noSender === false, `w/${mine}: get_term_notice 의 두 주소에도 없다`);
+  }
+  links.find((l) => l.sender_id === "f-w")!.widget_id = "wa";
+  links.find((l) => l.sender_id === "s2")!.widget_id = "wb";
+  // 임시 워크스페이스는 term 주소를 쓸 수 없으니 보낼 주소가 없다
+  T.send_mail_domains.find((d) => d.id === "d-t")!.status = "pending";
+  T.send_mail_domains.push(dom("t", "verified", "d2-t", "beta.test"));
+  T.send_senders.push({ id: "s2-t", workspace_id: "t", name: "베타", local_part: "care", domain_id: "d2-t" });
+  T.send_sender_sites.push({ workspace_id: "t", sender_id: "s2-t", widget_id: "tb" });
+  for (const kind of KINDS) ok(!(await wsOfSend({ workspace_id: "t", group_kind: kind, widget_id: "ta" })).send_domain && (await send("t", kind, "ta")) === undefined, `t: 인증이 풀린 F 사이트의 ${kind} 는 나가지 않는다`);
+
   // 두 번째 사람의 도메인 인증이 풀리면 term 주소로 나가고 F 의 주소로 폴백하지 않는다
   T.send_mail_domains[0].status = "verified";
   T.send_mail_domains.find((d) => d.id === "d2")!.status = "pending";
