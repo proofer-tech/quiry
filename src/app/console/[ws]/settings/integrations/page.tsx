@@ -60,14 +60,18 @@ export default async function Integrations({ params }: { params: Promise<{ ws: s
     { name: name("link"), must: "", feat: [], opt: "" },
     { name: name("term"), must: "", feat: featNeeds("term"), opt: "" },
   ];
-  // 답장 주소는 보내는 사람 화면(send_sender.reply_to)에서 정한다. 문자 번호와 수신 거부 번호도 같은 값이다.
-  const w = must(await db().from("workspaces").select("send_sender").eq("id", ctx.workspace.id).single()) as { send_sender: { reply_to?: string; sms_free?: string; sms_numbers?: { number: string; default?: boolean }[] } | null };
+  // 문의 알림의 답장 주소는 워크스페이스 알림 메일 값이다(사이트가 알림 메일을 따로 두면 그 값, src/lib/notify/contact.ts).
+  // 발송의 답장 주소는 보내는 사람마다 달라 여기서 보이지 않는다. send_sender 는 문자 번호와 수신 거부 번호에만 쓴다.
+  const w = must(await db().from("workspaces").select("send_sender,mail_reply_to").eq("id", ctx.workspace.id).single()) as { mail_reply_to: string | null; send_sender: { sms_free?: string; sms_numbers?: { number: string; default?: boolean }[] } | null };
   const ss = w.send_sender ?? {};
+  const sites = must(await db().from("widgets").select("overrides,mail_reply_to").eq("workspace_id", ctx.workspace.id)) as { overrides: string[] | null; mail_reply_to: string | null }[];
+  const reply = w.mail_reply_to || "";
+  const bySite = sites.some((s) => s.overrides?.includes("mail") && (s.mail_reply_to || "") !== reply);
   const dom = (await listDomains(ctx.workspace.id)).find((d) => d.status === "verified");
   const sms = ss.sms_numbers?.find((x) => x.default)?.number ?? ss.sms_numbers?.[0]?.number;
   const sendWrite = ctx.can("send.write");
-  const change = (item: string) => sendWrite ? <a className="q-btn outline xs" href={`/console/${ws}/settings/app/send/${item}`}>{T("chan.change")}</a> : null;
-  const mailNote = [dom ? T("chan.mailDomain", { domain: dom.domain }) : null, ss.reply_to ? T("chan.mailNote", { reply: ss.reply_to }) : T("chan.mailNoteNone")].filter(Boolean).join(" · ");
+  const change = (item: string, label = "change") => sendWrite ? <a className="q-btn outline xs" href={`/console/${ws}/settings/app/send/${item}`}>{T(`chan.${label}`)}</a> : null;
+  const mailNote = [dom ? T("chan.mailDomain", { domain: dom.domain }) : null, reply ? T("chan.mailNote", { reply }) : T("chan.mailNoteNone")].filter(Boolean).join(" · ");
   return (
     <>
       <header className="q-head"><div><h1>{T("title")}</h1><p className="q-muted" style={{ marginTop: 6 }}>{T("lead")}</p></div></header>
@@ -89,7 +93,7 @@ export default async function Integrations({ params }: { params: Promise<{ ws: s
         <h2>{T("chanTitle")}</h2>
         <p className="q-muted" style={{ marginTop: -8 }}>{T("chanLead")}</p>
         <div className="q-chan">
-          <div><span className="lbl">{T("chan.mail")}</span><span>{MAIL_ADDR.chat}<small>{mailNote}</small></span><span style={{ display: "flex", gap: 8, alignItems: "center" }}><span className="q-chip success dot">{T("chan.mailOn")}</span>{change("sender")}</span></div>
+          <div><span className="lbl">{T("chan.mail")}</span><span>{MAIL_ADDR.chat}<small>{mailNote}</small>{bySite && <small>{T("chan.mailBySite")}</small>}</span><span style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><span className="q-chip success dot">{T("chan.mailOn")}</span>{manage && <a className="q-btn outline xs" href={`/console/${ws}/settings/notifications`}>{T("chan.changeReply")}</a>}{change("sender", "changeSender")}</span></div>
           <div><span className="lbl">{T("chan.sms")}</span><span>{sms ?? T("chan.none")}<small>{T("chan.smsNote")}</small></span><span style={{ display: "flex", gap: 8, alignItems: "center" }}><span className="q-chip memo">{T("chan.pending")}</span>{change("unsub")}</span></div>
           <div><span className="lbl">{T("chan.ad")}</span><span>{ss.sms_free || T("chan.none")}<small>{T("chan.adNote")}</small></span><span>{change("unsub")}</span></div>
         </div>
