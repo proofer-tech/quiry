@@ -159,7 +159,7 @@ Terms and consent sends three emails by itself: the notice of a change to the te
 
 If the linked sender's domain is no longer verified, the values depend on the address the email goes out from (see below). From the workspace's default sending domain, the sender name, reply address and footer are the workspace's shared values, not the linked sender's. From `noreply@term.quiry.me`, they are the linked sender's.
 
-You may leave **Reply-to address**, **Company name**, **Address** or **Contact** empty. An empty field takes the workspace's shared value, which is what you entered for the sender you created first. If you have two or more sites, though, shared values are not borrowed on a site in either of these two cases.
+You may leave **Reply-to address**, **Company name**, **Address** or **Contact** empty. An empty field takes the workspace's shared value, which is the field of the sender you created first. Under **Senders** in **settings**, edit or clear the fields of the sender marked **Default** and press **Save**, and the shared values change with them. A value saved earlier is copied over only when you save that sender again. What remains when you delete that sender is covered in [Send an email and check the results](/docs/send-newsletter). If you have two or more sites, though, shared values are not borrowed on a site in either of these two cases.
 
 - The sender you created first is linked only to other sites.
 - The sender you created first is not linked to any site, and the earliest-created sender with a verified domain is linked only to other sites.

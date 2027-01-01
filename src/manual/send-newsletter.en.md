@@ -19,9 +19,15 @@ Which fields go into a message depends on the email.
 | General or ad email | The fields of the sender picked on the writing screen. If you don't pick one, the fields of the sender you created first |
 | [Terms emails](/docs/term-consent) | The fields of the sender linked to the site. If that sender's domain is no longer verified and the email goes out from the workspace's default sending domain, the workspace's shared values |
 
-Only the fields you leave empty take the workspace's shared value. The shared values are what you typed on the writing screen before creating a sender, or set with `update_send_settings` in MCP. They show as faint text in the empty fields on the settings screen. To use something else, type it into that field and save. Changes apply from the next send.
+Only the fields you leave empty take the workspace's shared value. The shared reply address, company name, address and contact are the fields of the sender you created first, the one marked **Default** in the list.
 
-There is one exception, for general and ad emails from a sender other than your first one, and for terms emails. If you have two or more sites and your first sender is linked only to other sites, shared values are not borrowed. The same applies if your first sender is not linked to any site and the earliest sender with a verified domain is linked only to other sites. The company name then becomes the workspace name, the reply address becomes the workspace's reply address for inquiries (if set), and address and contact stay empty. General and ad emails need company, address and contact, so in this case be sure to fill in **Address** and **Contact** on that sender.
+To change them, edit that sender's fields and press **Save**. The shared values change with them, and saving an empty field also removes the shared value. Saving fails while that sender's domain is not verified, so verify it first. If that sender's field is empty and a shared value exists, the field opens already filled with it. A value you saved in that sender's field earlier may differ from the shared one. Open the sender and press **Save** once to copy it over. Changes apply from the next send.
+
+If you press **Delete** on your first sender, shared values that match its fields are removed and the others stay. The next sender becomes the first, and its fields reach the shared values only when you save it.
+
+Before you create a sender, type the shared values under **Sender details** on the writing screen. `update_send_settings` in MCP can change them too, but it does not change any sender's fields. If your first sender has a value in a field, its emails use that value, and saving that sender again in the console replaces the shared value with it.
+
+Shared values do not always fill the empty fields of other senders. If you have two or more sites and your first sender is linked only to other sites, they are not borrowed. The same applies if your first sender is not linked to any site and the earliest sender with a verified domain is linked only to other sites. With two or more senders, the first case usually applies. This holds for general, ad and terms emails. The company name then becomes the workspace name, the reply address becomes the workspace's reply address for inquiries (if set), and address and contact stay empty. General and ad emails need company, address and contact, so be sure to fill in **Address** and **Contact** on that sender.
 
 ### Connect a mail domain
 
