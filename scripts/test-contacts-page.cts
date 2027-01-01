@@ -11,6 +11,12 @@ const [W, OWNER, LIMITED, ASSIGNED, NOCONV, S1, S2] = ["d1", "d2", "d3", "d4", "
 const [T1, T2, FT, FN, FD, FS, FL, ITEM, ITEM2] = ["e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8", "e9"].map(id);
 const IMP = id("ec");
 
+// 비교는 읽기만 하고 서로 독립이라 네 개씩 동시에 돌린다(차례로 돌면 몇 분이 걸린다). 하나라도 실패하면 바로 실패한다
+async function each<T>(jobs: T[], run: (job: T) => Promise<void>) {
+  const left = jobs.values();
+  await Promise.all(Array.from({ length: 4 }, async () => { for (const job of left) await run(job); }));
+}
+
 async function main() {
   const workspace = must(await db().from("workspaces").select("id,slug,name,theme,settings,owner_account_id,deleted_at,plan").eq("id", W).single()) as ConsoleCtx["workspace"];
   // 함수마다 권한 범위를 ctx 별로 기억하므로 ctx 를 계정마다 하나씩 만든다
@@ -61,34 +67,34 @@ async function main() {
   let n = 0;
   const seen = new Set<string>();
 
-  for (const [name, ctx] of Object.entries(who)) {
+  await each(Object.entries(who).flatMap(([name, ctx]) => {
     // 소유자가 아닌 계정과 영어는 대표 조건만 본다
     const list = name === "소유자" ? queries : queries.filter((q, i) => i % 3 === 0 || q.sort === "name" || !!q.q || !!q.sites);
-    for (const f of list) {
-      const label = `${name} ${JSON.stringify(f)}`;
-      const old = await contactsIndex(ctx, f, { limit: 1000 });
-      const now = await contactsPage(ctx, f, { limit: 1000 });
-      assert.deepEqual(now.rows.map((r) => r.label), old.rows.map((r) => r.label), `순서 ${label}`);
-      assert.deepEqual(norm(now.rows), norm(old.rows), `행 ${label}`);
-      assert.deepEqual([now.total, now.matched, now.draftCount], [old.total, old.matched, old.draftCount], `건수 ${label}`);
-      assert.deepEqual(now.viewCounts, old.viewCounts, `빠른 보기 ${label}`);
-      assert.deepEqual(now.consentCounts, old.consentCounts, `동의 상태 건수 ${label}`);
-      assert.deepEqual(now.columns, old.columns);
-      const expect = (group: keyof typeof now.facets, keys: string[], test: (r: ContactRow, k: string) => boolean) => {
-        for (const k of keys) assert.equal(now.facets[group][k] ?? 0, old.facet(group, (r) => test(r, k)), `묶음 ${group}.${k} ${label}`);
-      };
-      expect("sites", [S1, S2], (r, k) => r.sites.includes(k));
-      expect("tags", [T1, T2], (r, k) => r.tags.some((t) => t.id === k));
-      expect("who", [OWNER, ASSIGNED, LIMITED, NOCONV], (r, k) => r.assignees.includes(k));
-      expect("status", ["open", "waiting", "snoozed", "closed", "none"], (r, k) => k === "open" ? r.open > 0 : k === "waiting" ? !!r.waitingSince : k === "snoozed" ? r.snoozed > 0 : k === "closed" ? r.total > 0 && r.open + r.snoozed === 0 : r.total === 0);
-      expect("contact", ["email", "phone", "verified"], (r, k) => k === "email" ? r.identities.some((i) => i.kind === "email") : k === "phone" ? r.identities.some((i) => i.kind !== "email") : r.identities.some((i) => !!i.verified_at));
-      expect("sendMail", ["off", "bounced"], (r, k) => (old.mailState.get(r.id) ?? "on") === k);
-      expect("src", ["widget", "channeltalk", "import"], (r, k) => (r.source === "channeltalk" || r.source === "import" ? r.source : "widget") === k);
-      if (ctx.workspace.settings.services) assert.deepEqual(now.consentGranted, granted, "동의 항목 건수");
-      for (const r of now.rows) { if (r.locked) seen.add("locked"); if (r.draft) seen.add("draft"); if (r.identities.some((i) => i.display.includes("*"))) seen.add("masked"); }
-      n++;
-    }
-  }
+    return list.map((f) => ({ name, ctx, f }));
+  }), async ({ name, ctx, f }) => {
+    const label = `${name} ${JSON.stringify(f)}`;
+    const old = await contactsIndex(ctx, f, { limit: 1000 });
+    const now = await contactsPage(ctx, f, { limit: 1000 });
+    assert.deepEqual(now.rows.map((r) => r.label), old.rows.map((r) => r.label), `순서 ${label}`);
+    assert.deepEqual(norm(now.rows), norm(old.rows), `행 ${label}`);
+    assert.deepEqual([now.total, now.matched, now.draftCount], [old.total, old.matched, old.draftCount], `건수 ${label}`);
+    assert.deepEqual(now.viewCounts, old.viewCounts, `빠른 보기 ${label}`);
+    assert.deepEqual(now.consentCounts, old.consentCounts, `동의 상태 건수 ${label}`);
+    assert.deepEqual(now.columns, old.columns);
+    const expect = (group: keyof typeof now.facets, keys: string[], test: (r: ContactRow, k: string) => boolean) => {
+      for (const k of keys) assert.equal(now.facets[group][k] ?? 0, old.facet(group, (r) => test(r, k)), `묶음 ${group}.${k} ${label}`);
+    };
+    expect("sites", [S1, S2], (r, k) => r.sites.includes(k));
+    expect("tags", [T1, T2], (r, k) => r.tags.some((t) => t.id === k));
+    expect("who", [OWNER, ASSIGNED, LIMITED, NOCONV], (r, k) => r.assignees.includes(k));
+    expect("status", ["open", "waiting", "snoozed", "closed", "none"], (r, k) => k === "open" ? r.open > 0 : k === "waiting" ? !!r.waitingSince : k === "snoozed" ? r.snoozed > 0 : k === "closed" ? r.total > 0 && r.open + r.snoozed === 0 : r.total === 0);
+    expect("contact", ["email", "phone", "verified"], (r, k) => k === "email" ? r.identities.some((i) => i.kind === "email") : k === "phone" ? r.identities.some((i) => i.kind !== "email") : r.identities.some((i) => !!i.verified_at));
+    expect("sendMail", ["off", "bounced"], (r, k) => (old.mailState.get(r.id) ?? "on") === k);
+    expect("src", ["widget", "channeltalk", "import"], (r, k) => (r.source === "channeltalk" || r.source === "import" ? r.source : "widget") === k);
+    if (ctx.workspace.settings.services) assert.deepEqual(now.consentGranted, granted, "동의 항목 건수");
+    for (const r of now.rows) { if (r.locked) seen.add("locked"); if (r.draft) seen.add("draft"); if (r.identities.some((i) => i.display.includes("*"))) seen.add("masked"); }
+    n++;
+  });
   // 시드가 비교 대상을 실제로 담았는지
   assert.deepEqual([...seen].sort(), ["draft", "locked", "masked"], "잠긴 고객, 임시 고객, 가린 연락처");
   const count = async (ctx: ConsoleCtx, f: ContactQuery = {}) => (await contactsPage(ctx, f, { limit: 0 })).matched;
@@ -108,52 +114,53 @@ async function main() {
   // 발송 대상(send_pick)도 TS 기준과 같은 값을 준다
   const conds: AudCond[] = [{}, { tag: [T1] }, { site: [S2] }, { mail: ["on"] }, { mail: ["off", "bounced"] }, { contact: ["email", "phone"] }, { seen: "7d" }, { src: ["import"] }, { field: { [FS]: "A" } }, { tag: ["00000000-0000-4000-8000-000000000000"] }];
   let m = 0;
-  for (const [name, ctx] of Object.entries(who)) {
+  const picks = await Promise.all(Object.entries(who).map(async ([name, ctx]) => {
     const everyIds = (await contactsIndex(ctx, { drafts: true }, { limit: 1000 })).rows.map((r) => r.id);
     // 조건 안팎, 임시, 잠긴 고객, 없는 id 가 섞이게 고른다
     const pick = [...everyIds.filter((_, i) => i % 4 === 1), "00000000-0000-4000-8000-000000000000"].reverse();
-    for (const [i, cond] of (name === "소유자" ? conds : conds.filter((_, i) => i % 3 === 0)).entries()) {
-      const idx = await contactsIndex(ctx, condQuery(cond), { limit: 1000 });
-      const inRows = idx.rows.filter((r) => !r.locked);
-      const uni = (await contactsIndex(ctx, {}, { limit: 1000 })).rows.filter((r) => !r.locked);
-      assert.deepEqual(await condIds(ctx, cond), inRows.map((r) => r.id), `condIds ${name} ${JSON.stringify(cond)}`);
-      const state = (r: ContactRow) => !r.identities.some((x) => x.kind === "email") ? "noemail" : idx.mailState.get(r.id) === "off" ? "off" : idx.mailState.get(r.id) === "bounced" ? "bounced" : "ok";
-      for (const view of ["all", "in", "out"] as const) for (const q of i % 2 ? [""] : ["", "김", " USER1", "example.com", "010-", "**", "없는검색어"]) for (const picks of q || view !== "all" ? [pick] : [pick, [], inRows.slice(3, 9).map((r) => r.id)]) {
-        const arg: PickArg = { cond, pick: picks }, set = new Set(picks), inSet = new Set(inRows.map((r) => r.id));
-        const label = `${name} ${JSON.stringify(cond)} ${view} ${q} ${picks.length}`;
-        const gets = (r: ContactRow) => state(r) === "ok" && set.has(r.id);
-        const byId = new Map([...uni, ...inRows].map((r) => [r.id, r]));
-        const base = [...inRows, ...picks.filter((x) => !inSet.has(x)).flatMap((x) => byId.get(x) ?? [])];
-        const needle = q.trim().toLowerCase();
-        const found = needle ? uni.filter((r) => `${r.label} ${r.identities.map((x) => `${x.value} ${x.display}`).join(" ")}`.toLowerCase().includes(needle)) : base;
-        const list = found.filter((r) => (view === "in" ? gets(r) : view === "out" ? !gets(r) : true));
-        const on = base.filter(gets).length, pages = Math.max(1, Math.ceil(list.length / PICK_PER));
-        assert.deepEqual(await pickAllIds(ctx, arg, { view, q }), list.filter((r) => state(r) === "ok").map((r) => r.id), `pickAllIds ${label}`);
-        for (const page of [0, 1, 999]) {
-          const at = Math.min(page, pages - 1);
-          const got = await pickPage(ctx, arg, { view, q, page });
-          assert.deepEqual([got.page, got.pages, got.shown, got.pickable, got.picked, got.counts, got.sum],
-            [at, pages, list.length, list.filter((r) => state(r) === "ok").length, list.filter(gets).length, { all: base.length, in: on, out: base.length - on }, { cond: inRows.length, total: on }], `pickPage 건수 ${label} ${page}`);
-          assert.deepEqual(got.rows.map((r) => [r.id, r.name, r.email, r.tags, r.status, r.on, r.blocked]),
-            list.slice(at * PICK_PER, at * PICK_PER + PICK_PER).map((r) => [r.id, r.label, r.identities.find((x) => x.kind === "email")?.display ?? "", r.tags.map((t) => t.name), state(r) !== "ok" ? state(r) : gets(r) ? "ok" : "out", gets(r), state(r) !== "ok"]), `pickPage 행 ${label} ${page}`);
-        }
-        m++;
+    return (name === "소유자" ? conds : conds.filter((_, i) => i % 3 === 0)).map((cond, i) => ({ name, ctx, pick, cond, i }));
+  }));
+  await each(picks.flat(), async ({ name, ctx, pick, cond, i }) => {
+    const idx = await contactsIndex(ctx, condQuery(cond), { limit: 1000 });
+    const inRows = idx.rows.filter((r) => !r.locked);
+    const uni = (await contactsIndex(ctx, {}, { limit: 1000 })).rows.filter((r) => !r.locked);
+    assert.deepEqual(await condIds(ctx, cond), inRows.map((r) => r.id), `condIds ${name} ${JSON.stringify(cond)}`);
+    const state = (r: ContactRow) => !r.identities.some((x) => x.kind === "email") ? "noemail" : idx.mailState.get(r.id) === "off" ? "off" : idx.mailState.get(r.id) === "bounced" ? "bounced" : "ok";
+    for (const view of ["all", "in", "out"] as const) for (const q of i % 2 ? [""] : ["", "김", " USER1", "example.com", "010-", "**", "없는검색어"]) for (const picks of q || view !== "all" ? [pick] : [pick, [], inRows.slice(3, 9).map((r) => r.id)]) {
+      const arg: PickArg = { cond, pick: picks }, set = new Set(picks), inSet = new Set(inRows.map((r) => r.id));
+      const label = `${name} ${JSON.stringify(cond)} ${view} ${q} ${picks.length}`;
+      const gets = (r: ContactRow) => state(r) === "ok" && set.has(r.id);
+      const byId = new Map([...uni, ...inRows].map((r) => [r.id, r]));
+      const base = [...inRows, ...picks.filter((x) => !inSet.has(x)).flatMap((x) => byId.get(x) ?? [])];
+      const needle = q.trim().toLowerCase();
+      const found = needle ? uni.filter((r) => `${r.label} ${r.identities.map((x) => `${x.value} ${x.display}`).join(" ")}`.toLowerCase().includes(needle)) : base;
+      const list = found.filter((r) => (view === "in" ? gets(r) : view === "out" ? !gets(r) : true));
+      const on = base.filter(gets).length, pages = Math.max(1, Math.ceil(list.length / PICK_PER));
+      assert.deepEqual(await pickAllIds(ctx, arg, { view, q }), list.filter((r) => state(r) === "ok").map((r) => r.id), `pickAllIds ${label}`);
+      for (const page of [0, 1, 999]) {
+        const at = Math.min(page, pages - 1);
+        const got = await pickPage(ctx, arg, { view, q, page });
+        assert.deepEqual([got.page, got.pages, got.shown, got.pickable, got.picked, got.counts, got.sum],
+          [at, pages, list.length, list.filter((r) => state(r) === "ok").length, list.filter(gets).length, { all: base.length, in: on, out: base.length - on }, { cond: inRows.length, total: on }], `pickPage 건수 ${label} ${page}`);
+        assert.deepEqual(got.rows.map((r) => [r.id, r.name, r.email, r.tags, r.status, r.on, r.blocked]),
+          list.slice(at * PICK_PER, at * PICK_PER + PICK_PER).map((r) => [r.id, r.label, r.identities.find((x) => x.kind === "email")?.display ?? "", r.tags.map((t) => t.name), state(r) !== "ok" ? state(r) : gets(r) ? "ok" : "out", gets(r), state(r) !== "ok"]), `pickPage 행 ${label} ${page}`);
       }
-      const opts = await condOptions(ctx, cond);
-      assert.equal(opts.matched, idx.matched);
-      const n = (group: string, test: (r: ContactRow) => boolean) => idx.facet(group, test);
-      const within = (r: ContactRow, d: number) => !!r.last_seen_at && Date.now() - Date.parse(r.last_seen_at) < d * 86_400_000;
-      const g = opts.groups, at = `condOptions ${name} ${JSON.stringify(cond)}`;
-      assert.deepEqual(g.site.map((x) => x.n), g.site.map((x) => n("sites", (r) => r.sites.includes(x.v))), at);
-      assert.deepEqual(g.tag.map((x) => x.n), g.tag.map((x) => n("tags", (r) => r.tags.some((t) => t.id === x.v))), at);
-      assert.deepEqual(g.contact.map((x) => x.n), [n("contact", (r) => r.identities.some((x) => x.kind === "email")), n("contact", (r) => r.identities.some((x) => x.kind !== "email"))], at);
-      assert.deepEqual(g.mail.map((x) => x.n), g.mail.map((x) => n("sendMail", (r) => (idx.mailState.get(r.id) ?? "on") === x.v)), at);
-      assert.deepEqual(g.seen.map((x) => x.n), [1, 7, 30].map((d) => n("seen", (r) => within(r, d))), at);
-      assert.deepEqual(g.src.map((x) => x.n), g.src.map((x) => n("src", (r) => (r.source === "channeltalk" || r.source === "import" ? r.source : "widget") === x.v)), at);
-      const vals = must(await db().from("contact_field_values").select("value").eq("workspace_id", W).eq("field_id", FS)) as { value: string }[];
-      assert.deepEqual(g.field.map((x) => [x.v, x.n]), ["A", "B"].map((o) => [`${FS}=${o}`, vals.filter((v) => v.value === o).length]), at);
+      m++;
     }
-  }
+    const opts = await condOptions(ctx, cond);
+    assert.equal(opts.matched, idx.matched);
+    const n = (group: string, test: (r: ContactRow) => boolean) => idx.facet(group, test);
+    const within = (r: ContactRow, d: number) => !!r.last_seen_at && Date.now() - Date.parse(r.last_seen_at) < d * 86_400_000;
+    const g = opts.groups, at = `condOptions ${name} ${JSON.stringify(cond)}`;
+    assert.deepEqual(g.site.map((x) => x.n), g.site.map((x) => n("sites", (r) => r.sites.includes(x.v))), at);
+    assert.deepEqual(g.tag.map((x) => x.n), g.tag.map((x) => n("tags", (r) => r.tags.some((t) => t.id === x.v))), at);
+    assert.deepEqual(g.contact.map((x) => x.n), [n("contact", (r) => r.identities.some((x) => x.kind === "email")), n("contact", (r) => r.identities.some((x) => x.kind !== "email"))], at);
+    assert.deepEqual(g.mail.map((x) => x.n), g.mail.map((x) => n("sendMail", (r) => (idx.mailState.get(r.id) ?? "on") === x.v)), at);
+    assert.deepEqual(g.seen.map((x) => x.n), [1, 7, 30].map((d) => n("seen", (r) => within(r, d))), at);
+    assert.deepEqual(g.src.map((x) => x.n), g.src.map((x) => n("src", (r) => (r.source === "channeltalk" || r.source === "import" ? r.source : "widget") === x.v)), at);
+    const vals = must(await db().from("contact_field_values").select("value").eq("workspace_id", W).eq("field_id", FS)) as { value: string }[];
+    assert.deepEqual(g.field.map((x) => [x.v, x.n]), ["A", "B"].map((o) => [`${FS}=${o}`, vals.filter((v) => v.value === o).length]), at);
+  });
   console.log(`ok: send_pick 과 TS 기준이 같다(${m}가지 조건)`);
 
   console.log(`ok: contacts_page 와 TS 경로가 같다(${n}가지 조건, 고객 ${everyone}명)`);
