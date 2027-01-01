@@ -5,6 +5,7 @@ import SiteIcon from "@/components/console/SiteIcon";
 import { SaveStatus } from "@/components/console/SaveStatus";
 import type { SaveState } from "@/hooks/useSaveState";
 import { t, type Locale } from "@/lib/i18n";
+import { foreignValues } from "@/lib/send-blocks";
 import { saveSenderCard, deleteSenderCard } from "./actions";
 
 // 보내는 사람 화면(시안 SendSenders). 사이트마다 하나, 묶음은 Business, 주소 도메인은 인증된 것만, 문자 번호는 준비 중이라 막혀 있다.
@@ -12,10 +13,10 @@ export type SenderView = { id: string; name: string; local_part: string; domain_
 type Site = { id: string; name: string; icon: string | null };
 type Domain = { id: string; domain: string; verified: boolean };
 type Extra = { company: string; address: string; contact: string; reply_to: string; unsub_text: string };
-type Props = { ws: string; locale: Locale; senders: SenderView[]; sites: Site[]; domains: Domain[]; partner: boolean; extra: Extra; manage: boolean };
+type Props = { ws: string; locale: Locale; senders: SenderView[]; sites: Site[]; domains: Domain[]; partner: boolean; extra: Extra; manage: boolean; multiSite: boolean };
 
 const NEW = "new";
-export default function SendSenders({ ws, locale, senders, sites, domains, partner, extra, manage }: Props) {
+export default function SendSenders({ ws, locale, senders, sites, domains, partner, extra, manage, multiSite }: Props) {
   const T = (k: string, v?: Record<string, string | number>) => t(locale, `settings.app.sdr.${k}`, v);
   const router = useRouter();
   const verified = domains.filter((d) => d.verified);
@@ -48,6 +49,11 @@ export default function SendSenders({ ws, locale, senders, sites, domains, partn
   const siteNames = v.sites.map((id) => sites.find((s) => s.id === id)?.name).filter(Boolean).join(", ");
   const off = !manage;
   const first = isFirst(cur);
+  // 고른 사이트에 공통 값이 쓰이지 않으면 흐린 글자와 "공통 값으로 나가요" 안내를 뺀다. 사이트를 고르기 전에는 맨 처음 사람에게 사이트가 있으면 쓰이지 않는다고 본다
+  const firstSites = senders[0]?.sites ?? [];
+  const domainSites = senders.find((s) => verified.some((d) => d.id === s.domain_id))?.sites ?? [];
+  const foreign = !first && multiSite && (v.sites.length ? v.sites.some((id) => foreignValues(firstSites, domainSites, id)) : firstSites.length > 0);
+  const note = first ? (multiSite && v.sites.length ? "note" : "firstNote") : foreign ? "ownNote" : "companyNote";
   return (
     <div>
       <header className="q-head"><div style={{ maxWidth: "none" }}><h1>{T("title")}</h1><p className="q-muted">{T("lead")}</p></div>
@@ -81,11 +87,11 @@ export default function SendSenders({ ws, locale, senders, sites, domains, partn
                 {domains.map((d) => <option key={d.id} value={d.id} disabled={!d.verified}>{d.domain}{d.verified ? "" : ` (${T("domainPendingShort")})`}</option>)}
               </select></span></div>
             {!verified.length && <p className="q-muted">{T("noDomain")}</p>}
-            <label className="q-frow"><span className="lbl">{T("reply")}</span><input className="q-input" type="email" value={v.reply_to} placeholder={first ? undefined : extra.reply_to} maxLength={254} disabled={off} onChange={(e) => set({ reply_to: e.target.value })} /></label>
+            <label className="q-frow"><span className="lbl">{T("reply")}</span><input className="q-input" type="email" value={v.reply_to} placeholder={first || foreign ? undefined : extra.reply_to} maxLength={254} disabled={off} onChange={(e) => set({ reply_to: e.target.value })} /></label>
             <hr style={{ border: 0, borderTop: "var(--q-line-w) solid var(--q-line)", width: "100%", margin: "4px 0" }} />
-            <p className="q-muted" style={{ fontSize: 12 }}>{T(first ? "firstNote" : "companyNote")}</p>
+            <p className="q-muted" style={{ fontSize: 12 }}>{T(note)}</p>
             {([["company", "company", 100], ["address", "footer_address", 200], ["contact", "contact", 100]] as const).map(([lbl, k, max]) => (
-              <label key={k} className="q-frow"><span className="lbl">{T(lbl)}</span><input className={`q-input${k === "contact" ? " q-num" : ""}`} value={v[k]} placeholder={first ? undefined : extra[lbl]} maxLength={max} disabled={off} onChange={(e) => set({ [k]: e.target.value })} /></label>))}
+              <label key={k} className="q-frow"><span className="lbl">{T(lbl)}</span><input className={`q-input${k === "contact" ? " q-num" : ""}`} value={v[k]} placeholder={first || foreign ? undefined : extra[lbl]} maxLength={max} disabled={off} onChange={(e) => set({ [k]: e.target.value })} /></label>))}
             <label className="q-frow top"><span className="lbl">{T("unsub")}</span><textarea className="q-textarea" rows={2} maxLength={200} value={x.unsub_text} disabled={off} onChange={(e) => { setX({ ...x, unsub_text: e.target.value }); setState("idle"); }} /></label>
             <hr style={{ border: 0, borderTop: "var(--q-line-w) solid var(--q-line)", width: "100%", margin: "4px 0" }} />
             <div className="q-frow"><span className="lbl">{T("sms")}</span><span className="q-actions"><select className="q-input" style={{ width: "auto" }} disabled aria-label={T("sms")}><option>{T("smsSoon")}</option></select><span className="q-partner">Business</span></span></div>

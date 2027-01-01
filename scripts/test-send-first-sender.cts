@@ -36,7 +36,19 @@ stub("../src/lib/db", { db: () => ({ from: q }), must: (r: any) => r.data, rpc: 
 stub("../src/lib/settings", { settingsCtx: async () => ({ workspace: { id: "w" }, account: { id: "acc" } }) });
 const ITEM = "../src/app/console/[ws]/settings/app/[app]/[item]";
 const { saveSenderCard, deleteSenderCard } = require(`${ITEM}/actions`);
+// 서버 렌더링은 클릭할 수 없어, 고른 사람(첫 useState)과 폼의 사이트(셋째 useState)를 바꿔 끼운다
+let at: { sel: string; sites?: string[] } | null = null;
+let nth = 0;
+const React = require("react");
+const realState = React.useState;
+React.useState = (init: any) => {
+  const n = ++nth;
+  if (at && n === 1) return realState(at.sel);
+  if (at?.sites && n === 3) return realState({ ...init(), sites: at.sites });
+  return realState(init);
+};
 const SendSenders = require(`${ITEM}/SendSenders`).default;
+const { foreignValues } = require("../src/lib/send-blocks");
 const { listSenders } = require("../src/lib/send-senders");
 const { createElement } = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
@@ -55,10 +67,11 @@ const mcp = async (name: string, a: Row) => { const r = await tools[name](a); ok
 const same = (a: unknown[], b: unknown[]) => JSON.stringify(a) === JSON.stringify(b);
 
 // 화면 첫 렌더의 입력값: [답장 주소, 상호, 주소, 연락처]
-const screen = async (locale = "ko") => {
+const screen = async (locale = "ko", multiSite = false) => {
+  nth = 0;
   const senders = (await listSenders("w")).map((x: Row) => ({ id: x.id, name: x.name, local_part: x.local_part, domain_id: x.domain_id, sites: x.sites, reply_to: x.reply_to ?? "", company: x.company ?? "", footer_address: x.footer_address ?? "", contact: x.contact ?? "", legacy: x.legacy }));
   const c = common();
-  const html: string = renderToStaticMarkup(createElement(SendSenders, { ws: "w", locale, manage: true, partner: false, sites: [{ id: S1, name: "가", icon: null }], domains: [{ id: D1, domain: "a.com", verified: true }], senders,
+  const html: string = renderToStaticMarkup(createElement(SendSenders, { ws: "w", locale, multiSite, manage: true, partner: false, sites: [{ id: S1, name: "가", icon: null }], domains: [{ id: D1, domain: "a.com", verified: true }], senders,
     extra: { company: c.company ?? "", address: c.address ?? "", contact: c.contact ?? "", reply_to: c.reply_to ?? "", unsub_text: c.unsub_text ?? "" } }));
   const val = (re: RegExp) => html.match(re)?.[0].match(/ value="([^"]*)"/)?.[1] ?? "";
   const reply = val(/<input[^>]*type="email"[^>]*>/);
@@ -123,5 +136,39 @@ const screen = async (locale = "ko") => {
   ok(common().company === "상호", "둘째 사람 삭제는 공통 값을 바꾸지 않는다");
   await deleteSenderCard("w", T.send_senders[0].id);
   ok(same(foot(), [undefined, undefined, "따로 고친 주소", "따로 적은 연락처"]) && kept(), "맨 처음 사람 삭제: 같은 값만 지우고 다른 값은 남긴다");
+
+  // 공통 값이 쓰이지 않는 폼: 흐린 글자와 "공통 값으로 나가요" 안내가 없다
+  const esc = (l: string, k: string) => t(l, `settings.app.sdr.${k}`).replace(/'/g, "&#x27;").replace(/"/g, "&quot;");
+  const holders = (html: string) => [...html.matchAll(/ placeholder="([^"]*)"/g)].map((m) => m[1]);
+  const check = async (label: string, state: typeof at, multiSite: boolean, note: string) => {
+    at = state;
+    for (const l of ["ko", "en"]) {
+      const { html } = await screen(l, multiSite);
+      const shown = ["companyNote", "ownNote", "firstNote", "note"].filter((k) => html.includes(`>${esc(l, k)}</p>`));
+      const want = note === "companyNote" ? [COMMON.reply_to, COMMON.company, COMMON.address, COMMON.contact] : [];
+      ok(same(shown, [note]) && same(holders(html), want), `${label}(${l}): ${note}, 흐린 글자 ${want.length}개`);
+    }
+    at = null;
+  };
+  ok(!foreignValues([], [], S2) && !foreignValues([S2], [], S2) && foreignValues([S1], [], S2) && foreignValues([], [S1], S2) && !foreignValues([], [S2], S2), "foreignValues 판정");
+  // 첫 사람 F 와 둘째 사람. fs, ss 는 각자의 연결 사이트
+  const two = (fs: string[], ss: string[], fDomain = D1) => {
+    reset();
+    T.send_senders = [{ id: "f", workspace_id: "w", name: "첫", local_part: "help", domain_id: fDomain }, { id: "s", workspace_id: "w", name: "둘", local_part: "two", domain_id: D1 }];
+    T.send_sender_sites = [...fs.map((widget_id) => ({ workspace_id: "w", sender_id: "f", widget_id })), ...ss.map((widget_id) => ({ workspace_id: "w", sender_id: "s", widget_id }))];
+  };
+  two([S1], [S2]);
+  await check("F 가 다른 사이트에 연결된 둘째 사람", { sel: "s" }, true, "ownNote");
+  await check("고른 사이트 중 하나라도 해당", { sel: "s", sites: [S1, S2] }, true, "ownNote");
+  await check("고르기 전의 새 폼", { sel: "new" }, true, "ownNote");
+  await check("F 의 사이트를 고른 새 폼", { sel: "new", sites: [S1] }, true, "companyNote");
+  await check("사이트가 하나", { sel: "s" }, false, "companyNote");
+  await check("맨 처음 사람, 고른 사이트 있음", { sel: "f" }, true, "note");
+  await check("맨 처음 사람, 사이트가 하나", { sel: "f" }, false, "firstNote");
+  two([], [S2], "unverified");
+  await check("F 는 연결 없고 V 의 사이트", { sel: "s" }, true, "companyNote");
+  await check("F 에게 사이트가 없는 새 폼", { sel: "new" }, true, "companyNote");
+  await check("F 는 연결 없고 V 가 아닌 사이트", { sel: "new", sites: [S1] }, true, "ownNote");
+  await check("맨 처음 사람, 고른 사이트 없음", { sel: "f" }, true, "firstNote");
   console.log("send-first-sender ok");
 })().catch((e) => { console.error(e); process.exit(1); });

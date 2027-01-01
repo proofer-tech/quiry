@@ -13,7 +13,7 @@ import { termFromChosen } from "./term-settings";
 import { AD_KEYS as AD_ITEM_KEYS } from "./consent-items-keys";
 import { noticeSchedule } from "./term-notice-rule";
 import { versionName } from "./term-version";
-import { cleanBlocks, fillVarsText, hasConsentAsk, linkUrls, promoWord, preflight, renderMail, withPurpose, type Block, type Sender, type SendCheck } from "./send-blocks";
+import { cleanBlocks, fillVarsText, hasConsentAsk, linkUrls, promoWord, preflight, foreignValues, renderMail, withPurpose, type Block, type Sender, type SendCheck } from "./send-blocks";
 import { PICK_MAX, cleanCond, cleanIds, consentFilter, finalIds, isNight, systemCtx, type AudCond, type ConsentExcluded } from "./send-audience";
 import { cleanSendSettings } from "./app-settings";
 import type { ConsoleCtx } from "./console-auth";
@@ -75,7 +75,7 @@ async function foreignTo(wsId: string, widgetId: string): Promise<{ values: bool
   const ds = must(await db().from("send_mail_domains").select("id").eq("workspace_id", wsId).eq("status", "verified")) as { id: string }[];
   const sitesOf = (id?: string) => links.filter((l) => l.sender_id === id).map((l) => l.widget_id);
   const f = sitesOf(ss[0].id), v = sitesOf(ss.find((s) => ds.some((d) => d.id === s.domain_id))?.id);
-  const values = !f.includes(widgetId) && (f.length > 0 || (v.length > 0 && !v.includes(widgetId)));
+  const values = foreignValues(f, v, widgetId);
   return { values, address: (values || v.length > 0) && !v.includes(widgetId) };
 }
 // 작성 화면에서 고른 보내는 사람: sends.widget_id 사이트에 연결한 사람이 첫 보내는 사람이 아닐 때만 돌려준다. 첫 사람(기본값)은 주소를 sendFromOf 가 고르고 값은 withFirstSender 가 채운다

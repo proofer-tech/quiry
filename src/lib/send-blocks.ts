@@ -277,3 +277,6 @@ export function mergeText(bs: IdBlock[], id: string, dir: -1 | 1, newId: string)
   const merged = { ...a, id: newId, runs: joinRuns(a.runs, b.runs) } as IdBlock;
   return { blocks: [...bs.slice(0, at), merged, ...bs.slice(at + 2)], focus: newId, at: runsUnits(a.runs) };
 }
+
+// 워크스페이스 공통 값이 이 사이트에게 남의 값인가. f 는 맨 처음 보내는 사람, v 는 인증 도메인을 가진 가장 이른 보내는 사람의 연결 사이트다. 사이트가 둘 이상일 때만 부른다. 발송과 설정 화면이 같이 쓴다
+export const foreignValues = (f: string[], v: string[], widgetId: string) => !f.includes(widgetId) && (f.length > 0 || (v.length > 0 && !v.includes(widgetId)));
