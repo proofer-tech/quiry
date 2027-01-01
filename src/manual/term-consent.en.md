@@ -157,11 +157,16 @@ For a terms item, the contact for objections is the **Reply-to address** of the 
 
 Terms and consent sends three emails by itself: the notice of a change to the terms, the notice of how a consent or withdrawal was handled, and the reconfirmation sent every two years. The sender name, the reply address and the footer at the bottom come from the sender linked to the site the item belongs to. The top of the email shows the site icon, or the workspace logo if the site has none (an SVG logo is left out). How to fill in the fields is in [Send an email and check the results](/docs/send-newsletter).
 
-You may leave **Reply-to address**, **Company name**, **Address** or **Contact** empty. On a site linked to the sender you created first, an empty field takes the workspace's shared value. On a site that sender is not linked to, shared values are not borrowed: the reply address becomes the workspace's reply address for inquiries, set under **Notifications** in **settings**, the company name becomes the workspace name, and address and contact stay empty.
+You may leave **Reply-to address**, **Company name**, **Address** or **Contact** empty. An empty field takes the workspace's shared value, which is what you entered for the sender you created first. If you have two or more sites, though, shared values are not borrowed on a site in either of these two cases.
+
+- The sender you created first is linked only to other sites.
+- The sender you created first is not linked to any site, and the earliest-created sender with a verified domain is linked only to other sites.
+
+In those cases the reply address becomes the workspace's reply address for inquiries, set under **Notifications** in **settings**, the company name becomes the workspace name, and address and contact stay empty.
 
 ### When no sender is linked to the site
 
-If you have two or more sites and a sender linked to another site, that sender's address and name are not used. The email goes out like this.
+If the site falls under one of the two cases above, the address and name of a sender linked to another site are not used. The email goes out like this.
 
 | Field | Value |
 |---|---|
@@ -171,7 +176,7 @@ If you have two or more sites and a sender linked to another site, that sender's
 | Company name in the footer | The workspace name |
 | Address and contact in the footer | Empty |
 
-If you have only one site, or have no sender at all, the email uses the workspace's shared values. It comes from your verified domain if you have one, and from `noreply@term.quiry.me` if you don't.
+If neither case applies, the email uses the workspace's shared values. That is so when you have only one site or no sender at all. It is also so when neither the sender you created first nor the earliest-created sender with a verified domain is linked to any site, even if you linked a sender created later to another site. The email comes from your verified domain if you have one, and from `noreply@term.quiry.me` if you don't.
 
 To send from an address on your own domain, register a sender for the site.
 
@@ -190,7 +195,7 @@ You can send terms emails even if you haven't verified a mail domain. The addres
 | Yes | `noreply@term.quiry.me` | `noreply@term.quiry.me` |
 | No | Either | `noreply@term.quiry.me` |
 
-The verified domain here is the domain of the sender linked to the site. If no sender is linked, the workspace's default sending domain is used, except in the case above where a sender is linked to another site. When mail goes out from `noreply@term.quiry.me`, the sender name, reply address and footer stay the same. A temporary workspace that isn't connected to an account can't use this address.
+The verified domain here is the domain of the sender linked to the site. If no sender is linked, the workspace's default sending domain is used, except on a site that falls under one of the two cases above. When mail goes out from `noreply@term.quiry.me`, the sender name, reply address and footer stay the same. A temporary workspace that isn't connected to an account can't use this address.
 
 Change the address in the console.
 
