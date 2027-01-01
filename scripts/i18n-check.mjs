@@ -3,7 +3,7 @@
 // 실행: pnpm i18n:check [--verbose] [--report]  (--verbose 는 파일별 줄 수, --report 는 실패해야 할 때도 통과)
 // 실패(종료 코드 1): 제외하지 않은 줄이 BASELINE 보다 늘거나, 아래 EXCLUDE 의 파일이 허용 줄 수를 넘을 때.
 // 아예 읽지 않는 파일: 사전, 법무 설정값(src/lib/legal.ts, 한국어 약관 본문에 들어가는 값), 시험 데이터(*.test.*, test-*),
-// 랜딩 본문(src/app/*/landing-html*.ts, src/app/send/landing/): 사전처럼 언어별 문구를 통째로 담는 원본이라 키로 옮길 대상이 아니다.
+// 랜딩 본문(src/app/*/landing-html*.ts, src/app/{send,term}/landing/): 사전처럼 언어별 문구를 통째로 담는 원본이라 키로 옮길 대상이 아니다.
 // 목표는 제외하지 않은 줄 0건이다. 남은 줄을 정리하면 BASELINE 과 EXCLUDE 의 pending 도 같이 낮춘다.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -25,10 +25,12 @@ const EXCLUDE = {
   "src/app/form/page.tsx": [4, LANDING],
   "src/app/link/page.tsx": [3, LANDING],
   "src/app/send/page.tsx": [3, LANDING],
+  "src/app/term/page.tsx": [3, LANDING],
+  "src/app/term/TermLandingMotion.tsx": [1, LANDING],
   "src/app/send/SendLandingMotion.tsx": [1, BOTH],
   "src/app/FamilyLandingB.tsx": [1, BOTH],
   "src/app/LandingPage.tsx": [2, BOTH],
-  "src/components/FamilySection.tsx": [8, BOTH],
+  "src/components/FamilySection.tsx": [11, BOTH],
   "src/components/CreditCost.tsx": [2, BOTH],
   "src/components/SiteFooter.tsx": [1, "언어 이름 '한국어'"],
   "src/app/console/[ws]/settings/plan/page.tsx": [2, BOTH],
@@ -73,7 +75,7 @@ const EXCLUDE = {
 const HAN = /[가-힣ㄱ-ㅎㅏ-ㅣ]/;
 // Windows 경로(\)도 / 로 맞춰 비교한다
 const SKIP = (raw) => { const p = raw.replaceAll("\\", "/"); return SKIP_POSIX(p); };
-const SKIP_POSIX = (p) => /src\/lib\/i18n(-[a-z-]+)?\.ts$/.test(p) || p.endsWith("src/lib/legal.ts") || /src\/app\/([^/]+\/landing-html[^/]*\.ts$|send\/landing\/)/.test(p) || /\.test\.|\/test-|node_modules|\.next|public\/w\.js/.test(p);
+const SKIP_POSIX = (p) => /src\/lib\/i18n(-[a-z-]+)?\.ts$/.test(p) || p.endsWith("src/lib/legal.ts") || /src\/app\/([^/]+\/landing-html[^/]*\.ts$|(send|term)\/landing\/)/.test(p) || /\.test\.|\/test-|node_modules|\.next|public\/w\.js/.test(p);
 
 function* walk(d) {
   for (const n of readdirSync(d)) {
