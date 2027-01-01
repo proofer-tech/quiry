@@ -1,13 +1,13 @@
 import { revalidatePath } from "next/cache";
 import { requireAccount, type ConsoleCtx } from "@/lib/console-auth";
 import { fmtLegalDate } from "@/lib/legal";
-import { legalNow } from "@/lib/legal-data-public";
+import { legalNowForScreen } from "@/lib/legal-data-public";
 import { acceptConsent, needsConsentNotice } from "@/lib/legal-data";
 import { t } from "@/lib/i18n";
 
 // 시행일 뒤 처음 콘솔에 들어온 기존 계정에게 받은 문의함 위에 한 번 띄우는 안내. 동의하면 기록하고 다시 띄우지 않는다
 export default async function LegalNotice({ ctx }: { ctx: ConsoleCtx }) {
-  const terms = (await legalNow()).terms;
+  const terms = (await legalNowForScreen())?.terms; // 판정에 실패하면 안내만 빼고 문의함은 연다
   if (!terms || !(await needsConsentNotice(ctx.account.id))) return null;
   const ws = ctx.workspace.slug;
   async function agree() {

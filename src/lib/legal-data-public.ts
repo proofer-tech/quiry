@@ -23,14 +23,19 @@ export const legalNow = cache(async (): Promise<Record<LegalDoc, Now | null>> =>
   const [terms, dpa, privacy] = await Promise.all([current(QUIRY_LEGAL_ITEMS.terms), current(QUIRY_LEGAL_ITEMS.dpa), current(QUIRY_LEGAL_ITEMS.privacy)]);
   return { terms, dpa, privacy };
 });
-// 화면에 약관 링크와 안내를 보일지. 판정에 실패하면 화면을 500 으로 만들지 않고 보이는 쪽으로 둔다(처리방침 링크가 빠지지 않게).
+// 화면용 읽기. 판정에 실패하면 던지지 않고 null(알 수 없음, 초안과 다르다)을 돌려줘서 화면이 500 이 되지 않게 한다.
 // 동의를 기록하는 쪽은 이것을 쓰지 말고 legalNow 를 읽는다(실패를 던진다)
-async function shown(doc: LegalDoc) {
-  try { return !!(await legalNow())[doc]; } catch (e) {
+export async function legalNowForScreen(): Promise<Record<LegalDoc, Now | null> | null> {
+  try { return await legalNow(); } catch (e) {
     if ((e as { digest?: string }).digest) throw e; // Next 가 동적 화면을 알아내려고 던지는 오류(digest 가 있다)는 그대로 보낸다
-    console.error("terms_api_failed", { doc, error: String(e) });
-    return true;
+    console.error("terms_api_failed", { error: String(e) });
+    return null;
   }
+}
+// 화면에 약관 링크와 안내를 보일지. 알 수 없으면 보이는 쪽으로 둔다(처리방침 링크가 빠지지 않게)
+async function shown(doc: LegalDoc) {
+  const now = await legalNowForScreen();
+  return !now || !!now[doc];
 }
 export const termsOn = () => shown("terms");
 export const privacyOn = () => shown("privacy");

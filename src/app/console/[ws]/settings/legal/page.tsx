@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { consoleTitle } from "@/lib/console-title";
 import { settingsCtx } from "@/lib/settings";
 import { DOCS, LEGAL, fmtLegalDate } from "@/lib/legal";
-import { legalNow } from "@/lib/legal-data-public";
+import { legalNowForScreen } from "@/lib/legal-data-public";
 import { latestAcceptance } from "@/lib/legal-data";
 import { readLegalFile, resolveText } from "@/lib/legal-md";
 import { INTL_LOCALE, t } from "@/lib/i18n";
@@ -16,12 +16,12 @@ export const generateMetadata = consoleTitle("settings.nav.legal", true);
 export default async function Legal({ params }: { params: Promise<{ ws: string }> }) {
   const { ws } = await params;
   const ctx = await settingsCtx(ws, undefined, "settings/legal");
-  const now = await legalNow();
-  if (!now.privacy) redirect(`/console/${ws}/settings`);
+  const now = await legalNowForScreen(); // null = 판정 실패. 판 날짜와 동의 현황만 빼고 연다
+  if (now && !now.privacy) redirect(`/console/${ws}/settings`);
   const L = ctx.locale;
   const T = (k: string, v?: Record<string, string | number>) => t(L, k, v);
 
-  const acc = await latestAcceptance(ctx.workspace.id, ctx.workspace.owner_account_id);
+  const acc = now && await latestAcceptance(ctx.workspace.id, ctx.workspace.owner_account_id);
   const when = (iso: string) => new Intl.DateTimeFormat(INTL_LOCALE[L], { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Seoul" }).format(new Date(iso));
   const tbd = (v: string) => (v ? <>{v}</> : <span className="q-chip memo">{T("legal.tbd")}</span>);
   const copy = resolveText(readLegalFile("customer.ko.md"));
@@ -31,13 +31,13 @@ export default async function Legal({ params }: { params: Promise<{ ws: string }
     <>
       <header className="q-head"><div><h1>{T("settings.nav.legal")}</h1></div></header>
       <section className="q-sec first">
-        <div className="q-sech"><h2>{T("settings.legal.docsTitle")}</h2><span className="q-chip">{T("settings.legal.editionChip", { date: fmtLegalDate(now.privacy.date, L) })}</span></div>
+        <div className="q-sech"><h2>{T("settings.legal.docsTitle")}</h2>{now?.privacy && <span className="q-chip">{T("settings.legal.editionChip", { date: fmtLegalDate(now.privacy.date, L) })}</span>}</div>
         <div className="q-docs">
           {DOCS.map((d) => (
-            <div key={d.key} className="q-doc"><b>{T(d.titleKey)}</b><small>{T(desc[d.key])}</small>{now[d.key] ? <a className="q-btn outline xs" href={d.path} target="_blank" rel="noopener">{T("settings.legal.view")}</a> : <span className="q-chip memo">{T("settings.legal.soon")}</span>}</div>
+            <div key={d.key} className="q-doc"><b>{T(d.titleKey)}</b><small>{T(desc[d.key])}</small>{!now || now[d.key] ? <a className="q-btn outline xs" href={d.path} target="_blank" rel="noopener">{T("settings.legal.view")}</a> : <span className="q-chip memo">{T("settings.legal.soon")}</span>}</div>
           ))}
         </div>
-        {now.terms && <p className="q-muted">{acc ? T("settings.legal.accepted", { name: acc.name, when: when(acc.at) }) : T("settings.legal.notAccepted")}</p>}
+        {now?.terms && <p className="q-muted">{acc ? T("settings.legal.accepted", { name: acc.name, when: when(acc.at) }) : T("settings.legal.notAccepted")}</p>}
       </section>
       <section className="q-sec">
         <div className="q-sech"><h2>{T("settings.legal.snipTitle")}</h2><CopyButton text={copy} label={T("settings.legal.copyAll")} locale={L} className="q-btn outline xs" /></div>
