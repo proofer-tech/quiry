@@ -162,8 +162,8 @@ export const FORM_LANDING_HTML_EN = `
     <div class="wrap grid">
       <div class="txt">
         <span class="kick">Add it with a coding AI</span>
-        <h2 id="fill-t">Let a coding AI<br>do the install</h2>
-        <p>If you built your site with Cursor, Claude Code, or Lovable, send the sentence below to your coding AI. Clicking the button opens the survey in a modal, with the logged-in member's email already filled in.</p>
+        <h2 id="fill-t">Add a survey form<br>to a vibe-coded site</h2>
+        <p>If you built your site with Cursor, Claude Code, or Lovable, send the sentence below to your coding AI. Clicking the button opens the survey form in a modal, with the logged-in member's email already filled in.</p>
         <div class="ctabs" role="tablist" aria-label="How to add it">
           <button type="button" role="tab" id="ft-ai" aria-selected="true" aria-controls="fp-ai">Ask the AI</button>
           <button type="button" role="tab" id="ft-code" aria-selected="false" aria-controls="fp-code" tabindex="-1">Use code</button>
@@ -266,7 +266,8 @@ export const FORM_LANDING_HTML_EN = `
     <div class="wrap grid">
       <h2 id="faq-t">Questions<br>before you start</h2>
       <div>
-        <details open=""><summary>What is different from Tally or Google Forms?</summary><p>With other tools, answers pile up in a sheet or an email and you follow up separately. With quiry Forms, every answer opens a chat in Inbox, so you reply right there, and the person who answered is linked to their quiry customer record. The trade-off: complex survey features such as payments, signatures, and conditional branching are not available yet.</p></details>
+        <details open=""><summary>How do I add a survey form to a vibe-coded site?</summary><p>Create a form in quiry Forms, then send the install prompt to your coding AI. Pressing a button on your site opens the survey in a modal, with the signed-in member's email already filled in. It works the same way on sites built with Cursor, Claude Code, Lovable, or v0. Even without a site, you can collect responses with a standalone address and a QR code.</p></details>
+        <details><summary>What is different from Tally or Google Forms?</summary><p>With other tools, answers pile up in a sheet or an email and you follow up separately. With quiry Forms, every answer opens a chat in Inbox, so you reply right there, and the person who answered is linked to their quiry customer record. The trade-off: complex survey features such as payments, signatures, and conditional branching are not available yet.</p></details>
         <details><summary>Can I reply to customers who answered a survey?</summary><p>Yes. When you reply in Inbox, the customer gets a notification at the email they left and comes back to the same chat through its link.</p></details>
         <details><summary>Can I use it without the quiry inquiry widget?</summary><p>The standalone address and QR work without the widget. To show the survey as a modal or layer on your site, just add form to data-modules in your quiry install code. No extra script is needed. You can also add data-quiry-form to a button and it opens, so you do not need to know JavaScript.</p></details>
         <details><summary>Can I stop one person from answering more than once?</summary><p>Turn on contact verification and each contact can answer once. If they leave partway, opening the survey again with the same contact picks up where they stopped.</p></details>
