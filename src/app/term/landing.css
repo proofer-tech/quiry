@@ -496,6 +496,7 @@
   /* 장면 1 표: 390 폭에서 세 열이 다 보이게 항목 이름은 줄을 바꾼다 */
   .tl .tbl th,.tl .tbl td{padding-left:8px;padding-right:8px}
   .tl .tbl td:first-child{white-space:normal;word-break:keep-all}
+  .tl .pic:has(> .tbl){padding-bottom:92px}
   .tl .ctb{font-size:12.5px}
   .tl .ctb td{padding-right:8px;white-space:normal}
   .tl .ctb td:last-child{padding-right:0;white-space:nowrap}
