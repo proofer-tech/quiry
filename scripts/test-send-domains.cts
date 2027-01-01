@@ -66,7 +66,7 @@ const sesChanges = () => calls.filter((x) => /^(CreateEmailIdentity|PutEmailIden
   putTxt("w1", "shop.example.com"); dkim = "PENDING"; mf = "PENDING";
   c = await S.checkDomain("w1", "shop.example.com", {}, api, txt);
   ok(c.status === "pending" && c.txt_status === "success" && c.txt_verified_at, "TXT 만 통과하면 pending");
-  ok(calls.join() === "CreateTenant:ws-w1,PutTenantSuppressionAttributes:ws-w1,UpdateReputationEntityPolicy:,CreateTenantResourceAssociation:ws-w1,GetEmailIdentity:shop.example.com,CreateEmailIdentity:shop.example.com,PutEmailIdentityMailFromAttributes:shop.example.com,CreateTenantResourceAssociation:ws-w1,GetEmailIdentity:shop.example.com", "TXT 확인 뒤에만 enableSes, identity 생성, MAIL FROM, 연결");
+  ok(calls.join() === "CreateTenant:ws-w1,PutTenantSuppressionAttributes:ws-w1,UpdateReputationEntityPolicy:,CreateTenantResourceAssociation:ws-w1,CreateTenantResourceAssociation:ws-w1,GetEmailIdentity:shop.example.com,CreateEmailIdentity:shop.example.com,PutEmailIdentityMailFromAttributes:shop.example.com,CreateTenantResourceAssociation:ws-w1,GetEmailIdentity:shop.example.com", "TXT 확인 뒤에만 enableSes, identity 생성, MAIL FROM, 연결");
   ok(c.dns_records.filter((x: any) => x.purpose === "dkim").length === 3 && c.dns_records.some((x: any) => x.purpose === "ownership"), "확인 뒤 DKIM 안내가 채워진다");
   dkim = "SUCCESS"; events.length = 0;
   c = await S.checkDomain("w1", "shop.example.com", {}, api, txt);
@@ -134,6 +134,17 @@ const sesChanges = () => calls.filter((x) => /^(CreateEmailIdentity|PutEmailIden
   await S.checkDomain("w2", "send.quiry.me", {}, api, txt); calls.length = 0;
   await S.removeDomain("w2", "send.quiry.me", {}, api);
   ok(!calls.some((x) => x.startsWith("DeleteEmailIdentity")) && !rowOf("w2", "send.quiry.me"), "시스템 identity 를 지워도 SES 삭제 호출 0건, 행은 지운다");
+  for (const d of ["chat.quiry.me", "term.quiry.me"]) {
+    ids[d] = { mailFrom: null };
+    await S.addDomain("w2", d, {}, api); putTxt("w2", d); await S.checkDomain("w2", d, {}, api, txt); calls.length = 0;
+    await S.removeDomain("w2", d, {}, api);
+    ok(calls.join() === (d === "term.quiry.me" ? "" : "DeleteTenantResourceAssociation:ws-w2") && !rowOf("w2", d), d + " 행을 지워도 identity 는 남고, term 은 tenant 연결도 남는다");
+  }
+  // term.quiry.me 행이 다른 워크스페이스로 넘어갈 때도 앞 워크스페이스 tenant 의 연결은 남는다
+  T.send_mail_domains.push({ id: "tq", workspace_id: "w3", domain: "term.quiry.me", status: "failed", ownership_key: "k3", txt_status: "success", dns_records: [] });
+  await S.addDomain("w2", "term.quiry.me", {}, api); putTxt("w2", "term.quiry.me"); calls.length = 0;
+  await S.checkDomain("w2", "term.quiry.me", {}, api, txt);
+  ok(!rowOf("w3", "term.quiry.me") && !calls.some((x) => x.startsWith("Delete")), "term.quiry.me 선점 이전도 tenant 연결을 끊지 않는다");
   w1.send_domain_id = r.id; w1.send_from_local = "hello"; events.length = 0; calls.length = 0;
   await S.removeDomain("w1", "shop.example.com", {}, api);
   ok(calls.join() === "DeleteTenantResourceAssociation:ws-w1,DeleteEmailIdentity:shop.example.com", "일반 도메인은 연결 해제 -> identity 삭제");

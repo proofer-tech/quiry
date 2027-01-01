@@ -5,6 +5,7 @@ import { loadPlanTable } from "./plan-load";
 import { planLimit } from "./plan-table";
 import { CreateEmailIdentityCommand, PutEmailIdentityMailFromAttributesCommand, GetEmailIdentityCommand, DeleteEmailIdentityCommand, CreateTenantResourceAssociationCommand, DeleteTenantResourceAssociationCommand } from "@aws-sdk/client-sesv2";
 import { db, must, rpc } from "@/lib/db";
+import { MAIL_DOMAIN } from "@/lib/mail-addr";
 import { enableSes, defaultClient, type SesApi } from "@/lib/ses-tenant";
 
 // 고객사 도메인 인증: 추가(identity 생성 -> MAIL FROM -> tenant 연결 -> DNS 레코드 저장), 확인(상태 갱신과 센드 정지-재개), 삭제.
@@ -21,8 +22,12 @@ const gone = async (p: Promise<unknown>) => { try { await p; } catch (e) { if (!
 // 시스템 메일이 쓰는 SES identity. 고객 행을 지울 때 SES 에서는 지우지 않는다(행은 지워도 된다). 등록은 막지 않는다: 소유는 TXT 와 DKIM 이 증명한다.
 function systemIdentity(d: string): boolean {
   const env = ["MAIL_FROM", "SEND_MAIL_FROM", "ACCOUNT_MAIL_FROM", "SES_FROM_DOMAIN"].map((k) => (process.env[k] ?? "").trim().toLowerCase().replace(/^.*@/, "").replace(/[>\s]+$/, "")).filter(Boolean);
-  return ["send.quiry.me", "send-test.proofer.tech", "no-reply.proofer.tech", ...env].some((r) => d === r || d.endsWith("." + r));
+  return [...Object.values(MAIL_DOMAIN), "send-test.proofer.tech", "no-reply.proofer.tech", ...env].some((r) => d === r || d.endsWith("." + r));
 }
+// 고객사 tenant 는 모두 term.quiry.me 로 약관 메일을 보낸다(ses-tenant.ts). 도메인 행이 없어져도 이 연결은 끊지 않는다.
+const unlink = async (ses: SesApi, TenantName: string, tenantArn: string, region: string, domain: string) => {
+  if (domain !== MAIL_DOMAIN.term) await gone(ses.send(new DeleteTenantResourceAssociationCommand({ TenantName, ResourceArn: arnOf(tenantArn, region, domain) })));
+};
 
 export function normalizeDomain(raw: string): string {
   const d = raw.trim().toLowerCase().replace(/\.$/, "");
@@ -103,7 +108,7 @@ async function evictOthers(wsId: string, domain: string, ses: SesApi, region: st
   const others = must(await db().from("send_mail_domains").select("*").eq("domain", domain).neq("workspace_id", wsId)) as DomainRow[];
   for (const o of others) {
     const w = must(await db().from("workspaces").select("ses_tenant_name,ses_tenant_arn").eq("id", o.workspace_id).maybeSingle()) as { ses_tenant_name: string | null; ses_tenant_arn: string | null } | null;
-    if (o.txt_status === "success" && w?.ses_tenant_name && w.ses_tenant_arn) await gone(ses.send(new DeleteTenantResourceAssociationCommand({ TenantName: w.ses_tenant_name, ResourceArn: arnOf(w.ses_tenant_arn, region, domain) })));
+    if (o.txt_status === "success" && w?.ses_tenant_name && w.ses_tenant_arn) await unlink(ses, w.ses_tenant_name, w.ses_tenant_arn, region, domain);
     must(await db().from("send_senders").delete().eq("workspace_id", o.workspace_id).eq("domain_id", o.id).select("id")); // send_sender_sites 는 FK cascade
     must(await db().from("workspaces").update({ send_domain_id: null, send_from_local: null }).eq("id", o.workspace_id).eq("send_domain_id", o.id).select("id"));
     must(await db().from("send_mail_domains").delete().eq("id", o.id).select("id"));
@@ -172,7 +177,7 @@ export async function removeDomain(wsId: string, domain: string, actor: Actor = 
     if (!region) throw new Error("ses_env_missing");
     const ses = api ?? (await defaultClient());
     const w = must(await db().from("workspaces").select("ses_tenant_name,ses_tenant_arn").eq("id", wsId).maybeSingle()) as { ses_tenant_name: string | null; ses_tenant_arn: string | null } | null;
-    if (w?.ses_tenant_name && w.ses_tenant_arn) await gone(ses.send(new DeleteTenantResourceAssociationCommand({ TenantName: w.ses_tenant_name, ResourceArn: arnOf(w.ses_tenant_arn, region, domain) })));
+    if (w?.ses_tenant_name && w.ses_tenant_arn) await unlink(ses, w.ses_tenant_name, w.ses_tenant_arn, region, domain);
     if (!systemIdentity(domain)) await gone(ses.send(new DeleteEmailIdentityCommand({ EmailIdentity: domain })));
   }
   must(await db().from("workspaces").update({ send_domain_id: null, send_from_local: null }).eq("id", wsId).eq("send_domain_id", row.id).select("id"));

@@ -43,7 +43,7 @@ quiry.me 는 예외 없이 다른 고객 도메인과 같은 절차로 등록한
 quiry.me 에는 DMARC(p=none)와 Google Workspace MX, SPF 가 이미 있으니 그 레코드는 바꾸지 않는다. 화면 안내도 DMARC 가 이미 있으면 그대로 두라고 한다.
 
 ## 시스템 identity
-send.quiry.me, send-test.proofer.tech, no-reply.proofer.tech 와 발신 환경변수(MAIL_FROM, SEND_MAIL_FROM, ACCOUNT_MAIL_FROM, SES_FROM_DOMAIN) 도메인은 SES 계정에 이미 있다. TXT 확인 전에는 identity 를 만들거나 바꾸지 않고, 이미 있는 identity 는 TXT 뒤에도 읽기만 한다. removeDomain 은 이 도메인의 SES identity 를 지우지 않고 행만 지운다.
+chat.quiry.me, term.quiry.me, send.quiry.me, send-test.proofer.tech, no-reply.proofer.tech 와 발신 환경변수(MAIL_FROM, SEND_MAIL_FROM, ACCOUNT_MAIL_FROM, SES_FROM_DOMAIN) 도메인은 SES 계정에 이미 있다. TXT 확인 전에는 identity 를 만들거나 바꾸지 않고, 이미 있는 identity 는 TXT 뒤에도 읽기만 한다. removeDomain 은 이 도메인의 SES identity 를 지우지 않고 행만 지운다. term.quiry.me 는 고객사 tenant 가 약관 메일을 보내는 주소라 tenant 연결도 끊지 않는다.
 
 ## 선점 이전
 같은 도메인을 여러 워크스페이스가 pending 으로 둘 수 있다. 진짜 소유자가 자기 키의 TXT 를 넣고 확인하면 다른 워크스페이스의 pending, failed 행과 연결을 정리하고 넘어온다. verified 도메인은 넘어가지 않는다(domain_taken).

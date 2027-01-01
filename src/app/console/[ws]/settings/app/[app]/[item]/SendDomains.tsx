@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { t, type Locale } from "@/lib/i18n";
+import { MAIL_DOMAIN } from "@/lib/mail-addr";
 import { visibleRecords, shownValue, copyAll, bindZone, recStatus, txtState, dkimState, type Rec, type RecState } from "@/lib/send-domain-dns";
 
 // 센드 메일 도메인: 추가, DNS 값 표(줄 복사, 전부 복사, BIND 복사), 상태와 다시 확인(시안 SendDomains). 서버 호출은 콘솔 op send-domain-* 를 쓴다.
@@ -14,7 +15,7 @@ const I = (d: React.ReactNode) => <svg viewBox="0 0 24 24" fill="none" stroke="c
 const CHECK = I(<path d="M20 6 9 17l-5-5" />);
 const WARN = I(<><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4M12 17h.01" /></>);
 const INFO = I(<><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></>);
-const SEND_ADDR = "send.quiry.me";
+const SEND_ADDR = MAIL_DOMAIN.send;
 const fmt = (iso: string | null, never: string) => (iso ? new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) : never);
 
 export default function SendDomains({ ws, locale, initial, limit, usedId, usedBy, manage }: { ws: string; locale: Locale; initial: Dom[]; limit: number | null; usedId: string | null; usedBy: string; manage: boolean }) {

@@ -8,6 +8,7 @@ import { baseUrl, sendBaseUrl, shortUrl } from "./base-url";
 import { featureAvailable, servicesOn } from "./services-on";
 import { hideBrandOf } from "./brand";
 import { t, type Locale } from "./i18n";
+import { MAIL_DOMAIN } from "./mail-addr";
 import { noticeSchedule } from "./term-notice-rule";
 import { versionName } from "./term-version";
 import { cleanBlocks, fillVarsText, hasConsentAsk, linkUrls, promoWord, preflight, renderMail, withPurpose, type Block, type Sender, type SendCheck } from "./send-blocks";
@@ -363,12 +364,10 @@ export function renderNotice(ws0: SendWs, f: NoticeFrom, m: { subject: string; b
   try { from = `${fromName(ws)} <${fromAddr(ws)}>`.trim(); } catch { /* 보내는 도메인이 아직 없으면 From 을 만들 수 없다 */ }
   return { from, replyTo: replyTo(ws, null) ?? null, html, text };
 }
-export const fromAddress = () => FROM_ADDR();
-const FROM_ADDR = () => (process.env.SEND_MAIL_FROM ?? process.env.MAIL_FROM ?? "quiry <noreply@no-reply.proofer.tech>").replace(/^.*<(.+)>$/, "$1");
 // 모든 워크스페이스의 일반 발송은 verified 도메인 주소로만 나간다(없으면 send_domain_required). 시험 발송만 quiry 공용 도메인(SES_FROM_DOMAIN)을 쓴다.
 // ponytail: 주소 앞부분 기본값은 noreply. 보내는 사람 화면(send_senders)이 생기면 거기서 고른다
 export const fromAddr = (ws: SendWs, test = false) => {
-  if (test) return `noreply@${process.env.SES_FROM_DOMAIN || "send-test.proofer.tech"}`;
+  if (test) return `noreply@${process.env.SES_FROM_DOMAIN || MAIL_DOMAIN.send}`;
   if (!ws.send_domain) throw new Error("send_domain_required");
   return `${ws.send_from_local || "noreply"}@${ws.send_domain}`;
 };
