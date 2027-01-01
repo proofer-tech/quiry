@@ -195,7 +195,7 @@ You can send terms emails even if you haven't verified a mail domain. The addres
 | Yes | `noreply@term.quiry.me` | `noreply@term.quiry.me` |
 | No | Either | `noreply@term.quiry.me` |
 
-The verified domain here is the domain of the sender linked to the site. If no sender is linked, the workspace's default sending domain is used, except on a site that falls under one of the two cases above. When mail goes out from `noreply@term.quiry.me`, the sender name, reply address and footer stay the same. A temporary workspace that isn't connected to an account can't use this address.
+The verified domain here is the domain of the sender linked to the site. If no sender is linked, or that sender's domain isn't verified, the workspace's default sending domain is used. It is the domain of the earliest-created sender with a verified domain. It is not used either if that sender is linked only to other sites, or if the site falls under one of the two cases above. When mail goes out from `noreply@term.quiry.me`, the sender name, reply address and footer stay the same. A temporary workspace that isn't connected to an account can't use this address.
 
 Change the address in the console.
 
