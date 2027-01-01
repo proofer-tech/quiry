@@ -136,7 +136,7 @@ function thread(root: HTMLElement, animate: boolean): () => void {
 }
 
 // 탭(MCP, 도메인)은 선택한 탭의 패널만 보이게 하고, 복사 버튼은 코드 상자의 줄을 클립보드에 넣는다. 움직임 줄이기와 무관하게 동작한다.
-function tabsCopy(root: HTMLElement, copied: string): () => void {
+export function tabsCopy(root: HTMLElement, copied: string, idleText?: string): () => void {
   const off: Array<() => void> = [];
   const on = (el: Element, ev: string, fn: EventListener) => { el.addEventListener(ev, fn); off.push(() => el.removeEventListener(ev, fn)); };
   root.querySelectorAll<HTMLElement>(".ctabs").forEach((grp) => {
@@ -151,7 +151,7 @@ function tabsCopy(root: HTMLElement, copied: string): () => void {
   });
   root.querySelectorAll<HTMLButtonElement>(".code .copy").forEach((copy) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const idle = copy.textContent;
+    const idle = idleText ?? copy.textContent;
     on(copy, "click", () => {
       const text = Array.from(copy.closest(".code")?.querySelectorAll(".ln") ?? []).map((l) => l.textContent).join("\n");
       navigator.clipboard?.writeText(text).catch(() => {});

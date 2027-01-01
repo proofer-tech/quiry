@@ -324,6 +324,8 @@
 .tl .replay:hover{background:var(--ps)}
 .tl .replay:focus-visible{outline:2px solid var(--p);outline-offset:2px}
 .tl .replay.show{opacity:1}
+/* 아직 안 나온 다시 보기는 초점도 받지 않는다(움직임 줄이기, 자바스크립트 끔) */
+.tl .replay:not(.show){visibility:hidden}
 /* 장면 */
 .tl.m-on .scene .st,.tl.m-on .scene .pic{opacity:0;transition:opacity .7s var(--ease-out),transform .8s var(--ease-out)}
 .tl.m-on .scene .pic{transform:translateX(56px)}

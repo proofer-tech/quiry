@@ -6,6 +6,7 @@ export const AI_HTML = `
         <span class="kick">코딩 AI로 붙이기</span>
         <h2 id="fill-t">바이브코딩 사이트에<br>약관과 동의 붙이기</h2>
         <p>Cursor, Claude Code, Lovable로 만든 사이트라면 아래 문장을 코딩 AI에 보내세요. 가입 화면에 동의 체크를 두고 사이트 아래쪽에 약관 링크를 달아 줍니다.</p>
+        <noscript><style>.tl .code[hidden]{display:block}</style></noscript>
         <div class="ctabs" role="tablist" aria-label="넣는 방법">
           <button type="button" role="tab" id="ft-ai" aria-selected="true" aria-controls="fp-ai">AI에게 부탁</button>
           <button type="button" role="tab" id="ft-code" aria-selected="false" aria-controls="fp-code" tabindex="-1">코드로 넣기</button>

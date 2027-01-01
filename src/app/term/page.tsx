@@ -7,6 +7,7 @@ import SiteFooter from "@/components/SiteFooter";
 import { shareMeta } from "@/lib/seo";
 import { DEFAULT_THEME, themeCss } from "@/lib/theme";
 import { TERM_LANDING_HTML } from "./landing-html";
+import TermLandingMotion from "./TermLandingMotion";
 import { TERM_PRICE_WON } from "./landing/price-faq";
 import "./landing.css";
 
@@ -46,6 +47,7 @@ export default async function TermLanding() {
       <style dangerouslySetInnerHTML={{ __html: themeCss(DEFAULT_THEME, ":root") }} />
       <div dangerouslySetInnerHTML={{ __html: TERM_LANDING_HTML }} />
       <FamilySection current="term" />
+      <TermLandingMotion />
       {/* term 호스트의 /docs 아래 두 마디 주소는 공개 약관 규칙에 잡혀서 바닥 링크는 quiry.me 로 보낸다 */}
       <SiteFooter L="ko" line={false} base="https://quiry.me" />
       {LD.map((d) => <JsonLd key={d["@type"]} data={d} />)}
