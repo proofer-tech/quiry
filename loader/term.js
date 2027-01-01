@@ -7,14 +7,14 @@
   if (Q.module) return Q.module("term", "0.1.0", impl);
   (Q.m = Q.m || []).push(["term", "0.1.0", impl]); // 코어보다 먼저 와도 코어가 등록한다
 })(function (x) {
-  var w = window, d = document, tb = new URL(x.s.src).origin.replace("://", "://term."), cur, SL = /^[\w-]+$/, K = /^ko/i.test(navigator.language);
+  var w = window, d = document, tb = new URL(x.s.src).origin.replace("://", "://term."), cur, SL = /^[\w-]+$/, K = /^ko/i.test(navigator.language), nq = x.s.getAttribute("data-page-query") == "false", rp = { referrerPolicy: nq ? "strict-origin" : "" }; // data-page-query="false": Referer 를 origin 까지만 보낸다
   function url(t, o, e) { return tb + "/" + encodeURIComponent(o.site || x.ws) + "/" + encodeURIComponent(t) + (e ? "?embed=" + e : ""); }
   function open(t, o) {
     o = o || {};
     if (!SL.test(t)) return;
     var mode = /^(layer|page|embed)$/.test(o.mode) ? o.mode : "modal", f = d.createElement("iframe");
-    if (mode == "page") { location.href = url(t, o); return; }
-    f.title = "quiry"; f.loading = "lazy";
+    if (mode == "page") { if (nq) Object.assign(d.createElement("a"), rp, { href: url(t, o) }).click(); else location.href = url(t, o); return; }
+    f.title = "quiry"; f.loading = "lazy"; Object.assign(f, rp);
     if (mode == "embed") {
       var el = typeof o.target == "string" ? d.querySelector(o.target) : o.target;
       if (!el || !el.appendChild) { console.warn("[quiry] target not found"); return; }
@@ -55,11 +55,11 @@
   // 코드 없이: <div data-quiry-consent="marketing,privacy"> 에 체크와 전문 보기를 그린다. 항목 이름은 서버에서 읽는다
   function draw(el) {
     var ks = el.getAttribute("data-quiry-consent").split(",").map(function (k) { return k.trim(); }).filter(function (k) { return SL.test(k); });
-    ks.length && fetch(x.base + "/api/widget/consent-items?ws=" + encodeURIComponent(x.ws) + "&keys=" + encodeURIComponent(ks.join(","))).then(function (r) { return r.json(); }).then(function (j) {
+    ks.length && fetch(x.base + "/api/widget/consent-items?ws=" + encodeURIComponent(x.ws) + "&keys=" + encodeURIComponent(ks.join(",")), rp).then(function (r) { return r.json(); }).then(function (j) {
       (j.items || []).forEach(function (it) {
         var l = d.createElement("label"), c = d.createElement("input"), t = d.createElement("span"), a = d.createElement("a");
         c.type = "checkbox"; c.onchange = function () { consent(it.key, c.checked, "embed"); };
-        t.textContent = " " + it.name + " "; a.textContent = K ? "전문 보기" : "View full text"; a.href = url(it.key, {}); a.target = "_blank"; a.rel = "noopener";
+        t.textContent = " " + it.name + " "; a.textContent = K ? "전문 보기" : "View full text"; a.href = url(it.key, {}); a.target = "_blank"; a.rel = "noopener"; Object.assign(a, rp);
         a.onclick = function (e) { e.preventDefault(); open(it.key); };
         l.style.cssText = "display:block;margin:6px 0"; l.append(c, t, a); el.appendChild(l);
       });

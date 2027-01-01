@@ -36,9 +36,10 @@ create table terms_acceptances (id uuid primary key default gen_random_uuid());
 \i supabase/migrations/20261218010000_consent_posted_on.sql
 \i supabase/migrations/20261225094000_consent_text_notify.sql
 \i supabase/migrations/20261226120000_consent_notice_reason.sql
+\i supabase/migrations/20261228150000_send_cancel_notice.sql
 
 do $$
-declare w uuid; a uuid := gen_random_uuid(); s uuid; i uuid; t1 uuid; t2 uuid; t3 uuid; t4 uuid; t5 uuid; r jsonb; today date := (now() at time zone 'Asia/Seoul')::date; bad boolean; h text; rule10 timestamptz;
+declare w uuid; a uuid := gen_random_uuid(); s uuid; i uuid; t1 uuid; t2 uuid; t3 uuid; t4 uuid; t5 uuid; r jsonb; today date := (now() at time zone 'Asia/Seoul')::date; bad boolean; h text; rule10 timestamptz; c uuid; g uuid; at0 timestamptz;
 begin
   insert into workspaces default values returning id into w;
   insert into widgets (workspace_id, key) values (w, 'x') returning id into s;
@@ -111,5 +112,27 @@ begin
   perform cmd_consent(w, a, 'text_publish', jsonb_build_object('text_id', t5, 'deploy_note', 'x'));
   perform cmd_consent(w, a, 'text_notify', jsonb_build_object('text_id', t5, 'notice_reason', 'custom', 'notice_reason_text', E' 환불 방식이\n바뀌었어요 '));
   assert (select notice_reason = 'custom' and notice_reason_text = '환불 방식이 바뀌었어요' from consent_texts where id = t5), 'R4 게시한 판에 직접 쓴 이유 저장';
+  -- 약관 고지 예약 취소: 발송과 안 나간 기록이 지워지고 판은 고지 없음으로 돌아가 다시 걸 수 있다
+  c := gen_random_uuid(); insert into contacts (id, workspace_id, name) values (c, w, '가');
+  at0 := (select notify_at from consent_texts where id = t5);
+  r := cmd_send_group_add(w, '{"type":"system"}', 'change', t5::text, '변경', jsonb_build_array(jsonb_build_object('id', 'CAAAAAAAAAAAAAAA', 'contact_id', c, 'email', 'a@x.co')), at0);
+  g := (r->>'send_id')::uuid;
+  perform cmd_consent_notice_change(w, '{"type":"system"}', g, t5::text, i);
+  perform cmd_send_cancel(w, '{"type":"system"}', g);
+  assert (select deleted_at is not null and status = 'canceled' from sends where id = g), 'C1 고지 발송은 초안으로 남지 않는다';
+  assert not exists (select 1 from send_recipients where send_id = g) and not exists (select 1 from consent_notices where cycle_key = t5::text), 'C2 받는 사람과 안 나간 기록 삭제';
+  assert (select notify = 'none' and notify_at is null and notice_reason is null and body = '자' and published_at is not null from consent_texts where id = t5), 'C3 판은 고지 없음, 본문은 그대로';
+  assert (select count(*) from events where type = 'consent.text_notice_canceled' and aggregate_id = t5) = 1 and (select payload->>'group_kind' = 'change' from events where type = 'send.canceled' and aggregate_id = g), 'C4 이벤트';
+  perform cmd_consent(w, a, 'text_notify', jsonb_build_object('text_id', t5, 'notice_reason', 'law'));
+  r := cmd_send_group_add(w, '{"type":"system"}', 'change', t5::text, '변경', jsonb_build_array(jsonb_build_object('id', 'CBBBBBBBBBBBBBBB', 'contact_id', c, 'email', 'a@x.co')), at0);
+  assert (r->>'created')::boolean and (select status = 'scheduled' and scheduled_at = at0 from sends where id = (r->>'send_id')::uuid), 'C5 다시 걸면 새 예약';
+  assert (cmd_consent_notice_change(w, '{"type":"system"}', (r->>'send_id')::uuid, t5::text, i)->>'recorded')::int = 1, 'C6 안내 기록도 다시 남는다';
+  update sends set status = 'sending' where id = (r->>'send_id')::uuid;
+  bad := false; begin perform cmd_send_cancel(w, '{"type":"system"}', (r->>'send_id')::uuid); exception when others then bad := sqlerrm like '%send_not_scheduled%'; end;
+  assert bad and (select notify = 'consenters' from consent_texts where id = t5), 'C7 보내기 시작한 고지는 취소되지 않는다';
+  -- 일반 발송의 취소는 그대로 임시 저장으로 돌아간다
+  insert into sends (workspace_id, status, subject, scheduled_at) values (w, 'scheduled', '일반', now() + interval '1 day') returning id into g;
+  perform cmd_send_cancel(w, '{"type":"system"}', g);
+  assert (select status = 'draft' and deleted_at is null and scheduled_at is null from sends where id = g), 'C8 일반 발송은 임시 저장';
   raise notice 'ok consent notify';
 end $$;

@@ -54,7 +54,7 @@ const EXCLUDE = {
   "src/app/send/Composer.tsx": [1, LAW],
   "src/lib/send-vars.ts": [5, DATA],
   "src/lib/send-templates.ts": [1, DATA],
-  "src/lib/term-public.ts": [8, DATA],
+  "src/lib/term-public.ts": [11, DATA],
   "src/lib/consent-notice.ts": [1, DATA],
   "src/app/term/md-wysiwyg.ts": [1, DATA],
   "src/app/form/[ws]/f/[id]/responses/page.tsx": [1, DATA],

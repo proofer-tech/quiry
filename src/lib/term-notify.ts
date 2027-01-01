@@ -8,7 +8,7 @@ import { getItem } from "./consent-items";
 import { versionName } from "./term-version";
 import { addGroupRecipients, consenterItems, loadSendWs, noticeFromItem, renderNotice, type NoticeFrom, type SendWs, recordChangeNotices, type GroupItem, type SendActor } from "./send-data";
 
-import { clauseChanges, type ClauseChanges } from "./term-public";
+import { clauseChanges, clauseTexts, type ClauseChanges, type ClauseText } from "./term-public";
 import { noticeSchedule, noticeDays, type NoticeReason } from "./term-notice-rule";
 export { noticeSchedule, noticeDays };
 
@@ -17,9 +17,11 @@ const ymd = (d: string) => { const [y, m, dd] = d.split("-"); return `${y}. ${+m
 export const AD_KEYS = ["marketing_email", "marketing_sms", "night_ad"];
 export const NOTICE_MAX = 3000;
 export const CHANGE_LIST_MAX = 10; // 신설, 변경, 삭제마다 메일에 싣는 제목 수. 넘으면 비교 보기로 잇는다
+export const CHANGE_TEXT_MAX = 160; // 조항마다 메일에 싣는 기존 글과 바뀐 글의 길이. 넘으면 자르고 나머지는 비교 보기에서 본다
+export type NoticeChanges = ClauseChanges & { texts?: Record<string, ClauseText> };
 export type NoticeCtx = {
   site: string; itemName: string; effectiveOn: string; compareUrl?: string; withdrawUrl: string;
-  templateKey?: string | null; message?: string | null; reason?: NoticeReason | null; fullUrl?: string; contact?: string; changes?: ClauseChanges | null;
+  templateKey?: string | null; message?: string | null; reason?: NoticeReason | null; fullUrl?: string; contact?: string; changes?: NoticeChanges | null;
 };
 
 // 안내문: 빈 줄로 문단, "- " 줄은 목록, [글](https://...)와 맨 https 주소는 링크, 그 밖은 글자 그대로
@@ -57,15 +59,25 @@ function changeBlocks(c: NoticeCtx, L: Locale): Block[] {
   return (["added", "changed", "removed"] as const).flatMap((k): Block[] => {
     const all = c.changes![k];
     if (!all.length) return [];
-    const items: Run[][] = all.slice(0, CHANGE_LIST_MAX).map((text) => [{ text }]);
+    const items: Run[][] = all.slice(0, CHANGE_LIST_MAX).map((text) => clauseRuns(k, text, c.changes!.texts?.[text], L));
     const rest = all.length - items.length;
     if (rest) items.push([{ text: t(L, "term.nt.mail.t.more", { n: String(rest) }), ...(c.compareUrl ? { href: c.compareUrl } : {}) }]);
-    return [{ type: "p", runs: [{ text: t(L, `term.nt.mail.t.${k}`) }] }, { type: "ul", items }];
+    return [{ type: "h2", runs: [{ text: t(L, `term.nt.mail.t.${k}`) }] }, { type: "ul", items }];
   });
+}
+const cut = (s: string) => (s.length > CHANGE_TEXT_MAX ? `${s.slice(0, CHANGE_TEXT_MAX).replace(/\s+\S*$/, "")} ...` : s);
+// 조항 한 줄: 굵은 제목 아래에 새 조항은 앞부분, 바뀐 조항은 기존 글과 바뀐 글
+function clauseRuns(k: keyof ClauseChanges, title: string, x: ClauseText | undefined, L: Locale): Run[] {
+  const out: Run[] = [{ text: title, b: true }];
+  if (!x) return out;
+  if (k !== "changed") return [...out, { text: `\n${cut(x.after || x.before)}` }];
+  if (x.before) out.push({ text: `\n${t(L, "term.nt.mail.t.before")}: ${cut(x.before)}` });
+  if (x.after) out.push({ text: `\n${t(L, x.before ? "term.nt.mail.t.after" : "term.nt.mail.t.plus")}: ${cut(x.after)}` });
+  return out;
 }
 
 // 알림 메일 한 통(시안 미리보기 문구). 광고 수신 동의 항목은 제목, 시행일, 비교 보기 링크, 수신 동의 철회 링크.
-// 약관 항목은 안내문(있으면) 아래에 시행일, 바뀐 이유(있으면), 바뀐 조항 제목(신설, 변경, 삭제), 전문 링크, 비교 보기 링크, 동의 간주 문장, 거부 연락처
+// 약관 항목은 제목, 시행일 문장, 시행일과 이유와 문의 요약, 안내문(있으면), 바뀐 조항(신설, 변경, 삭제)과 달라진 글, 전문 버튼, 비교 보기 링크, 동의 간주 문장, 거부 연락처
 export function changeNoticeMail(c: NoticeCtx, L: Locale = "ko"): { subject: string; blocks: Block[] } {
   const v = { site: c.site, item: c.itemName, on: ymd(c.effectiveOn) };
   const subject = t(L, "term.nt.mail.subject", v);
@@ -82,15 +94,18 @@ export function changeNoticeMail(c: NoticeCtx, L: Locale = "ko"): { subject: str
       { text: t(L, "term.nt.mail.c") },
     ] }] };
   }
-  return { subject, blocks: [...msg,
+  const facts: [string, string][] = [[t(L, "term.nt.mail.t.f.on"), v.on]];
+  if (c.reason) facts.push([t(L, "term.nt.mail.t.f.why"), c.reason.code === "custom" ? c.reason.text ?? "" : t(L, `term.nt.mail.t.why.${c.reason.code}`)]);
+  if (c.contact) facts.push([t(L, "term.nt.mail.t.f.contact"), c.contact]);
+  return { subject, blocks: [
+    { type: "h1", runs: [{ text: t(L, "term.nt.mail.t.h", v) }] },
     { type: "p", runs: [{ text: t(L, "term.nt.mail.t.a", v) }] },
-    ...(c.reason ? [{ type: "p" as const, runs: [{ text: t(L, `term.nt.mail.t.why.${c.reason.code}`, { why: c.reason.text ?? "" }) }] }] : []),
+    { type: "quote", runs: facts.flatMap(([k, x], i) => [{ text: `${i ? "\n" : ""}${k}`, b: true }, { text: `  ${x}` }]) },
+    ...msg,
     ...changeBlocks(c, L),
-    { type: "p", runs: [
-      { text: t(L, "term.nt.mail.t.full"), href: c.fullUrl },
-      ...(c.compareUrl ? [{ text: t(L, "term.nt.mail.t.sep") }, { text: t(L, "term.nt.mail.t.cmpl"), href: c.compareUrl }] : []),
-      { text: t(L, "term.nt.mail.t.end") },
-    ] },
+    ...(c.fullUrl ? [{ type: "btn" as const, label: t(L, "term.nt.mail.t.full"), url: c.fullUrl }] : []),
+    ...(c.compareUrl ? [{ type: "p" as const, runs: [{ text: t(L, "term.nt.mail.t.cmpl"), href: c.compareUrl }] }] : []),
+    { type: "h2", runs: [{ text: t(L, "term.nt.mail.t.no") }] },
     { type: "p", runs: [{ text: t(L, "term.nt.mail.t.deemed") }] },
     { type: "p", runs: [{ text: t(L, "term.nt.mail.t.contact", { contact: c.contact ?? "" }) }] },
   ] };
@@ -109,7 +124,7 @@ export const realIo: QueueIo = { consenters: consenterItems, add: addGroupRecipi
 // ponytail: 대상은 배포 시점의 명단이다. 예약 사이에 철회한 고객은 보내기 직전 검사(수신 거부, 반송)로만 걸러진다
 export async function queueChangeNotice(
   ws: string, actor: SendActor,
-  p: { textId: string; itemId: string; itemName: string; site: string; effectiveOn: string; compareUrl?: string; compareFor?: (consentedTextId: string | null) => string | null; changesFor?: (consentedTextId: string | null) => ClauseChanges | null; sendAt: Date } & Pick<NoticeCtx, "templateKey" | "message" | "reason" | "fullUrl" | "contact">,
+  p: { textId: string; itemId: string; itemName: string; site: string; effectiveOn: string; compareUrl?: string; compareFor?: (consentedTextId: string | null) => string | null; changesFor?: (consentedTextId: string | null) => NoticeChanges | null; sendAt: Date } & Pick<NoticeCtx, "templateKey" | "message" | "reason" | "fullUrl" | "contact">,
   io: QueueIo = realIo,
 ): Promise<{ send_id: string; added: number } | null> {
   const people = await io.consenters(ws, p.itemId);
@@ -136,9 +151,10 @@ export const compareUrl = (slug: string, itemId: string, version: string, prevVe
 export type NoticeVer = { id: string; version: string; effectiveOn: string; body?: string };
 export type NoticeText = { textId: string; itemId: string; itemName: string; templateKey: string | null; effectiveOn: string; version: string; prevVersion: string | null; versions?: NoticeVer[]; wsName?: string; message: string | null; reason?: NoticeReason | null; notifyAt: string | null; unfavorable: boolean; slug: string; body?: string };
 // 바뀐 조항: ver(pickCompare 가 고른 판 이름)의 본문과 새 판의 본문 비교
-function changesOf(x: NoticeText, ver: string | null): ClauseChanges | null {
+function changesOf(x: NoticeText, ver: string | null): NoticeChanges | null {
   const prev = ver ? x.versions?.find((v) => v.version === ver)?.body : undefined;
-  return prev && x.body ? clauseChanges(prev, x.body) : null;
+  const c = prev && x.body ? clauseChanges(prev, x.body) : null;
+  return c && { ...c, texts: clauseTexts(prev!, x.body!) };
 }
 // 비교 대상 판정(실제 메일과 미리보기가 함께 쓴다). versions 는 새것이 앞이고 초안은 들어 있지 않다.
 // 받는 사람이 동의한 판이 새 판보다 시행일이 앞서면 그 판, 아니면(모르거나 같은 시행일이거나 새 판 자신) 시행일이 앞선 판 중 가장 최근 판.
@@ -177,7 +193,7 @@ export type NoticeDeps = { load?: NoticeLoad; io?: QueueIo; ws?: SendWs };
 
 // 메일 한 통의 재료. 실제 예약과 미리보기가 같은 값을 쓴다(message, reason 을 주면 저장된 값 대신 쓴다. null 은 없음)
 function mailParams(x: NoticeText, site: string, o: { message?: string | null; reason?: NoticeReason | null }, compareVer: string | null = x.prevVersion) {
-  const seen = new Map<string | null, ClauseChanges | null>(); // 같은 비교 판은 한 번만 비교한다
+  const seen = new Map<string | null, NoticeChanges | null>(); // 같은 비교 판은 한 번만 비교한다
   const changesFor = (tid: string | null) => { const v = pickCompare(x, tid); if (!seen.has(v)) seen.set(v, changesOf(x, v)); return seen.get(v)!; };
   return {
     changesFor, changes: changesOf(x, compareVer),

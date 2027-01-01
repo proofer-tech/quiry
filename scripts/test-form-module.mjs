@@ -6,5 +6,5 @@ if (f.includes("open" + "Form") || w.includes("open" + "Form")) throw new Error(
 for (const k of ['Quiry', 'data-quiry-form', 'form-submitted', '"form"']) if (!f.includes(k) && !f.includes(k.replace(/"/g, "'"))) throw new Error("form.js 에 없음: " + k);
 console.log("정적 검사 통과");
 // embed 정적 검사: 모드, 자동 탐색, 클릭 열기 제외, 사용 불가 처리
-for (const k of ['embed', 'data-mode', 'MutationObserver', 'form-unavailable', 'embed=inline']) if (!f.includes(k)) throw new Error("form.js 에 embed 항목 없음: " + k);
+for (const k of ['embed', 'data-mode', 'MutationObserver', 'form-unavailable', '"inline"']) if (!f.includes(k)) throw new Error("form.js 에 embed 항목 없음: " + k);
 console.log("embed 정적 검사 통과");

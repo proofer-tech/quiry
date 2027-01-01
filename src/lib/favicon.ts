@@ -135,7 +135,7 @@ async function icoToSharp(buf: Buffer) {
 }
 
 // 메일용 32x32 PNG data URL. 실패하면 null
-export async function toMailPng(dataUrl: string | null | undefined): Promise<string | null> {
+export async function toMailPng(dataUrl: string | null | undefined, size = 32): Promise<string | null> {
   const m = String(dataUrl ?? "").match(/^data:(image\/[a-z+.-]+);base64,(.+)$/);
   if (!m) return null;
   try {
@@ -143,7 +143,7 @@ export async function toMailPng(dataUrl: string | null | undefined): Promise<str
     if (m[1] === "image/svg+xml") buf = Buffer.from(cleanSvg(buf.toString("utf8")));
     const img = m[1] === "image/x-icon" || m[1] === "image/vnd.microsoft.icon" ? await icoToSharp(buf) : sharp(buf, { density: 384, limitInputPixels: 4096 * 4096 });
     if (!img) return null;
-    const out = await img.resize(32, 32, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
+    const out = await img.resize(size, size, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).png().toBuffer();
     return `data:image/png;base64,${out.toString("base64")}`;
   } catch { return null; }
 }

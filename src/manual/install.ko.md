@@ -8,7 +8,8 @@ Cursor, Claude Code, Lovable 같은 코딩 AI에게 `quiry.me/docs`를 읽고 �
 
 1. 모든 페이지에 한 번만 들어가는 자리에 설치 코드를 넣어요. Next.js라면 `app/layout.tsx`의 `</body>` 앞이에요. 코드에는 설정 > 위젯에서 정한 **워크스페이스**와 **키**가 들어가요.
 2. `data-workspace`는 꼭 필요하고, 문의 위젯을 쓰려면 `data-modules="chat"`과 `data-widget`도 있어야 해요. 선택 속성은 `data-launcher="false"`(위젯 숨김, `Quiry.open()`으로만 열기), `data-position`(`left` 또는 `right`), `data-color`(위젯 색)예요.
-3. `Quiry.open()`, `Quiry.close()`, `Quiry.identify()`는 스크립트가 로딩되기 전에 불러도 돼요. 아래 두 줄을 설치 코드 앞에 두면 호출이 쌓였다가 로딩된 뒤 실행돼요.
+3. 주소의 쿼리(`?` 뒤)에 개인정보나 토큰이 있다면 `core.js` 태그에 `data-page-query="false"`를 넣어요. quiry로 보내는 페이지 주소에서 쿼리와 해시(`#` 뒤)가 빠져요. 대신 방문 기록에 UTM 값과 검색어가 남지 않고, 답변 알림 링크도 쿼리 없는 주소로 열려요. 사이트의 referrer 정책이 `unsafe-url`이나 `no-referrer-when-downgrade`라면 같은 태그에 `referrerpolicy="strict-origin"`도 넣어요.
+4. `Quiry.open()`, `Quiry.close()`, `Quiry.identify()`는 스크립트가 로딩되기 전에 불러도 돼요. 아래 두 줄을 설치 코드 앞에 두면 호출이 쌓였다가 로딩된 뒤 실행돼요.
 
 ```
 <script>window.Quiry=window.Quiry||{q:[]};["open","close","identify","onReady","onError","onUnread"].forEach(function(m){Quiry[m]=Quiry[m]||function(){Quiry.q.push([m,arguments])}});</script>

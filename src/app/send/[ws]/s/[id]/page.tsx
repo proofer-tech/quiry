@@ -5,7 +5,7 @@ import { currentUser, requirePermission } from "@/lib/console-auth";
 import { t } from "@/lib/i18n";
 import { listTemplates } from "@/lib/send-templates";
 import { featureAvailable, servicesOn } from "@/lib/services-on";
-import { cleanAudience, getSend, loadSendWs, reportOf, type Report } from "@/lib/send-data";
+import { cleanAudience, getSend, loadSendWs, noticesOf, recipientMail, reportOf, type Report } from "@/lib/send-data";
 import { listSenders } from "@/lib/send-senders";
 import { visibleSites } from "@/lib/settings/sites";
 import { linkBaseUrl, sendBaseUrl } from "@/lib/base-url";
@@ -21,6 +21,7 @@ import { sendCtx } from "../../../title";
 import { dayTime } from "../../../fmt";
 import { SendOff } from "../../../SendOff";
 import { CancelButton } from "./CancelButton";
+import { cancelable, cancelT } from "../../../cancel";
 import { SendingWatch } from "./SendingWatch";
 
 export const dynamic = "force-dynamic";
@@ -66,6 +67,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   }
 
   const r = (await reportOf(ctx.workspace.id, id)) as Report; // 가져온 발송은 위에서 목록으로 보냈다
+  const notice = (await noticesOf(ctx.workspace.id, [s])).get(s.group_key ?? "");
+  const canCancel = s.status === "scheduled" && cancelable(ctx, s);
+  const mail = s.status === "scheduled" ? await recipientMail(ctx.workspace.id, id) : null; // 나가기 전에 내용을 확인한다
   const base = r.sent || s.recipient_count;
   const max = Math.max(1, ...r.hours);
   const sending = s.status === "sending";
@@ -91,10 +95,12 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <div style={{ display: "flex", gap: 8 }}>
             {!scheduled && !sending && <Link className="sd-btn outline" href={`/console/${slug}/s/${id}/archive`}>{t(L, "send.report.archive")}</Link>}
             {write && <form action={duplicateSendAction.bind(null, slug, id)}><button type="submit" className="sd-btn outline">{t(L, "send.report.duplicate")}</button></form>}
-            {scheduled && ctx.can("send.deliver") && <CancelButton ws={slug} id={id} T={labels(L, "send.report", ["cancel", "cancelTitle", "cancelBody", "cancelYes", "cancelNo", "cancelled"])} />}
+            {canCancel && <CancelButton ws={slug} id={id} T={cancelT(L, s, notice)} back={s.group_kind ? `/console/${slug}` : undefined} />}
           </div>
         </header>
         {sending && <SendingWatch sent={r.sent} total={s.recipient_count} bounced={r.bounced} T={labels(L, "send.report", ["progSent", "progPoll", "progNow", "progAgo", "progLeft", "progBounced", "progNote", "progAria"])} />}
+        {mail && <section className="sd-card"><h2>{t(L, "send.report.mail")}<small>{t(L, "send.report.mailSub", { who: mail.name || mail.to })}</small></h2>
+          <iframe className="sd-mailv" title={t(L, "send.report.mail")} sandbox="" srcDoc={mail.html} /></section>}
         {!scheduled && (<>
           <div className="sd-stats sd-stats5">
             <div className="sd-stat"><span>{t(L, "send.report.received")}{sending && <> <span className="sd-live">{t(L, live)}</span></>}</span><b>{r.sent.toLocaleString()}</b><small>{t(L, "send.report.bounced", { n: r.bounced })}</small></div>
