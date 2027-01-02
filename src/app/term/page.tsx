@@ -22,6 +22,7 @@ export const metadata: Metadata = {
   description: DESC,
   alternates: { canonical: URL, languages: { ko: URL, en: URL + "en", "x-default": URL } },
   robots: { index: true, follow: true },
+  verification: { other: { "naver-site-verification": "097474847bb9a9aa4588035ded9ea3375580a921" } },
   ...shareMeta("ko", TITLE, DESC, URL),
 };
 

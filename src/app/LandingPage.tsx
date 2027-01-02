@@ -22,8 +22,8 @@ export function meta(L: Locale): Metadata {
     description: t(L, "landing.meta.desc"),
     alternates: { canonical: url, languages: { ko: CHAT_ORIGIN, en: `${CHAT_ORIGIN}/en`, "x-default": CHAT_ORIGIN } },
     robots: { index: true, follow: true },
-    // 네이버 서치어드바이저 소유 확인은 / 에만 둔다
-    ...(L === "ko" ? { verification: { other: { "naver-site-verification": "d052536b8ed542aaaa90b8dfd7250a76661601aa" } } } : {}),
+    // 네이버 서치어드바이저 소유 확인은 / 에만 둔다. 계정이 둘이라 값도 둘이다
+    ...(L === "ko" ? { verification: { other: { "naver-site-verification": ["d052536b8ed542aaaa90b8dfd7250a76661601aa", "ab17b813e9b1e526fdb49fa53300c2fba92a3f71"] } } } : {}),
     ...shareMeta(L, t(L, "landing.meta.title"), t(L, "landing.meta.desc"), url),
   };
 }
